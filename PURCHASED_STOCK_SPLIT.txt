@@ -298,3 +298,11 @@ UPDATE 11 (2026-11-30) — Inventory In Store Selling Calculator (new page)
 - Sales and receipt settings sync to the cloud with the other inventory data.
 - "Sold through <channel>" buttons on Office/Warehouse use the same sale code as the calculator.
 - To undo a sale, use "Return" on Inventory IN STOCK Office/Warehouse (In Store).
+- Fix: "Inventory In Store Selling Calculator" tab did not open the page (broken click code). Fixed on all inventory pages.
+- Inventory In Store Selling Calculator: only the page heading box (title + description) is green;
+  the rest of the page is normal. Its tab has a green mark on every inventory page.
+- Debit Memo: every Lot is now assigned to an item automatically:
+  1) an item chosen before for that Lot, 2) same Item #, 3) same PO # (PO with one item),
+  4) an item with the same number of cases (LCBO charges per case, so the charges are the same).
+  Each item gets its Handling, Removal and HST 13% at once. The Lot window opens only if a Lot has
+  no item with the same Item #, PO # or number of cases. The item each Lot went to is saved with the memo.

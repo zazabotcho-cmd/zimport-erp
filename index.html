@@ -1385,7 +1385,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
-  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate('inventory-in-store-calculator','heads-page')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1394,7 +1394,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row invoice-subnav">
   <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
-  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate('inventory-in-store-calculator','heads-page')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1407,7 +1407,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row invoice-subnav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab active" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
-  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate('inventory-in-store-calculator','heads-page')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1460,15 +1460,18 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  </tr></thead><tbody id="officeInventoryRows"></tbody></table></div>
 </div></section>
 <section id="inventory-in-store-calculator" class="panel"><div class="box">
- <style>#inventory-in-store-calculator table{min-width:0}#inventory-in-store-calculator td,#inventory-in-store-calculator th{padding:9px 8px}</style>
+ <style>#inventory-in-store-calculator table{min-width:0}#inventory-in-store-calculator td,#inventory-in-store-calculator th{padding:9px 8px}
+ #inventory-in-store-calculator .in-store-head{background:#dcfce7;border:2px solid #16a34a;border-left:8px solid #15803d;border-radius:10px;padding:12px 16px;margin-bottom:14px}
+ #inventory-in-store-calculator .in-store-head h2{color:#14532d}#inventory-in-store-calculator .in-store-head .note{color:#166534}
+ [data-in-store-calculator-link]{border-left:5px solid #16a34a!important}[data-in-store-calculator-link].active{background:#15803d!important;color:#fff!important}</style>
  <div class="invoice-page-row invoice-subnav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
-  <button type="button" class="invoice-page-tab active" aria-current="page">Inventory In Store Selling Calculator</button>
+  <button type="button" class="invoice-page-tab active" data-in-store-calculator-link aria-current="page">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
- <div class="section-head"><div><h2>Inventory In Store Selling Calculator</h2><p class="note">Items and prices from Inventory IN STOCK Office/Warehouse. Prices are per bottle, TAX/HST included (without HST shown in grey). SOLD takes the items from Office/Warehouse as "Sold through In Store".</p></div>
+ <div class="section-head in-store-head"><div><h2>&#128722; Inventory In Store Selling Calculator</h2><p class="note">Items and prices from Inventory IN STOCK Office/Warehouse. Prices are per bottle, TAX/HST included (without HST shown in grey). SOLD takes the items from Office/Warehouse as "Sold through In Store".</p></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary small" onclick="document.getElementById('inStoreHistoryBox').scrollIntoView({behavior:'smooth'})">Sales History</button><button type="button" class="secondary small" onclick="editInStoreReceiptSettings()">Receipt Settings</button></div>
  </div>
  <div class="toolbar">
@@ -1500,7 +1503,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row inventory-sticky-nav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
-  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate('inventory-in-store-calculator','heads-page')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab active" aria-current="page">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1515,7 +1518,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row invoice-subnav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
-  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate('inventory-in-store-calculator','heads-page')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab active" aria-current="page" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1527,7 +1530,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row inventory-sticky-nav">
   <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
-  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate('inventory-in-store-calculator','heads-page')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -12361,8 +12364,10 @@ function inventoryDebitMemoCharges(key,itemNo,transportationId){
   for(const line of memo.lines||[]){
    const lot=debitMemoLotNorm(line.lot);
    if(!lot)continue;
-   let mine=manual.has(lot);
-   if(!mine&&item&&lot===item&&sameTransportation){const owner=inventoryKeyForLot(line.lot);mine=!owner||owner===key;}
+   let mine;
+   if(memo.lotKeys){mine=memo.lotKeys[line.lot]===key;if(!mine)continue;}
+   else mine=manual.has(lot);
+   if(!mine&&!memo.lotKeys&&item&&lot===item&&sameTransportation){const owner=inventoryKeyForLot(line.lot);mine=!owner||owner===key;}
    if(!mine)continue;
    used=true;
    r[line.type]=(r[line.type]||0)+num(line.amount);
@@ -12379,7 +12384,7 @@ function debitMemoChargesCell(r,keyArg){
  const line=(label,value,bold)=>`<div style="display:flex;justify-content:space-between;gap:10px"><span>${label}</span>${bold?'<b>':''}<span style="white-space:nowrap">${inventoryPriceMoney(value)}</span>${bold?'</b>':''}</div>`;
  const extra=inventoryLotList(r.inventoryKey);
  return `<div style="min-width:220px">
-  <div style="margin-bottom:6px"><small>Lot # = Item # <b>${escapeHtml(r.itemNo||'—')}</b>${extra.length?`<br>+ Lot(s) assigned by hand: <b>${escapeHtml(extra.join(', '))}</b>`:''}</small></div>
+  <div style="margin-bottom:6px"><small>Lot = Item # <b>${escapeHtml(r.itemNo||'—')}</b> or PO # <b>${escapeHtml(r.poNumber||'—')}</b>${extra.length?`<br>+ Lot(s) assigned by hand: <b>${escapeHtml(extra.join(', '))}</b>`:''}</small></div>
   ${line('Handling',c.handling)}${line('Removal',c.removal)}${c.other?line('Other charges',c.other):''}
   ${line('HST 13%',c.hst)}
   <div style="border-top:1px solid #e2e8f0;margin-top:3px;padding-top:3px">${line('Total (HST incl.)',c.total,true)}</div>
@@ -12437,34 +12442,60 @@ async function readInventoryDebitMemo(file,transportationId){
   hstRate:13,pdfHst:parsed.pdfHst,pdfTotal:parsed.pdfTotal,lines:parsed.lines,
   file:{name:file.name,type:file.type||'application/pdf',data:dataUrl},attachedAt:new Date().toISOString()};
  const summary=debitMemoLotSummary(memo);
- const unmatched=summary.filter(s=>!inventoryKeyForLot(s.lot)&&!debitMemoItemForLot(s.lot));
+ memo.lotKeys=autoAssignDebitMemoLots(summary);
+ const unmatched=summary.filter(s=>!memo.lotKeys[s.lot]);
  if(unmatched.length){
-  // Some Lots have no item with the same Item # on this transportation: let the user choose.
+  // Some Lots have no item with the same Item # / PO # on this transportation: let the user choose.
   const lots=await askDebitMemoLotAssignment(memo);
   if(!lots)return;
-  applyDebitMemoLotChoices(lots);
+  applyDebitMemoLotChoices(lots,memo);
  }
  const memos=state.inventoryDebitMemos??=[];
  const at=memos.findIndex(m=>m.id===memo.id);
  if(at>=0)memos[at]=memo;else memos.push(memo);
  save();renderHeadInventory();
  const total=summary.reduce((t,s)=>t+s.total,0);
- alert('Debit Memo #'+(memo.memoNo||'—')+' saved.\n'+summary.length+' Lots matched to items by Item #'+(unmatched.length?' / chosen by hand':'')+'.\nTotal (HST 13% incl.): '+inventoryPriceMoney(total)
+ alert('Debit Memo #'+(memo.memoNo||'—')+' saved.\n'+summary.length+' Lots: '+Object.values(memo.lotKeys).filter(Boolean).length+' matched to items'+(Object.values(memo.lotKeys).some(v=>!v)?', '+Object.values(memo.lotKeys).filter(v=>!v).length+' not assigned':'')+'.\nTotal (HST 13% incl.): '+inventoryPriceMoney(total)
   +(memo.pdfTotal!=null?'\nDebit Memo PDF total: '+inventoryPriceMoney(memo.pdfTotal)+(Math.abs(memo.pdfTotal-total)>0.009?' — different, please check':' ✓'):''));
 }
-// Item on this page whose Item # equals the Lot.
+// Item on this page for a Lot: same Item #, or same PO # when that PO has one item.
 function debitMemoItemForLot(lot){
  const n=debitMemoLotNorm(lot);
- return n?inventoryDebitMemoRows.find(r=>debitMemoLotNorm(r.itemNo)===n)?.inventoryKey||'':'';
+ if(!n)return '';
+ const byItem=inventoryDebitMemoRows.filter(r=>debitMemoLotNorm(r.itemNo)===n);
+ if(byItem.length===1)return byItem[0].inventoryKey;
+ const byPo=inventoryDebitMemoRows.filter(r=>debitMemoLotNorm(r.poNumber)===n);
+ if(byPo.length===1)return byPo[0].inventoryKey;
+ return '';
+}
+// Item for a Lot: chosen before (remembered) or found by Item # / PO #.
+function resolveDebitMemoLot(lot){
+ const remembered=inventoryKeyForLot(lot);
+ if(remembered&&inventoryDebitMemoRows.some(r=>r.inventoryKey===remembered))return remembered;
+ return debitMemoItemForLot(lot)||remembered||'';
 }
 // Save the chosen item for every Lot: only a choice different from the Item # match is remembered.
-function applyDebitMemoLotChoices(lots){
+function applyDebitMemoLotChoices(lots,memo){
+ if(memo)memo.lotKeys={...(memo.lotKeys||{}),...lots};
  for(const [lot,key] of Object.entries(lots)){
   const current=inventoryKeyForLot(lot);
   if(current&&current!==key)removeLotFromItem(current,lot);
   const byItem=debitMemoItemForLot(lot);
   if(key&&key!==byItem&&current!==key){const list=inventoryLotList(key);list.push(lot);(state.inventoryLotNumbers??={})[key]=list.join(', ');}
  }
+}
+// Automatic: 1) remembered / same Item # / same PO #; 2) an item (one lot each) with the same number of cases.
+// LCBO charges handling and removal per case, so every lot with the same cases has the same charges.
+function autoAssignDebitMemoLots(summary){
+ const keys={},used=new Set();
+ for(const s of summary){const k=resolveDebitMemoLot(s.lot);keys[s.lot]=k;if(k)used.add(k);}
+ for(const s of summary){
+  if(keys[s.lot])continue;
+  const item=inventoryDebitMemoRows.find(r=>!used.has(r.inventoryKey)&&num(r.originalCases)===num(s.cases));
+  if(item){keys[s.lot]=item.inventoryKey;used.add(item.inventoryKey);}
+  else keys[s.lot]='';
+ }
+ return keys;
 }
 function debitMemoLotSummary(memo){
  const byLot=new Map();
@@ -12484,7 +12515,7 @@ function askDebitMemoLotAssignment(memo){
  const savedKey=lot=>inventoryKeyForLot(lot);
  // Suggest an item only when one unassigned lot and one item without a lot have the same number of cases.
  const freeItems=items.filter(i=>!inventoryLotList(i.inventoryKey).length&&!summary.some(s=>debitMemoLotNorm(s.lot)===debitMemoLotNorm(i.itemNo)));
- const freeLots=summary.filter(s=>!savedKey(s.lot)&&!debitMemoItemForLot(s.lot));
+ const freeLots=summary.filter(s=>!(memo.lotKeys?.[s.lot]||resolveDebitMemoLot(s.lot)));
  const suggestion=lot=>{
   const s=summary.find(x=>x.lot===lot);
   const sameLots=freeLots.filter(x=>x.cases===s.cases),sameItems=freeItems.filter(i=>num(i.originalCases)===s.cases);
@@ -12496,11 +12527,11 @@ function askDebitMemoLotAssignment(memo){
  dialog.style.maxWidth='1100px';dialog.style.width='95vw';
  dialog.innerHTML=`<form method="dialog">
   <h3 style="margin-top:0">Debit Memo #${escapeHtml(memo.memoNo||'—')}${memo.date?' · '+escapeHtml(memo.date):''} — Handling &amp; Removal Charges</h3>
-  <p style="margin:0 0 10px"><small>Lot # = Item #. Lots with the same Item # on this transportation are filled in automatically. Choose the item for the others; the program remembers them for the next Debit Memo. <b style="color:#b45309">Orange</b> = suggested by matching cases — please check.</small></p>
+  <p style="margin:0 0 10px"><small>Lots with the same Item # or PO # on this transportation are filled in automatically. Choose the item for the others; the program remembers them for the next Debit Memo. <b style="color:#b45309">Orange</b> = suggested by matching cases — please check.</small></p>
   <div class="table-wrap" style="max-height:55vh;overflow:auto"><table>
    <thead><tr><th>Lot</th><th>Cases</th><th>Handling</th><th>Removal</th><th>HST 13%</th><th>Total (HST incl.)</th><th>Item</th></tr></thead>
    <tbody>${summary.map(s=>{
-    const saved=savedKey(s.lot)||debitMemoItemForLot(s.lot),pick=saved||suggestion(s.lot);
+    const saved=memo.lotKeys?.[s.lot]||resolveDebitMemoLot(s.lot),pick=saved||suggestion(s.lot);
     const options=items.slice();
     if(saved&&!options.some(i=>i.inventoryKey===saved))options.unshift({inventoryKey:saved,product:'(item on another transportation)',itemNo:'—',poNumber:'',originalCases:0});
     return `<tr><td><b>${escapeHtml(s.lot)}</b></td><td>${s.cases}</td><td>${inventoryPriceMoney(s.handling)}</td><td>${inventoryPriceMoney(s.removal)}</td><td>${inventoryPriceMoney(s.hst)}</td><td><b>${inventoryPriceMoney(s.total)}</b></td>
@@ -12527,13 +12558,13 @@ function askDebitMemoLotAssignment(memo){
  });
 }
 window.manageInventoryDebitMemos=transportationId=>{
- const memos=(state.inventoryDebitMemos||[]).filter(m=>!transportationId||m.transportationId===String(transportationId)||debitMemoLotSummary(m).some(s=>debitMemoItemForLot(s.lot)||inventoryDebitMemoRows.some(r=>inventoryLotList(r.inventoryKey).includes(s.lot))));
+ const memos=(state.inventoryDebitMemos||[]).filter(m=>!transportationId||m.transportationId===String(transportationId)||debitMemoLotSummary(m).some(s=>Object.values(m.lotKeys||{}).some(k=>inventoryDebitMemoRows.some(r=>r.inventoryKey===k))||debitMemoItemForLot(s.lot)||inventoryDebitMemoRows.some(r=>inventoryLotList(r.inventoryKey).includes(s.lot))));
  const dialog=document.createElement('dialog');
  dialog.style.maxWidth='900px';dialog.style.width='92vw';
  const render=()=>{
   dialog.innerHTML=`<form method="dialog"><h3 style="margin-top:0">Debit Memos — Handling &amp; Removal Charges</h3>
    <div class="table-wrap"><table><thead><tr><th>Debit Memo #</th><th>Date</th><th>Lots</th><th>Lots with no item</th><th>Total (HST incl.)</th><th></th></tr></thead><tbody>
-   ${memos.map(m=>{const s=debitMemoLotSummary(m);const unassigned=s.filter(x=>!inventoryKeyForLot(x.lot)&&!debitMemoItemForLot(x.lot)).map(x=>x.lot);const total=s.reduce((t,x)=>t+x.total,0);
+   ${memos.map(m=>{const s=debitMemoLotSummary(m);const unassigned=s.filter(x=>m.lotKeys?!m.lotKeys[x.lot]:!(inventoryKeyForLot(x.lot)||debitMemoItemForLot(x.lot))).map(x=>x.lot);const total=s.reduce((t,x)=>t+x.total,0);
     return `<tr><td><b>${escapeHtml(m.memoNo||'—')}</b></td><td>${escapeHtml(m.date||'—')}</td><td>${s.length}</td><td>${unassigned.length?`<span style="color:#b91c1c">${escapeHtml(unassigned.join(', '))}</span>`:'—'}</td><td><b>${inventoryPriceMoney(total)}</b></td>
      <td style="white-space:nowrap"><button type="button" class="secondary small" data-open="${escapeHtml(m.id)}">Open PDF</button> <button type="button" class="secondary small" data-assign="${escapeHtml(m.id)}">Assign Lots</button> <button type="button" class="danger small" data-delete="${escapeHtml(m.id)}">&#10005; Remove</button></td></tr>`;}).join('')||'<tr><td colspan="6">No Debit Memos attached yet.</td></tr>'}
    </tbody></table></div>
@@ -12552,7 +12583,7 @@ window.manageInventoryDebitMemos=transportationId=>{
    const m=memos.find(x=>x.id===b.dataset.assign);
    const lots=await askDebitMemoLotAssignment(m);
    if(!lots)return;
-   applyDebitMemoLotChoices(lots);
+   applyDebitMemoLotChoices(lots,m);
    save();renderHeadInventory();render();
   }
  });
