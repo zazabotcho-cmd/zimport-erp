@@ -1461,6 +1461,12 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="inventory-in-store-calculator" class="panel"><div class="box">
  <style>#inventory-in-store-calculator table{min-width:0}
+ #inventory-in-store-calculator .in-store-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(430px,40%);gap:16px;align-items:start}
+ #inventory-in-store-calculator .in-store-side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;background:#fff;border:2px solid #16a34a;border-radius:10px;padding:12px}
+ #inventory-in-store-calculator .in-store-side td,#inventory-in-store-calculator .in-store-side th{padding:6px 5px;font-size:12px}
+ #inventory-in-store-calculator .in-store-qty::placeholder{font-size:13px;font-weight:400;color:#94a3b8}
+ @media(max-width:1150px){#inventory-in-store-calculator .in-store-layout{grid-template-columns:1fr}#inventory-in-store-calculator .in-store-side{position:static;max-height:none}}
+ #inventory-in-store-calculator .in-store-items td{padding:6px 8px;vertical-align:middle}#inventory-in-store-calculator.panel{overflow:visible!important}#inventory-in-store-calculator .in-store-items th{position:static}
  #inventory-in-store-calculator .in-store-qty,dialog .in-store-qty{width:96px;font-size:18px;font-weight:700;padding:10px 8px;text-align:center;border:2px solid #94a3b8}
  #inventory-in-store-calculator .in-store-qty:focus,dialog .in-store-qty:focus{border-color:#16a34a;outline:none;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
  #inventory-in-store-calculator .in-store-qty-label,dialog .in-store-qty-label{font-size:13px;font-weight:700;color:#334155}
@@ -1478,16 +1484,20 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="section-head in-store-head"><div><h2>&#128722; Inventory In Store Selling Calculator</h2><p class="note">Items and prices from Inventory IN STOCK Office/Warehouse. Prices are per bottle, TAX/HST included (without HST shown in grey). SOLD takes the items from Office/Warehouse as "Sold through In Store".</p></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary small" onclick="document.getElementById('inStoreHistoryBox').scrollIntoView({behavior:'smooth'})">Sales History</button><button type="button" class="secondary small" onclick="editInStoreReceiptSettings()">Receipt Settings</button></div>
  </div>
+ <div class="in-store-layout"><div class="in-store-main">
  <div class="toolbar">
   <input id="inStoreSearch" type="search" placeholder="Search item #, product, PO or vendor" oninput="renderInStoreItems()">
   <label style="display:flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap"><input id="inStoreOnlyStock" type="checkbox" checked onchange="renderInStoreItems()"> Only items in stock</label>
  </div>
- <div class="table-wrap" style="max-height:480px;overflow:auto"><table>
-  <thead><tr><th>Item #</th><th>Product</th><th>Bottles / Case</th><th>In Stock</th><th>Price per Bottle</th><th>Price per Case</th><th>Add to Sale</th></tr></thead>
+ <div class="table-wrap in-store-items" style="overflow:visible"><table>
+  <thead><tr><th>Item # / Product</th><th>In Stock</th><th>Bottle<br><small style="font-weight:400">HST incl.</small></th><th>Case<br><small style="font-weight:400">HST incl.</small></th><th>Add to Sale<div style="display:flex;gap:6px;margin-top:3px;font-size:12px"><span style="width:70px;text-align:center">CASES</span><span style="width:70px;text-align:center">BOTTLES</span></div></th></tr></thead>
   <tbody id="inStoreItemRows"></tbody>
  </table></div>
- <h3 style="margin:18px 0 8px">Current Sale <span id="inStoreCartCount" style="font-size:14px;font-weight:600;color:#475569"></span></h3>
- <div id="inStoreCart"></div>
+ </div>
+ <aside class="in-store-side">
+  <h3 style="margin:0 0 8px">&#129534; Current Sale <span id="inStoreCartCount" style="display:block;font-size:13px;font-weight:600;color:#475569"></span></h3>
+  <div id="inStoreCart"></div>
+ </aside></div>
  <div id="inStoreHistoryBox" style="margin-top:26px">
   <h3 style="margin:0 0 8px">Sales History</h3>
   <div class="toolbar">
@@ -1497,7 +1507,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
    <button type="button" class="secondary small" style="flex:0 0 auto" onclick="['inStoreHistorySearch','inStoreHistoryFrom','inStoreHistoryTo'].forEach(id=>document.getElementById(id).value='');renderInStoreHistory()">Clear</button>
   </div>
   <p class="note" id="inStoreHistorySummary" style="margin:6px 0"></p>
-  <div class="table-wrap" style="max-height:520px;overflow:auto"><table>
+  <div class="table-wrap"><table>
    <thead><tr><th>Receipt #</th><th>Date</th><th>Items</th><th>Payment / Customer</th><th>Subtotal<br>(without HST)</th><th>HST 13%</th><th>Total<br>(HST incl.)</th><th></th></tr></thead>
    <tbody id="inStoreHistoryRows"></tbody>
   </table></div>
@@ -12650,21 +12660,19 @@ window.renderInStoreItems=()=>{
   const keyArg=encodeURIComponent(i.key);
   const left=i.bottles-(inCart.get(i.key)||0);
   const priceCell=i.price===null?'<small style="color:#b91c1c">No Final Retail Price</small>'
-   :`<b>${inventoryPriceMoney(i.price)}</b> <small>incl. HST</small><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price))} without HST</small>`;
+   :`<b>${inventoryPriceMoney(i.price)}</b><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price))} no HST</small>`;
   const caseCell=i.price===null||!i.bpc?'—'
-   :`<b>${inventoryPriceMoney(inStoreRound(i.price*i.bpc))}</b> <small>incl. HST</small><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price*i.bpc))} without HST</small>`;
+   :`<b>${inventoryPriceMoney(inStoreRound(i.price*i.bpc))}</b><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price*i.bpc))} no HST</small>`;
   return `<tr data-in-store-row="${escapeHtml(i.key)}">
-   <td><b>${escapeHtml(i.itemNo||'—')}</b></td>
-   <td><b>${escapeHtml(i.product||'—')}</b><br><small style="color:#64748b">PO # ${escapeHtml(i.poNumber||'—')}${i.vendor?' · '+escapeHtml(i.vendor):''}</small></td>
-   <td>${i.bpc.toLocaleString()}</td>
-   <td><b>${officeCasesBottlesText(i.cases,i.bpc)}</b><br><small>${i.bottles.toLocaleString()} bottles${inCart.get(i.key)?` · ${left.toLocaleString()} left after cart`:''}</small></td>
+   <td><b>${escapeHtml(i.product||'—')}</b><br><small style="color:#64748b"><b style="color:#334155">${escapeHtml(i.itemNo||'—')}</b> · PO # ${escapeHtml(i.poNumber||'—')}</small></td>
+   <td style="white-space:nowrap"><b>${officeCasesBottlesText(i.cases,i.bpc)}</b><br><small>${i.bottles.toLocaleString()} btl · ${i.bpc}/case${inCart.get(i.key)?`<br><span style="color:#15803d">${left.toLocaleString()} left after sale</span>`:''}</small></td>
    <td>${priceCell}</td><td>${caseCell}</td>
-   <td style="white-space:nowrap"><div style="display:flex;gap:6px;align-items:flex-end">
-    <label class="in-store-qty-label">CASES<input type="text" inputmode="numeric" autocomplete="off" placeholder="0" class="in-store-qty" style="display:block" data-in-store-cases aria-label="Cases" onkeydown="if(event.key==='Enter')this.closest('tr').querySelector('[data-in-store-add]').click()"></label>
-    <label class="in-store-qty-label">BOTTLES<input type="text" inputmode="numeric" autocomplete="off" placeholder="0" class="in-store-qty" style="display:block" data-in-store-bottles aria-label="Bottles" onkeydown="if(event.key==='Enter')this.closest('tr').querySelector('[data-in-store-add]').click()"></label>
-    <button type="button" data-in-store-add style="padding:11px 14px" onclick="addInStoreCartItem('${keyArg}',this)" ${i.bottles>0?'':'disabled'}>+ Add</button></div></td>
+   <td style="white-space:nowrap"><div style="display:flex;gap:6px;align-items:center">
+    <label class="in-store-qty-label"><input type="text" inputmode="numeric" autocomplete="off" placeholder="cases" class="in-store-qty" style="display:block;width:70px;padding:7px 4px;margin-top:0" data-in-store-cases aria-label="Cases" onkeydown="if(event.key==='Enter')this.closest('tr').querySelector('[data-in-store-add]').click()"></label>
+    <label class="in-store-qty-label"><input type="text" inputmode="numeric" autocomplete="off" placeholder="bottles" class="in-store-qty" style="display:block;width:70px;padding:7px 4px;margin-top:0" data-in-store-bottles aria-label="Bottles" onkeydown="if(event.key==='Enter')this.closest('tr').querySelector('[data-in-store-add]').click()"></label>
+    <button type="button" data-in-store-add style="padding:9px 14px" onclick="addInStoreCartItem('${keyArg}',this)" ${i.bottles>0?'':'disabled'}>+ Add</button></div></td>
   </tr>`;
- }).join('')||'<tr><td colspan="7">No items found in Inventory IN STOCK Office/Warehouse.</td></tr>';
+ }).join('')||'<tr><td colspan="5">No items found in Inventory IN STOCK Office/Warehouse.</td></tr>';
 };
 window.addInStoreCartItem=(encodedKey,button)=>{
  const key=decodeURIComponent(encodedKey);
@@ -12703,24 +12711,24 @@ window.renderInStoreCart=()=>{
  if(!inStoreCart.length){box.innerHTML='<p class="note" style="margin:0">No items in this sale yet. Enter cases or bottles above and click <b>+ Add</b>.</p>';return;}
  const t=inStoreSaleTotals(inStoreCart);
  box.innerHTML=`<div class="table-wrap"><table>
-  <thead><tr><th>Item # / Product</th><th>Cases / Bottles</th><th>Price per Bottle</th><th>Amount<br>(without HST)</th><th>HST ${IN_STORE_HST_RATE}%</th><th>Amount<br>(HST incl.)</th><th></th></tr></thead>
+  <thead><tr><th>Item</th><th>Cases / Bottles</th><th>Price / btl</th><th>Amount</th><th></th></tr></thead>
   <tbody>${inStoreCart.map((l,i)=>{const x=inStoreLineTotals(l);return `<tr>
-   <td><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'—')}<br><small style="color:#64748b">${x.bottles.toLocaleString()} bottles · ${l.bpc} per case</small></td>
+   <td><b>${escapeHtml(l.product||'—')}</b><br><small style="color:#64748b">${escapeHtml(l.itemNo||'—')} · ${x.bottles.toLocaleString()} btl · ${l.bpc}/case</small></td>
    <td style="white-space:nowrap"><div style="display:flex;gap:6px">
-    <label class="in-store-qty-label">CASES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block" value="${num(l.cases)}" onchange="updateInStoreCartLine(${i},'cases',this)" aria-label="Cases"></label>
-    <label class="in-store-qty-label">BOTTLES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block" value="${num(l.bottles)}" onchange="updateInStoreCartLine(${i},'bottles',this)" aria-label="Bottles"></label></div></td>
-   <td style="white-space:nowrap"><span style="display:flex;align-items:center;gap:4px">$<input type="number" min="0" step="0.01" style="width:80px" value="${l.price??''}" placeholder="Price" onchange="updateInStoreCartLine(${i},'price',this)" aria-label="Price per bottle including HST"><small>incl. HST</small></span>
-    <small style="color:#64748b">${l.price==null?'—':inventoryPriceMoney(inStoreExHst(l.price))} without HST</small>${l.listPrice!=null&&l.price!==l.listPrice?`<br><small style="color:#b45309">List price ${inventoryPriceMoney(l.listPrice)}</small>`:''}</td>
-   <td>${inventoryPriceMoney(x.excl)}</td><td>${inventoryPriceMoney(x.hst)}</td><td><b>${inventoryPriceMoney(x.incl)}</b></td>
+    <label class="in-store-qty-label">CASES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block;width:64px;padding:6px 4px" value="${num(l.cases)}" onchange="updateInStoreCartLine(${i},'cases',this)" aria-label="Cases"></label>
+    <label class="in-store-qty-label">BOTTLES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block;width:64px;padding:6px 4px" value="${num(l.bottles)}" onchange="updateInStoreCartLine(${i},'bottles',this)" aria-label="Bottles"></label></div></td>
+   <td style="white-space:nowrap"><span style="display:flex;align-items:center;gap:4px">$<input type="number" min="0" step="0.01" style="width:72px;padding:6px" value="${l.price??''}" placeholder="Price" onchange="updateInStoreCartLine(${i},'price',this)" aria-label="Price per bottle including HST"></span>
+    <small style="color:#64748b">${l.price==null?'—':inventoryPriceMoney(inStoreExHst(l.price))} no HST</small>${l.listPrice!=null&&l.price!==l.listPrice?`<br><small style="color:#b45309">List price ${inventoryPriceMoney(l.listPrice)}</small>`:''}</td>
+   <td style="white-space:nowrap"><b>${inventoryPriceMoney(x.incl)}</b><br><small style="color:#64748b">${inventoryPriceMoney(x.excl)} + HST ${inventoryPriceMoney(x.hst)}</small></td>
    <td><button type="button" class="danger small" onclick="removeInStoreCartLine(${i})" aria-label="Remove line">&#10005;</button></td></tr>`;}).join('')}</tbody>
  </table></div>
- <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-top:12px">
-  <div style="display:flex;flex-wrap:wrap;gap:10px">
+ <div class="in-store-bottom" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
    <label>Payment<select id="inStorePayment" style="display:block"><option>Cash</option><option>Debit</option><option>Credit Card</option><option>E-Transfer</option><option>Other</option></select></label>
-   <label>Customer (optional)<input id="inStoreCustomer" type="text" style="display:block;width:200px"></label>
-   <label>Note (optional)<input id="inStoreNote" type="text" style="display:block;width:220px"></label>
+   <label style="flex:1">Customer (optional)<input id="inStoreCustomer" type="text" style="display:block;width:100%"></label>
+   <label style="flex:1 1 100%">Note (optional)<input id="inStoreNote" type="text" style="display:block;width:100%"></label>
   </div>
-  <div style="min-width:300px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#f8fafc">
+  <div style="border:2px solid #16a34a;border-radius:8px;padding:12px 14px;background:#f8fafc">
    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #cbd5e1"><span>Total cases / bottles</span><b style="font-size:16px">${inStoreCasesBottlesLabel(inStoreCart.reduce((s,l)=>s+num(l.cases),0),inStoreCart.reduce((s,l)=>s+num(l.bottles),0))}</b></div>
    <div style="display:flex;justify-content:space-between;gap:12px"><span>Subtotal (without HST)</span><b>${inventoryPriceMoney(t.subtotal)}</b></div>
    <div style="display:flex;justify-content:space-between;gap:12px"><span>HST ${IN_STORE_HST_RATE}%</span><b>${inventoryPriceMoney(t.hst)}</b></div>

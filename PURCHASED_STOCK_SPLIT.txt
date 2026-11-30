@@ -318,3 +318,8 @@ UPDATE 12 (2026-11-30) — In Store Selling Calculator: bigger boxes, totals, re
   never more than was sold. Refund receipt (R-1, R-2 ...) can be printed, with the original receipt #.
 - Sales History shows refunds under each sale (red) and the summary shows Refunds and Net totals.
 - "Return" on Office/Warehouse uses the same stock-return code as Refund.
+- In Store Selling Calculator new layout (like a cash register): item list on the left with no small
+  scroll window (all items show), Current Sale on the right with totals, Payment and SOLD — it stays
+  in view while scrolling the item list. Item rows are shorter (Item #/PO under the product name,
+  bottles per case under stock). On small screens the Current Sale goes under the item list.
+  Sales History has no small scroll window either.
