@@ -243,3 +243,28 @@ sales, returns, archive/restore, edit. All totals checked by hand. Fixes:
   Live Project Total Profit / Live Project Monthly Profit; "Live Total ..." on Statistics).
 - "Project Potential Profit" renamed to "Project Planned Profit" (In Stock Transportation and Statistics).
 - In Stock Transportation: Product Name cell now shows PO# under LCBO Item #.
+
+UPDATE 9 (2026-11-30)
+- Office/Warehouse Stock Inventory, "Sold to / through" column: new "Total Sold" line for every item
+  under Restaurant/Hotels, Online Store and In Store = the three added together
+  (cases + bottles, total bottles, and total "Sold for" amount).
+- Page "Inventory in stock LCBO Trillium/office/storage" renamed to "Inventory in stock LCBO Trillium warehouse"
+  (page title, all page tabs and Recycle Bin label).
+
+UPDATE 10 (2026-11-30) — Debit Memo / Handling & Removal Charges
+- In Stock Transportation: new column "Debit Memo / Handling & Removal Charges" (after Other Fees per Bottle).
+  Each item has a "Lot #" field (several lots: separate with commas) and shows Handling, Removal,
+  HST 13%, Total (HST incl.) and which Debit Memo(s) the charges came from (Open PDF).
+- New button "Attach Debit Memo (PDF)" at the top of each In Stock Transportation page.
+  The LCBO Specialty Services Debit Memo PDF is read automatically: Debit Memo #, date, and every
+  CONH (Handling) / CONR (Removal) line with its Lot, Cases and Net Price.
+  A window shows every Lot with its charges and the item it belongs to. Lots already saved on an
+  item are filled in automatically; new lots are chosen once and remembered for the next memo.
+  The total is compared with the PDF "Total Invoice Amount".
+- HST 13% is calculated on every charge line (rounded to the cent, same as the LCBO memo).
+- "Debit Memos (n)" button: list of attached memos — Open PDF, Assign Lots, Delete; shows lots not yet assigned.
+- Total Project Budget now adds "+ Debit Memo Handling & Removal (HST incl.)" (so Live Project Net Profit
+  includes it). The Transportation / Lab Cost / Other Fees square also shows the total Debit Memo charges.
+- Debit Memos and Lot numbers sync to the cloud with the other inventory data.
+- Prime Cost per Bottle is NOT changed by Debit Memo charges.
+- The PDF reader (pdf.js) loads from cdn.jsdelivr.net the first time a Debit Memo is attached (internet needed).

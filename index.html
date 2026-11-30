@@ -344,7 +344,7 @@ label[data-retrieved-locked="1"] textarea{
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="online-config.js"></script>
-<script src="online-adapter-bulk-enabled.js?v=20261118-office-inventory-render-fix"></script>
+<script src="online-adapter-bulk-enabled.js?v=20261130-debit-memos"></script>
 <script src="user-permissions.js" defer></script>
 <script src="supplier-workspaces.js?v=20261115-persistence" defer></script>
 <script src="admin-management.js" defer></script>
@@ -1383,7 +1383,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 <section id="inventory-stock" class="panel"><div class="box">
  <div class="section-head"><div><h2>Inventory Stock</h2><p class="note">Select an inventory page below.</p></div><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button></div>
  <div class="invoice-page-row">
-  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium/office/storage</button>
+  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
@@ -1391,19 +1391,19 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="total-inventory" class="panel"><div class="box">
  <div class="invoice-page-row invoice-subnav">
-  <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium/office/storage</button>
+  <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
- <div class="section-head"><div><h2>Inventory in stock LCBO Trillium/office/storage</h2><p class="note">Choose a transportation to open its stock.</p></div>
+ <div class="section-head"><div><h2>Inventory in stock LCBO Trillium warehouse</h2><p class="note">Choose a transportation to open its stock.</p></div>
   <button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button>
  </div>
  <div class="invoice-page-row" id="inventoryTransportationPages"></div>
 </div></section>
 <section id="inventory-in-stock-office" class="panel"><div class="box">
  <div class="invoice-page-row invoice-subnav">
-  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium/office/storage</button>
+  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab active" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
@@ -1458,7 +1458,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="inventory-stock-statistics" class="panel"><div class="box">
  <div class="invoice-page-row inventory-sticky-nav">
-  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium/office/storage</button>
+  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab active" aria-current="page">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
@@ -1472,7 +1472,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="inventory-archived" class="panel"><div class="box">
  <div class="invoice-page-row invoice-subnav">
-  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium/office/storage</button>
+  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab active" aria-current="page" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
@@ -1483,7 +1483,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="inventory-in-stock" class="panel"><div class="box">
  <div class="invoice-page-row inventory-sticky-nav">
-  <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium/office/storage</button>
+  <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
@@ -1510,7 +1510,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="table-wrap"><table>
   <thead><tr>
    <th>PO #</th><th>Vendor/Producer</th><th class="inventory-pinned-product">Product Name</th>
-   <th>Total PO Quoted Value</th><th>Bottles / Case</th><th>Total Bottles</th><th>Transportation</th><th>Cargo/Transportation status</th><th>Cases in Stock</th><th>Proforma Net Bottle Price</th><th>Proforma Total PO Net Price</th><th>TAX/HST</th><th>Proforma Balance Owing (TAX/HST incl.)</th><th>Proforma Case Selling Price /<br>Proforma Case Selling Price +TAX/HST</th><th>Other Fees per Bottle</th><th scope="col">ACTION</th><th style="border-left:3px solid #64748b">If Final Retail Price per Bottle (TAX/HST Included)</th><th>Profit per Bottle (TAX/HST incl.) /<br>Profit total item (TAX/HST incl.) <span id="inventoryTotalItemProfit" style="display:block;margin-top:4px;white-space:nowrap;font-weight:600" aria-live="polite">Aprox total profit:<br>if all Non-Licensed: —<br>if all Licensed: —</span></th><th style="border-left:3px solid #64748b">Available for sale since / Sold out on</th><th>ACTIONS</th>
+   <th>Total PO Quoted Value</th><th>Bottles / Case</th><th>Total Bottles</th><th>Transportation</th><th>Cargo/Transportation status</th><th>Cases in Stock</th><th>Proforma Net Bottle Price</th><th>Proforma Total PO Net Price</th><th>TAX/HST</th><th>Proforma Balance Owing (TAX/HST incl.)</th><th>Proforma Case Selling Price /<br>Proforma Case Selling Price +TAX/HST</th><th>Other Fees per Bottle</th><th style="background:#fff7ed">Debit Memo /<br>Handling &amp; Removal Charges<br><small style="font-weight:400">(+13% HST — paid while stock is at LCBO Trillium)</small></th><th scope="col">ACTION</th><th style="border-left:3px solid #64748b">If Final Retail Price per Bottle (TAX/HST Included)</th><th>Profit per Bottle (TAX/HST incl.) /<br>Profit total item (TAX/HST incl.) <span id="inventoryTotalItemProfit" style="display:block;margin-top:4px;white-space:nowrap;font-weight:600" aria-live="polite">Aprox total profit:<br>if all Non-Licensed: —<br>if all Licensed: —</span></th><th style="border-left:3px solid #64748b">Available for sale since / Sold out on</th><th>ACTIONS</th>
   </tr></thead>
   <tbody id="headInventoryRows"></tbody>
  </table></div>
@@ -9714,7 +9714,7 @@ window.deleteInventoryTransportation=encodedId=>{
  const name=shipment?.name||state.hiddenInventoryTransportations?.[id]?.name||id;
  if(!confirm('Delete "In Stock Transportation: '+name+'" from Inventory in stock?\nIt is moved to Head\'s Recycling Bin (can be restored there). Office/Warehouse stock and invoices are not changed.'))return;
  (state.hiddenInventoryTransportations??={})[id]={status:'deleted',name,archivedAt:new Date().toISOString()};
- moveToHeadsRecycleBin('inventoryTransportation','Inventory in stock LCBO Trillium/office/storage',{id,name},{transportationId:id});
+ moveToHeadsRecycleBin('inventoryTransportation','Inventory in stock LCBO Trillium warehouse',{id,name},{transportationId:id});
  save({inventoryOnly:true});
  if(String(selectedInventoryTransportationId)===id&&document.getElementById('inventory-in-stock')?.classList.contains('active'))activate('total-inventory','heads-page');
  renderInventoryTransportationPages();window.renderArchivedInventory?.();
@@ -11169,7 +11169,7 @@ function financialProfitPageHtml(p){
   const pid=financialProfitPageId(p);
   return `<section id="${pid}" class="panel"><div class="box">
     <div class="invoice-page-row inventory-sticky-nav">
-      <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium/office/storage</button>
+      <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
       
       
     </div>
@@ -11665,7 +11665,12 @@ function renderOfficeInventory(statisticsCards){
       const stock=cases;
       return `<div style="min-width:190px;margin-bottom:10px">${escapeHtml(c.label)}<br><b>${officeCasesBottlesText(officeChannelSoldCases(sales,c.id),bpc)}</b> sold<br>${num(sales.officeChannelRevenue?.[c.id]?.amount)>0?`<small style="color:#94a3b8">Sold for ${inventoryPriceMoney(sales.officeChannelRevenue[c.id].amount)}</small><br>`:''}
         <button type="button" class="secondary small" onclick="sellOfficeInventoryToChannel('${keyArg}','${c.id}')" ${stock>0?'':'disabled'}>${escapeHtml(c.sold||'Sold to')} ${escapeHtml(c.label)}</button></div>`;
-    }).join('');
+    }).join('')+(()=>{
+      // Total sold for this item = Restaurant/Hotels + Online Store + In Store.
+      const totalSoldCases=officeSaleChannels().reduce((s,c)=>s+officeChannelSoldCases(sales,c.id),0);
+      const totalSoldAmount=officeSaleChannels().reduce((s,c)=>s+num(sales.officeChannelRevenue?.[c.id]?.amount),0);
+      return `<div style="min-width:190px;margin-top:4px;padding-top:8px;border-top:2px solid #cbd5e1">Total Sold<br><b>${officeCasesBottlesText(totalSoldCases,bpc)}</b> sold<br><small style="color:#94a3b8">${Math.round(totalSoldCases*bpc).toLocaleString()} bottles${totalSoldAmount>0?` · Sold for ${inventoryPriceMoney(totalSoldAmount)}`:''}</small></div>`;
+    })();
     const returnButton=`<button type="button" class="secondary small" onclick="returnOfficeChannelSale('${keyArg}')" ${anySold?'':'disabled'}>Return</button>`;
     const groupName=officeGroupName(key,record),[groupBg,groupLine]=officeGroupColor(groupName);
     const rowVisible=officeRowVisible(key,record,cases,sales);
@@ -12249,6 +12254,252 @@ function inventoryPoCostBasisMap(){
  }
  return map;
 }
+// ---- Debit Memo / Handling & Removal Charges (LCBO Specialty Services consignment charges) ----
+// Memos: state.inventoryDebitMemos = [{id,memoNo,date,transportationId,hstRate,pdfHst,pdfTotal,file,lines:[{lot,cases,type,amount,description}]}]
+// Lots:  state.inventoryLotNumbers = {inventoryKey:'336222, 336223'} — a memo line is charged to the item that has its Lot #.
+let inventoryDebitMemoRows=[];
+let pdfJsLoading=null;
+function loadPdfJs(){
+ if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+ return pdfJsLoading??=new Promise((resolve,reject)=>{
+  const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  const s=document.createElement('script');s.src=base+'pdf.min.js';
+  s.onload=()=>{if(!window.pdfjsLib){pdfJsLoading=null;reject(new Error('PDF reader did not load.'));return;}
+   window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';resolve(window.pdfjsLib);};
+  s.onerror=()=>{pdfJsLoading=null;reject(new Error('Could not load the PDF reader. Check the internet connection and try again.'));};
+  document.head.appendChild(s);
+ });
+}
+async function extractPdfTextLines(arrayBuffer){
+ const lib=await loadPdfJs();
+ const pdf=await lib.getDocument({data:arrayBuffer}).promise;
+ const lines=[];
+ for(let p=1;p<=pdf.numPages;p++){
+  const page=await pdf.getPage(p);
+  const content=await page.getTextContent();
+  const rows=[];
+  for(const item of content.items){
+   if(!item.str||!item.str.trim())continue;
+   const x=item.transform[4],y=item.transform[5];
+   let row=rows.find(r=>Math.abs(r.y-y)<3);
+   if(!row){row={y,items:[]};rows.push(row);}
+   row.items.push({x,s:item.str.trim()});
+  }
+  rows.sort((a,b)=>b.y-a.y);
+  for(const r of rows)lines.push(r.items.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim());
+ }
+ return lines;
+}
+function parseLcboDebitMemo(lines,fileName=''){
+ const text=lines.join('\n');
+ const money=s=>Number(String(s).replace(/,/g,''));
+ const out={memoNo:'',date:'',pdfHst:null,pdfTotal:null,lines:[]};
+ let m=text.match(/Licensee\s*#\s*\d+\s+(\d+)/i);
+ if(m)out.memoNo=m[1];
+ if(!out.memoNo){m=String(fileName).match(/Debit[_\s-]*Memo[_\s-]*(\d+)/i);if(m)out.memoNo=m[1];}
+ m=text.match(/Invoice Date:?\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})/i);
+ if(m){const y=m[3].length===2?'20'+m[3]:m[3];out.date=`${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;}
+ m=text.match(/Harmonized Sales Tax\s+(-?[\d,]+\.\d{2})/i);if(m)out.pdfHst=money(m[1]);
+ m=text.match(/Total Invoice Amount\s+(-?[\d,]+\.\d{2})/i);if(m)out.pdfTotal=money(m[1]);
+ // e.g. "CONH - Consign Handling Charge 336222 20 8.00" (Lot, Cases, [Btles], [Days], Net Price)
+ const re=/\b([A-Z]{3,6})\s*-\s*(.*?Charge)\s+(\d{4,})\s+(\d+)(?:\s+\d+)*\s+(-?[\d,]+\.\d{2})\s*$/i;
+ for(const line of lines){
+  const x=line.match(re);if(!x)continue;
+  const code=x[1].toUpperCase(),description=code+' - '+x[2].trim();
+  const type=code==='CONH'||/handl/i.test(description)?'handling':code==='CONR'||/remov/i.test(description)?'removal':'other';
+  out.lines.push({code,description,lot:x[3],cases:Number(x[4]),amount:money(x[5]),type});
+ }
+ return out;
+}
+function inventoryLotList(key){
+ return String(state.inventoryLotNumbers?.[key]||'').split(/[\s,;\/]+/).map(s=>s.trim()).filter(Boolean);
+}
+function inventoryKeyForLot(lot){
+ for(const [key,value] of Object.entries(state.inventoryLotNumbers||{})){
+  if(String(value||'').split(/[\s,;\/]+/).includes(String(lot)))return key;
+ }
+ return '';
+}
+// HST is charged on every line separately (rounded to the cent), same as the LCBO debit memo.
+function debitMemoLineHst(amount,rate){return Math.round(num(amount)*num(rate??13)+1e-7)/100;}
+function inventoryDebitMemoCharges(key){
+ const lots=new Set(inventoryLotList(key));
+ const r={handling:0,removal:0,other:0,hst:0,total:0,memos:[]};
+ if(!lots.size)return r;
+ for(const memo of state.inventoryDebitMemos||[]){
+  let used=false;
+  for(const line of memo.lines||[]){
+   if(!lots.has(String(line.lot)))continue;
+   used=true;
+   r[line.type]=(r[line.type]||0)+num(line.amount);
+   r.hst+=debitMemoLineHst(line.amount,memo.hstRate);
+  }
+  if(used)r.memos.push(memo);
+ }
+ for(const f of ['handling','removal','other','hst'])r[f]=Math.round(r[f]*100)/100;
+ r.total=Math.round((r.handling+r.removal+r.other+r.hst)*100)/100;
+ return r;
+}
+function debitMemoChargesCell(r,keyArg){
+ const c=inventoryDebitMemoCharges(r.inventoryKey);
+ const line=(label,value,bold)=>`<div style="display:flex;justify-content:space-between;gap:10px"><span>${label}</span>${bold?'<b>':''}<span style="white-space:nowrap">${inventoryPriceMoney(value)}</span>${bold?'</b>':''}</div>`;
+ return `<div style="min-width:220px">
+  <label style="display:block;margin-bottom:8px">Lot #<input type="text" style="display:block;width:100%" placeholder="e.g. 336222" value="${escapeHtml(state.inventoryLotNumbers?.[r.inventoryKey]||'')}" aria-label="Lot number" onchange="updateInventoryLotNumber('${keyArg}',this)"></label>
+  ${line('Handling',c.handling)}${line('Removal',c.removal)}${c.other?line('Other charges',c.other):''}
+  ${line('HST 13%',c.hst)}
+  <div style="border-top:1px solid #e2e8f0;margin-top:3px;padding-top:3px">${line('Total (HST incl.)',c.total,true)}</div>
+  ${c.memos.length?`<div style="margin-top:6px">${c.memos.map(m=>`<small style="display:block;color:#64748b">Debit Memo #${escapeHtml(m.memoNo||'—')}${m.date?' · '+escapeHtml(m.date):''} ${m.file?.data?`<a href="#" onclick="openInventoryDebitMemoFile('${encodeURIComponent(m.id)}');return false">Open PDF</a>`:''}</small>`).join('')}</div>`:(inventoryLotList(r.inventoryKey).length?'':'<small style="color:#94a3b8">Enter Lot # or attach a Debit Memo</small>')}
+ </div>`;
+}
+window.updateInventoryLotNumber=(keyArg,input)=>{
+ const key=decodeURIComponent(keyArg);
+ const lots=input.value.split(/[\s,;\/]+/).map(s=>s.trim()).filter(Boolean);
+ const map=state.inventoryLotNumbers??={};
+ // One lot belongs to one item only.
+ for(const lot of lots){const other=inventoryKeyForLot(lot);if(other&&other!==key)removeLotFromItem(other,lot);}
+ if(lots.length)map[key]=lots.join(', ');else delete map[key];
+ save();renderHeadInventory();
+};
+function removeLotFromItem(key,lot){
+ const map=state.inventoryLotNumbers??={};
+ const left=inventoryLotList(key).filter(l=>l!==String(lot));
+ if(left.length)map[key]=left.join(', ');else delete map[key];
+}
+window.openInventoryDebitMemoFile=encodedId=>{
+ const memo=(state.inventoryDebitMemos||[]).find(m=>m.id===decodeURIComponent(encodedId));
+ if(!memo?.file?.data){alert('No PDF is attached to this Debit Memo.');return;}
+ openShipmentAttachmentBlob(memo.file,'debit-memo.pdf');
+};
+window.attachInventoryDebitMemo=transportationId=>{
+ const input=document.createElement('input');
+ input.type='file';input.accept='application/pdf,.pdf';
+ input.onchange=()=>{const file=input.files?.[0];if(file)readInventoryDebitMemo(file,transportationId);};
+ input.click();
+};
+async function readInventoryDebitMemo(file,transportationId){
+ if(file.size>10*1024*1024){alert('Maximum Debit Memo file size is 10 MB.');return;}
+ let parsed,dataUrl;
+ try{
+  const buffer=await file.arrayBuffer();
+  dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file);});
+  parsed=parseLcboDebitMemo(await extractPdfTextLines(buffer.slice(0)),file.name);
+ }catch(error){alert('The Debit Memo PDF could not be read.\n'+(error?.message||error));return;}
+ if(!parsed.lines.length){alert('No Handling / Removal charge lines (Lot, Cases, Net Price) were found in this PDF.');return;}
+ const existing=(state.inventoryDebitMemos||[]).find(m=>parsed.memoNo&&m.memoNo===parsed.memoNo);
+ if(existing&&!confirm('Debit Memo #'+parsed.memoNo+' is already attached. Replace it with this file?'))return;
+ const memo={id:existing?.id||uid(),memoNo:parsed.memoNo,date:parsed.date,transportationId:String(transportationId||''),
+  hstRate:13,pdfHst:parsed.pdfHst,pdfTotal:parsed.pdfTotal,lines:parsed.lines,
+  file:{name:file.name,type:file.type||'application/pdf',data:dataUrl},attachedAt:new Date().toISOString()};
+ const lots=await askDebitMemoLotAssignment(memo);
+ if(!lots)return;
+ for(const [lot,key] of Object.entries(lots)){
+  const current=inventoryKeyForLot(lot);
+  if(current&&current!==key)removeLotFromItem(current,lot);
+  if(key&&current!==key){const list=inventoryLotList(key);list.push(lot);(state.inventoryLotNumbers??={})[key]=list.join(', ');}
+ }
+ const memos=state.inventoryDebitMemos??=[];
+ const at=memos.findIndex(m=>m.id===memo.id);
+ if(at>=0)memos[at]=memo;else memos.push(memo);
+ save();renderHeadInventory();
+}
+function debitMemoLotSummary(memo){
+ const byLot=new Map();
+ for(const line of memo.lines||[]){
+  const row=byLot.get(line.lot)||{lot:line.lot,cases:0,handling:0,removal:0,other:0,hst:0};
+  row.cases=Math.max(row.cases,num(line.cases));
+  row[line.type]+=num(line.amount);
+  row.hst+=debitMemoLineHst(line.amount,memo.hstRate);
+  byLot.set(line.lot,row);
+ }
+ return [...byLot.values()].map(r=>({...r,total:r.handling+r.removal+r.other+r.hst}));
+}
+// Which item each Lot belongs to. Lots already saved on an item are filled in automatically.
+function askDebitMemoLotAssignment(memo){
+ const items=inventoryDebitMemoRows.slice();
+ const summary=debitMemoLotSummary(memo);
+ const savedKey=lot=>inventoryKeyForLot(lot);
+ // Suggest an item only when one unassigned lot and one item without a lot have the same number of cases.
+ const freeItems=items.filter(i=>!inventoryLotList(i.inventoryKey).length);
+ const freeLots=summary.filter(s=>!savedKey(s.lot));
+ const suggestion=lot=>{
+  const s=summary.find(x=>x.lot===lot);
+  const sameLots=freeLots.filter(x=>x.cases===s.cases),sameItems=freeItems.filter(i=>num(i.originalCases)===s.cases);
+  return sameLots.length===1&&sameItems.length===1?sameItems[0].inventoryKey:'';
+ };
+ const itemLabel=i=>`${i.product} · Item # ${i.itemNo} · PO ${i.poNumber||'—'} · ${num(i.originalCases).toLocaleString()} cases`;
+ const totals=summary.reduce((t,s)=>({charges:t.charges+s.handling+s.removal+s.other,hst:t.hst+s.hst}),{charges:0,hst:0});
+ const dialog=document.createElement('dialog');
+ dialog.style.maxWidth='1100px';dialog.style.width='95vw';
+ dialog.innerHTML=`<form method="dialog">
+  <h3 style="margin-top:0">Debit Memo #${escapeHtml(memo.memoNo||'—')}${memo.date?' · '+escapeHtml(memo.date):''} — Handling &amp; Removal Charges</h3>
+  <p style="margin:0 0 10px"><small>Choose the item for every Lot. Lots already saved on an item are filled in; the program remembers new ones for the next Debit Memo. <b style="color:#b45309">Orange</b> = suggested by matching cases — please check.</small></p>
+  <div class="table-wrap" style="max-height:55vh;overflow:auto"><table>
+   <thead><tr><th>Lot</th><th>Cases</th><th>Handling</th><th>Removal</th><th>HST 13%</th><th>Total (HST incl.)</th><th>Item</th></tr></thead>
+   <tbody>${summary.map(s=>{
+    const saved=savedKey(s.lot),pick=saved||suggestion(s.lot);
+    const options=items.slice();
+    if(saved&&!options.some(i=>i.inventoryKey===saved))options.unshift({inventoryKey:saved,product:'(item on another transportation)',itemNo:'—',poNumber:'',originalCases:0});
+    return `<tr><td><b>${escapeHtml(s.lot)}</b></td><td>${s.cases}</td><td>${inventoryPriceMoney(s.handling)}</td><td>${inventoryPriceMoney(s.removal)}</td><td>${inventoryPriceMoney(s.hst)}</td><td><b>${inventoryPriceMoney(s.total)}</b></td>
+     <td><select data-lot="${escapeHtml(s.lot)}" style="min-width:320px;${pick&&!saved?'border:2px solid #f59e0b':''}"><option value="">— not assigned —</option>${options.map(i=>`<option value="${escapeHtml(i.inventoryKey)}" ${i.inventoryKey===pick?'selected':''}>${escapeHtml(itemLabel(i))}</option>`).join('')}</select></td></tr>`;
+   }).join('')}</tbody>
+  </table></div>
+  <p style="margin:10px 0"><small>Charges ${inventoryPriceMoney(totals.charges)} + HST 13% ${inventoryPriceMoney(totals.hst)} = <b>${inventoryPriceMoney(totals.charges+totals.hst)}</b>${memo.pdfTotal!=null?` · Debit Memo PDF total: <b>${inventoryPriceMoney(memo.pdfTotal)}</b>${Math.abs(memo.pdfTotal-(totals.charges+totals.hst))>0.009?' <span style="color:#b91c1c">(different — please check)</span>':' ✓'}`:''}</small></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok">Save Debit Memo</button></div>
+ </form>`;
+ document.body.appendChild(dialog);
+ return new Promise(resolve=>{
+  let result=null;
+  const form=dialog.querySelector('form');
+  form.addEventListener('submit',event=>{
+   if(event.submitter?.value!=='ok')return;
+   const chosen={};
+   form.querySelectorAll('select[data-lot]').forEach(sel=>{chosen[sel.dataset.lot]=sel.value;});
+   result=chosen;
+   const missing=Object.values(chosen).filter(v=>!v).length;
+   if(missing&&!confirm(missing+' Lot(s) are not assigned to an item. Their charges are saved with the Debit Memo but not added to any item until you enter the Lot # on the item.\n\nSave anyway?')){event.preventDefault();result=null;}
+  });
+  dialog.addEventListener('close',()=>{dialog.remove();resolve(dialog.returnValue==='ok'?result:null);});
+  dialog.showModal();
+ });
+}
+window.manageInventoryDebitMemos=transportationId=>{
+ const memos=(state.inventoryDebitMemos||[]).filter(m=>!transportationId||m.transportationId===String(transportationId)||debitMemoLotSummary(m).some(s=>inventoryDebitMemoRows.some(r=>inventoryLotList(r.inventoryKey).includes(s.lot))));
+ const dialog=document.createElement('dialog');
+ dialog.style.maxWidth='900px';dialog.style.width='92vw';
+ const render=()=>{
+  dialog.innerHTML=`<form method="dialog"><h3 style="margin-top:0">Debit Memos — Handling &amp; Removal Charges</h3>
+   <div class="table-wrap"><table><thead><tr><th>Debit Memo #</th><th>Date</th><th>Lots</th><th>Not assigned lots</th><th>Total (HST incl.)</th><th></th></tr></thead><tbody>
+   ${memos.map(m=>{const s=debitMemoLotSummary(m);const unassigned=s.filter(x=>!inventoryKeyForLot(x.lot)).map(x=>x.lot);const total=s.reduce((t,x)=>t+x.total,0);
+    return `<tr><td><b>${escapeHtml(m.memoNo||'—')}</b></td><td>${escapeHtml(m.date||'—')}</td><td>${s.length}</td><td>${unassigned.length?`<span style="color:#b91c1c">${escapeHtml(unassigned.join(', '))}</span>`:'—'}</td><td><b>${inventoryPriceMoney(total)}</b></td>
+     <td style="white-space:nowrap"><button type="button" class="secondary small" data-open="${escapeHtml(m.id)}">Open PDF</button> <button type="button" class="secondary small" data-assign="${escapeHtml(m.id)}">Assign Lots</button> <button type="button" class="danger small" data-delete="${escapeHtml(m.id)}">Delete</button></td></tr>`;}).join('')||'<tr><td colspan="6">No Debit Memos attached yet.</td></tr>'}
+   </tbody></table></div>
+   <div style="display:flex;justify-content:flex-end;margin-top:10px"><button value="close">Close</button></div></form>`;
+ };
+ render();
+ dialog.addEventListener('click',async event=>{
+  const b=event.target.closest('button');if(!b)return;
+  if(b.dataset.open)openInventoryDebitMemoFile(encodeURIComponent(b.dataset.open));
+  if(b.dataset.delete){
+   const m=memos.find(x=>x.id===b.dataset.delete);
+   if(!confirm('Delete Debit Memo #'+(m?.memoNo||'')+'? Its charges are removed from the items.'))return;
+   state.inventoryDebitMemos=(state.inventoryDebitMemos||[]).filter(x=>x.id!==b.dataset.delete);
+   memos.splice(memos.indexOf(m),1);save();renderHeadInventory();render();
+  }
+  if(b.dataset.assign){
+   const m=memos.find(x=>x.id===b.dataset.assign);
+   const lots=await askDebitMemoLotAssignment(m);
+   if(!lots)return;
+   for(const [lot,key] of Object.entries(lots)){
+    const current=inventoryKeyForLot(lot);
+    if(current&&current!==key)removeLotFromItem(current,lot);
+    if(key&&current!==key){const list=inventoryLotList(key);list.push(lot);(state.inventoryLotNumbers??={})[key]=list.join(', ');}
+   }
+   save();renderHeadInventory();render();
+  }
+ });
+ dialog.addEventListener('close',()=>dialog.remove());
+ document.body.appendChild(dialog);dialog.showModal();
+};
 function renderTransportationInventory(statisticsCards){
  const aggregate=Boolean(statisticsCards);
  if(document.getElementById('inventory-in-stock-office')?.classList.contains('active'))renderOfficeInventory();
@@ -12275,7 +12526,7 @@ function renderTransportationInventory(statisticsCards){
    const actions=document.getElementById('inventoryTransportationHeaderActions');
    if(actions){
      const idArg=selected?inventoryActionArg(String(selectedInventoryTransportationId)):'';
-     actions.innerHTML=selected?`<button type="button" class="small" style="background:#2e7d32" onclick="openTrilliumPickupAppointment(decodeURIComponent('${idArg}'))">&#128424; Trillium Pick Up Appointment Print</button><button type="button" class="secondary small" onclick="archiveInventoryTransportation('${idArg}')">Move to Archived Inventory Stock</button><button type="button" class="danger small" onclick="deleteInventoryTransportation('${idArg}')">Delete</button>`:'';
+     actions.innerHTML=selected?`<button type="button" class="small" style="background:#b45309" onclick="attachInventoryDebitMemo(decodeURIComponent('${idArg}'))">&#128206; Attach Debit Memo (PDF)</button><button type="button" class="secondary small" onclick="manageInventoryDebitMemos(decodeURIComponent('${idArg}'))">Debit Memos (${(state.inventoryDebitMemos||[]).length})</button><button type="button" class="small" style="background:#2e7d32" onclick="openTrilliumPickupAppointment(decodeURIComponent('${idArg}'))">&#128424; Trillium Pick Up Appointment Print</button><button type="button" class="secondary small" onclick="archiveInventoryTransportation('${idArg}')">Move to Archived Inventory Stock</button><button type="button" class="danger small" onclick="deleteInventoryTransportation('${idArg}')">Delete</button>`:'';
    }
    const head=heading.closest('.section-head');
    if(head){
@@ -12381,6 +12632,7 @@ function renderTransportationInventory(statisticsCards){
    officeCasesByInventoryKey.set(key,(officeCasesByInventoryKey.get(key)||0)+cases);
    officeLicensedByInventoryKey.set(key,(officeLicensedByInventoryKey.get(key)||0)+licensedCasesForRecord(record));
  }
+ if(!aggregate)inventoryDebitMemoRows=projectRows;
  if(body)body.innerHTML=rows.map(r=>{
    const officeCases=officeCasesByInventoryKey.get(String(r.inventoryKey))||0;
    const keyArg=inventoryActionArg(r.inventoryKey);
@@ -12428,6 +12680,7 @@ function renderTransportationInventory(statisticsCards){
           <span style="display:flex;align-items:center;gap:5px">$<input type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${escapeHtml(String(labCost))}" data-inventory-price-po="${escapeHtml(poIdArg)}" data-inventory-price-field="totalLabCost" onchange="updateInventoryProformaPrice('${poIdArg}','totalLabCost',this)"></span>
         </label><small>Lab cost per bottle: ${inventoryPriceMoney(labCostPerBottle)}</small>`;
       })()}</td>
+    <td style="background:#fffbf5">${debitMemoChargesCell(r,keyArg)}</td>
     <td><button type="button" class="secondary small" onclick="moveInventoryToOffice('${keyArg}',${r.cases},'${inventoryActionArg(JSON.stringify({poId:r.poId,poNumber:r.poNumber,program:r.program,vendor:r.vendor,itemNo:r.itemNo,product:r.product,bpc:r.bpc}))}')" ${r.cases<=0?'disabled':''}>Purchased</button><div>${officeReturnToTransportationButton(keyArg)}</div></td>
     <td style="border-left:3px solid #64748b">${['nonLicensed','licensed'].map(type=>{const field=type==='licensed'?'licensedRetailBottle':'finalRetailBottle',label=type==='licensed'?'Licensed customer':'Non-licensed customer';return `<label style="display:flex;flex-direction:column;gap:8px;min-width:170px;min-height:76px;margin:6px 0">${label}<span style="display:flex;align-items:center;gap:5px">$<input type="number" min="0" step="0.01" inputmode="decimal" aria-label="${label} final retail price including TAX/HST" placeholder="Enter retail price" value="${escapeHtml(String((inventoryProformaPo(r.poId)?.inventoryProformaPricing||r.proformaPricing)?.[field]??''))}" data-inventory-price-po="${escapeHtml(poIdArg)}" data-inventory-price-field="${field}" onchange="updateInventoryProformaPrice('${poIdArg}','${field}',this)"></span></label>`;}).join('')}</td>
     <td>${[false,true].map(licensed=>inventoryItemProfit(r,inventoryProformaPo(r.poId)?.inventoryProformaPricing||r.proformaPricing,licensed)).map(({label,perBottle,totalItem})=>`<div style="min-width:170px;min-height:76px;margin:6px 0;display:flex;flex-direction:column;gap:8px">
@@ -12450,7 +12703,7 @@ function renderTransportationInventory(statisticsCards){
  if(k){
    let officeStockCases=0,officeStockBottles=0;
    let projectCases=0,projectBottles=0,projectBalanceCents=0;
-   let projectTransportation=0,totalLabCost=0,totalOtherFees=0;
+   let projectTransportation=0,totalLabCost=0,totalOtherFees=0,totalDebitMemo=0;
    let projectSellOutMonths=null,projectCasesPerMonth=0;
    let projectSellStart='',projectSellEnd='',projectStillSelling=false,projectSoldCases=0;
    const livePoIds=new Set();
@@ -12569,6 +12822,7 @@ function renderTransportationInventory(statisticsCards){
        const originalBottles=originalCases*bottlesPerCase;
        projectTransportation+=originalBottles*transportationPerBottle;
        totalOtherFees+=num(pricing?.otherFeesBottle)*originalBottles;
+       totalDebitMemo+=inventoryDebitMemoCharges(lineKey).total;
        const projectBalance=inventoryProformaBalanceOwing(originalCases,pricing,bottlesPerCase);
        if(projectBalance!=='—')projectBalanceCents+=Math.round(Number(projectBalance)*100);
        const c=inventoryCasesForLine(po,line,index);
@@ -12597,7 +12851,7 @@ function renderTransportationInventory(statisticsCards){
      return sum+(balance==='—'?0:Math.round(Number(balance)*100));
    },0);
    const projectBudgetCents=projectBalanceCents+Math.round(projectTransportation*100)
-     +Math.round(totalLabCost*100)+Math.round(totalOtherFees*100);
+     +Math.round(totalLabCost*100)+Math.round(totalOtherFees*100)+Math.round(totalDebitMemo*100);
    moneyTotals={salesRevenue,actualProfit,budget:projectBudgetCents/100,potentialProfit,officeStockValue,balanceOwing:totalProformaBalanceCents/100,projectBalance:projectBalanceCents/100,projectPotential};
    const retailCard=(id,cls='',extra='')=>aggregate||selected?`<div class="card ${cls}"><div id="${id}${aggregate?'All':''}" style="display:flex;flex-direction:column"></div>${extra}</div>`:'';
    const rowTitle=text=>`<h3 style="margin:0 0 10px;font-size:15px;color:var(--navy)">${text}</h3>`;
@@ -12610,6 +12864,7 @@ function renderTransportationInventory(statisticsCards){
          <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:inherit;font-size:inherit">+ Transportation (per bottle × bottles)</span><span style="color:inherit;font-size:inherit;white-space:nowrap">${inventoryPriceMoney(projectTransportation)}</span></div>
          <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:inherit;font-size:inherit">+ Total Lab Cost (per PO)</span><span style="color:inherit;font-size:inherit;white-space:nowrap">${inventoryPriceMoney(totalLabCost)}</span></div>
          <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:inherit;font-size:inherit">+ Other Fees (per bottle × bottles)</span><span style="color:inherit;font-size:inherit;white-space:nowrap">${inventoryPriceMoney(totalOtherFees)}</span></div>
+         <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:inherit;font-size:inherit">+ Debit Memo Handling &amp; Removal (HST incl.)</span><span style="color:inherit;font-size:inherit;white-space:nowrap">${inventoryPriceMoney(totalDebitMemo)}</span></div>
          <div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e2e8f0;margin-top:3px;padding-top:3px"><span style="color:inherit;font-size:inherit">= Total Project Budget</span><span style="color:inherit;font-size:inherit;white-space:nowrap">${inventoryPriceMoney(projectBudgetCents/100)}</span></div>
          <div style="margin-top:4px;font-style:italic">Supplier is paid from the Proforma Case Price.</div>
        </div>
@@ -12632,6 +12887,8 @@ function renderTransportationInventory(statisticsCards){
        <strong>${inventoryPriceMoney(totalLabCost)}</strong>
        <span style="margin-top:8px">Total Other Fees</span>
        <strong>${inventoryPriceMoney(totalOtherFees)}</strong>
+       <span style="margin-top:8px">Total Debit Memo Handling &amp; Removal (HST incl.)</span>
+       <strong>${inventoryPriceMoney(totalDebitMemo)}</strong>
      </div>
      <div class="card"><span>Project Planned Profit — Non-Licensed (TAX/HST incl.)</span>
        <strong>${inventoryPriceMoney(projectPotential.nl)}</strong>
