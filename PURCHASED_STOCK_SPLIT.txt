@@ -306,3 +306,15 @@ UPDATE 11 (2026-11-30) — Inventory In Store Selling Calculator (new page)
   4) an item with the same number of cases (LCBO charges per case, so the charges are the same).
   Each item gets its Handling, Removal and HST 13% at once. The Lot window opens only if a Lot has
   no item with the same Item #, PO # or number of cases. The item each Lot went to is saved with the memo.
+
+UPDATE 12 (2026-11-30) — In Store Selling Calculator: bigger boxes, totals, refunds
+- "Add to Sale" and Current Sale: CASES and BOTTLES boxes are bigger, typing only (no up/down arrows).
+  Enter in a box adds the item.
+- Current Sale shows total cases + bottles (heading and totals box) and total bottles.
+- Sales History: new "Refund" button on every sale. Enter the cases/bottles the customer brings back
+  (or "All"), optional reason. The refund shows amount without HST, HST and total.
+  Refunded items go back to Inventory IN STOCK Office/Warehouse and are taken off "Sold through In Store"
+  (sold count and the exact refunded amount off In Store revenue). A sale can be refunded in parts,
+  never more than was sold. Refund receipt (R-1, R-2 ...) can be printed, with the original receipt #.
+- Sales History shows refunds under each sale (red) and the summary shows Refunds and Net totals.
+- "Return" on Office/Warehouse uses the same stock-return code as Refund.

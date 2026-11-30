@@ -1460,7 +1460,11 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  </tr></thead><tbody id="officeInventoryRows"></tbody></table></div>
 </div></section>
 <section id="inventory-in-store-calculator" class="panel"><div class="box">
- <style>#inventory-in-store-calculator table{min-width:0}#inventory-in-store-calculator td,#inventory-in-store-calculator th{padding:9px 8px}
+ <style>#inventory-in-store-calculator table{min-width:0}
+ #inventory-in-store-calculator .in-store-qty,dialog .in-store-qty{width:96px;font-size:18px;font-weight:700;padding:10px 8px;text-align:center;border:2px solid #94a3b8}
+ #inventory-in-store-calculator .in-store-qty:focus,dialog .in-store-qty:focus{border-color:#16a34a;outline:none;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
+ #inventory-in-store-calculator .in-store-qty-label,dialog .in-store-qty-label{font-size:13px;font-weight:700;color:#334155}
+ #inventory-in-store-calculator input[type=number]::-webkit-inner-spin-button,#inventory-in-store-calculator input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}#inventory-in-store-calculator input[type=number]{-moz-appearance:textfield}#inventory-in-store-calculator td,#inventory-in-store-calculator th{padding:9px 8px}
  #inventory-in-store-calculator .in-store-head{background:#dcfce7;border:2px solid #16a34a;border-left:8px solid #15803d;border-radius:10px;padding:12px 16px;margin-bottom:14px}
  #inventory-in-store-calculator .in-store-head h2{color:#14532d}#inventory-in-store-calculator .in-store-head .note{color:#166534}
  [data-in-store-calculator-link]{border-left:5px solid #16a34a!important}[data-in-store-calculator-link].active{background:#15803d!important;color:#fff!important}</style>
@@ -1482,7 +1486,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <thead><tr><th>Item #</th><th>Product</th><th>Bottles / Case</th><th>In Stock</th><th>Price per Bottle</th><th>Price per Case</th><th>Add to Sale</th></tr></thead>
   <tbody id="inStoreItemRows"></tbody>
  </table></div>
- <h3 style="margin:18px 0 8px">Current Sale</h3>
+ <h3 style="margin:18px 0 8px">Current Sale <span id="inStoreCartCount" style="font-size:14px;font-weight:600;color:#475569"></span></h3>
  <div id="inStoreCart"></div>
  <div id="inStoreHistoryBox" style="margin-top:26px">
   <h3 style="margin:0 0 8px">Sales History</h3>
@@ -10242,22 +10246,10 @@ window.sellOfficeInventoryToChannel=async(encodedKey,channelId)=>{
   renderOfficeInventory();
   renderHeadInventory();
 };
-window.returnOfficeChannelSale=async(encodedKey)=>{
-  const key=decodeURIComponent(String(encodedKey||''));
-  const metrics=state.inventorySalesMetrics?.[key];
-  const channels=officeSaleChannels().filter(c=>officeChannelSoldCases(metrics,c.id)>0);
-  if(!channels.length){alert('There are no sales to return for this item.');return;}
-  const record=(state.officeInventory||[]).find(row=>row.inventoryKey===key&&!row.inventoryArchived)
-    ||(state.officeInventory||[]).find(row=>row.inventoryKey===key);
-  if(!record){alert('No office/warehouse stock record is available for this item.');return;}
-  const bpc=num(record.bpc);
-  const answer=await askOfficeCasesAndBottles({title:'Return',
-    note:channels.map(c=>c.label+': '+officeCasesBottlesText(officeChannelSoldCases(metrics,c.id),bpc)+' sold').join(' · '),bpc,channels});
-  if(!answer||state.inventorySalesMetrics?.[key]!==metrics)return;
-  const channel=officeSaleChannels().find(c=>c.id===answer.channel);if(!channel)return;
+// Core of a Return / Refund: puts cases back into Office/Warehouse and takes them off the channel's sales.
+// amount (optional): exact money refunded (taken off the channel revenue); otherwise the average price is used.
+function applyOfficeChannelReturn(key,record,metrics,channel,qty,amount){
   const sold=officeChannelSoldCases(metrics,channel.id);
-  const qty=officeRoundCases(bpc>0?(answer.cases*bpc+answer.bottles)/bpc:answer.cases);
-  if(qty>sold+1e-6){alert('The return cannot exceed '+officeCasesBottlesText(sold,bpc)+' '+(channel.sold||'Sold to').toLowerCase()+' '+channel.label+'.');return;}
   // Put the cases back into the group they were taken from.
   const split=officeChannelStockSplit(metrics,channel);
   let backL,backNl;
@@ -10274,9 +10266,28 @@ window.returnOfficeChannelSale=async(encodedKey)=>{
   const revenue=metrics.officeChannelRevenue?.[channel.id];
   if(revenue&&num(revenue.cases)>0){
     const returnedPriced=Math.min(qty,num(revenue.cases));
-    revenue.amount=Math.max(0,Math.round((num(revenue.amount)-num(revenue.amount)*returnedPriced/num(revenue.cases))*100)/100);
+    const off=amount!=null?num(amount):num(revenue.amount)*returnedPriced/num(revenue.cases);
+    revenue.amount=Math.max(0,Math.round((num(revenue.amount)-off)*100)/100);
     revenue.cases=Math.max(0,officeRoundCases(num(revenue.cases)-returnedPriced));
   }
+}
+window.returnOfficeChannelSale=async(encodedKey)=>{
+  const key=decodeURIComponent(String(encodedKey||''));
+  const metrics=state.inventorySalesMetrics?.[key];
+  const channels=officeSaleChannels().filter(c=>officeChannelSoldCases(metrics,c.id)>0);
+  if(!channels.length){alert('There are no sales to return for this item.');return;}
+  const record=(state.officeInventory||[]).find(row=>row.inventoryKey===key&&!row.inventoryArchived)
+    ||(state.officeInventory||[]).find(row=>row.inventoryKey===key);
+  if(!record){alert('No office/warehouse stock record is available for this item.');return;}
+  const bpc=num(record.bpc);
+  const answer=await askOfficeCasesAndBottles({title:'Return',
+    note:channels.map(c=>c.label+': '+officeCasesBottlesText(officeChannelSoldCases(metrics,c.id),bpc)+' sold').join(' · '),bpc,channels});
+  if(!answer||state.inventorySalesMetrics?.[key]!==metrics)return;
+  const channel=officeSaleChannels().find(c=>c.id===answer.channel);if(!channel)return;
+  const sold=officeChannelSoldCases(metrics,channel.id);
+  const qty=officeRoundCases(bpc>0?(answer.cases*bpc+answer.bottles)/bpc:answer.cases);
+  if(qty>sold+1e-6){alert('The return cannot exceed '+officeCasesBottlesText(sold,bpc)+' '+(channel.sold||'Sold to').toLowerCase()+' '+channel.label+'.');return;}
+  applyOfficeChannelReturn(key,record,metrics,channel,qty);
   save();
   renderOfficeInventory();
   renderHeadInventory();
@@ -12623,6 +12634,7 @@ function inStoreLineTotals(line){
 function inStoreSaleTotals(lines){
  return lines.reduce((t,l)=>{const x=inStoreLineTotals(l);return {subtotal:inStoreRound(t.subtotal+x.excl),hst:inStoreRound(t.hst+x.hst),total:inStoreRound(t.total+x.incl),bottles:t.bottles+x.bottles};},{subtotal:0,hst:0,total:0,bottles:0});
 }
+function inStoreCasesBottlesLabel(cases,bottles){return cases.toLocaleString()+' case'+(cases===1?'':'s')+' + '+bottles.toLocaleString()+' bottle'+(bottles===1?'':'s');}
 function inStoreQtyText(cases,bottles){
  const parts=[];if(num(cases))parts.push(num(cases)+' case'+(num(cases)===1?'':'s'));if(num(bottles))parts.push(num(bottles)+' bottle'+(num(bottles)===1?'':'s'));
  return parts.join(' + ')||'0';
@@ -12648,17 +12660,17 @@ window.renderInStoreItems=()=>{
    <td><b>${officeCasesBottlesText(i.cases,i.bpc)}</b><br><small>${i.bottles.toLocaleString()} bottles${inCart.get(i.key)?` · ${left.toLocaleString()} left after cart`:''}</small></td>
    <td>${priceCell}</td><td>${caseCell}</td>
    <td style="white-space:nowrap"><div style="display:flex;gap:6px;align-items:flex-end">
-    <label style="font-size:11px">Cases<input type="number" min="0" step="1" value="" placeholder="0" style="display:block;width:58px" data-in-store-cases aria-label="Cases"></label>
-    <label style="font-size:11px">Bottles<input type="number" min="0" step="1" value="" placeholder="0" style="display:block;width:58px" data-in-store-bottles aria-label="Bottles"></label>
-    <button type="button" class="small" onclick="addInStoreCartItem('${keyArg}',this)" ${i.bottles>0?'':'disabled'}>+ Add</button></div></td>
+    <label class="in-store-qty-label">CASES<input type="text" inputmode="numeric" autocomplete="off" placeholder="0" class="in-store-qty" style="display:block" data-in-store-cases aria-label="Cases" onkeydown="if(event.key==='Enter')this.closest('tr').querySelector('[data-in-store-add]').click()"></label>
+    <label class="in-store-qty-label">BOTTLES<input type="text" inputmode="numeric" autocomplete="off" placeholder="0" class="in-store-qty" style="display:block" data-in-store-bottles aria-label="Bottles" onkeydown="if(event.key==='Enter')this.closest('tr').querySelector('[data-in-store-add]').click()"></label>
+    <button type="button" data-in-store-add style="padding:11px 14px" onclick="addInStoreCartItem('${keyArg}',this)" ${i.bottles>0?'':'disabled'}>+ Add</button></div></td>
   </tr>`;
  }).join('')||'<tr><td colspan="7">No items found in Inventory IN STOCK Office/Warehouse.</td></tr>';
 };
 window.addInStoreCartItem=(encodedKey,button)=>{
  const key=decodeURIComponent(encodedKey);
  const row=button.closest('tr');
- const cases=Number(row.querySelector('[data-in-store-cases]').value||0);
- const bottles=Number(row.querySelector('[data-in-store-bottles]').value||0);
+ const cases=Number(String(row.querySelector('[data-in-store-cases]').value).trim()||0);
+ const bottles=Number(String(row.querySelector('[data-in-store-bottles]').value).trim()||0);
  if(![cases,bottles].every(v=>Number.isInteger(v)&&v>=0)||cases+bottles<=0){alert('Enter cases and/or bottles (whole numbers).');return;}
  const item=inStoreItems().find(i=>i.key===key);if(!item)return;
  const wanted=cases*item.bpc+bottles;
@@ -12686,6 +12698,8 @@ window.removeInStoreCartLine=index=>{inStoreCart.splice(index,1);renderInStoreIt
 window.clearInStoreCart=()=>{if(inStoreCart.length&&!confirm('Clear this sale?'))return;inStoreCart=[];renderInStoreItems();renderInStoreCart();};
 window.renderInStoreCart=()=>{
  const box=document.getElementById('inStoreCart');if(!box)return;
+ const count=document.getElementById('inStoreCartCount');
+ if(count)count.textContent=inStoreCart.length?'— '+inStoreCasesBottlesLabel(inStoreCart.reduce((s,l)=>s+num(l.cases),0),inStoreCart.reduce((s,l)=>s+num(l.bottles),0))+' ('+inStoreCart.reduce((s,l)=>s+num(l.cases)*num(l.bpc)+num(l.bottles),0)+' bottles in total)':'';
  if(!inStoreCart.length){box.innerHTML='<p class="note" style="margin:0">No items in this sale yet. Enter cases or bottles above and click <b>+ Add</b>.</p>';return;}
  const t=inStoreSaleTotals(inStoreCart);
  box.innerHTML=`<div class="table-wrap"><table>
@@ -12693,8 +12707,8 @@ window.renderInStoreCart=()=>{
   <tbody>${inStoreCart.map((l,i)=>{const x=inStoreLineTotals(l);return `<tr>
    <td><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'—')}<br><small style="color:#64748b">${x.bottles.toLocaleString()} bottles · ${l.bpc} per case</small></td>
    <td style="white-space:nowrap"><div style="display:flex;gap:6px">
-    <label style="font-size:11px">Cases<input type="number" min="0" step="1" style="display:block;width:58px" value="${num(l.cases)}" onchange="updateInStoreCartLine(${i},'cases',this)" aria-label="Cases"></label>
-    <label style="font-size:11px">Bottles<input type="number" min="0" step="1" style="display:block;width:58px" value="${num(l.bottles)}" onchange="updateInStoreCartLine(${i},'bottles',this)" aria-label="Bottles"></label></div></td>
+    <label class="in-store-qty-label">CASES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block" value="${num(l.cases)}" onchange="updateInStoreCartLine(${i},'cases',this)" aria-label="Cases"></label>
+    <label class="in-store-qty-label">BOTTLES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block" value="${num(l.bottles)}" onchange="updateInStoreCartLine(${i},'bottles',this)" aria-label="Bottles"></label></div></td>
    <td style="white-space:nowrap"><span style="display:flex;align-items:center;gap:4px">$<input type="number" min="0" step="0.01" style="width:80px" value="${l.price??''}" placeholder="Price" onchange="updateInStoreCartLine(${i},'price',this)" aria-label="Price per bottle including HST"><small>incl. HST</small></span>
     <small style="color:#64748b">${l.price==null?'—':inventoryPriceMoney(inStoreExHst(l.price))} without HST</small>${l.listPrice!=null&&l.price!==l.listPrice?`<br><small style="color:#b45309">List price ${inventoryPriceMoney(l.listPrice)}</small>`:''}</td>
    <td>${inventoryPriceMoney(x.excl)}</td><td>${inventoryPriceMoney(x.hst)}</td><td><b>${inventoryPriceMoney(x.incl)}</b></td>
@@ -12707,10 +12721,11 @@ window.renderInStoreCart=()=>{
    <label>Note (optional)<input id="inStoreNote" type="text" style="display:block;width:220px"></label>
   </div>
   <div style="min-width:300px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#f8fafc">
+   <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #cbd5e1"><span>Total cases / bottles</span><b style="font-size:16px">${inStoreCasesBottlesLabel(inStoreCart.reduce((s,l)=>s+num(l.cases),0),inStoreCart.reduce((s,l)=>s+num(l.bottles),0))}</b></div>
    <div style="display:flex;justify-content:space-between;gap:12px"><span>Subtotal (without HST)</span><b>${inventoryPriceMoney(t.subtotal)}</b></div>
    <div style="display:flex;justify-content:space-between;gap:12px"><span>HST ${IN_STORE_HST_RATE}%</span><b>${inventoryPriceMoney(t.hst)}</b></div>
    <div style="display:flex;justify-content:space-between;gap:12px;border-top:2px solid #cbd5e1;margin-top:6px;padding-top:6px;font-size:18px"><span>TOTAL (HST incl.)</span><b>${inventoryPriceMoney(t.total)}</b></div>
-   <small style="color:#64748b">${t.bottles.toLocaleString()} bottles</small>
+   <small style="color:#64748b">${t.bottles.toLocaleString()} bottles in total · ${inStoreCart.length} item line${inStoreCart.length===1?'':'s'}</small>
    <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="secondary" onclick="clearInStoreCart()">Clear</button><button type="button" style="flex:1;background:#2e7d32;font-size:16px" onclick="completeInStoreSale()">SOLD</button></div>
   </div>
  </div>`;
@@ -12782,18 +12797,20 @@ window.renderInStoreHistory=()=>{
   const day=localDay(s.date);
   if(from&&day<from)return false;if(to&&day>to)return false;
   if(!q)return true;
-  return [s.receiptNo,s.customer,s.payment,s.note,...(s.lines||[]).flatMap(l=>[l.itemNo,l.product])].join(' ').toLowerCase().includes(q);
+  return [s.receiptNo,s.customer,s.payment,s.note,...(s.refunds||[]).map(r=>'R-'+r.refundNo),...(s.lines||[]).flatMap(l=>[l.itemNo,l.product])].join(' ').toLowerCase().includes(q);
  }).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- const sum=list.reduce((t,s)=>({subtotal:t.subtotal+num(s.subtotal),hst:t.hst+num(s.hst),total:t.total+num(s.total)}),{subtotal:0,hst:0,total:0});
+ const sum=list.reduce((t,s)=>{const r=inStoreRefundTotals(s);return {subtotal:t.subtotal+num(s.subtotal)-r.subtotal,hst:t.hst+num(s.hst)-r.hst,total:t.total+num(s.total)-r.total,refunds:t.refunds+r.total};},{subtotal:0,hst:0,total:0,refunds:0});
  const summary=document.getElementById('inStoreHistorySummary');
- if(summary)summary.innerHTML=`${list.length} sale${list.length===1?'':'s'} · Subtotal (without HST) <b>${inventoryPriceMoney(sum.subtotal)}</b> · HST <b>${inventoryPriceMoney(sum.hst)}</b> · Total <b>${inventoryPriceMoney(sum.total)}</b>`;
+ if(summary)summary.innerHTML=`${list.length} sale${list.length===1?'':'s'}${sum.refunds?` · Refunds <b style="color:#b91c1c">-${inventoryPriceMoney(sum.refunds)}</b>`:''} · Net Subtotal (without HST) <b>${inventoryPriceMoney(sum.subtotal)}</b> · Net HST <b>${inventoryPriceMoney(sum.hst)}</b> · Net Total <b>${inventoryPriceMoney(sum.total)}</b>`;
  body.innerHTML=list.map(s=>`<tr>
   <td><b>#${escapeHtml(String(s.receiptNo))}</b></td>
   <td>${escapeHtml(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</td>
-  <td>${(s.lines||[]).map(l=>`<div><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))} × ${inventoryPriceMoney(l.price)}</div>`).join('')}</td>
+  <td>${(s.lines||[]).map(l=>`<div><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))} × ${inventoryPriceMoney(l.price)}</div>`).join('')}
+   ${(s.refunds||[]).map(r=>`<div style="margin-top:6px;padding:5px 8px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:4px"><b style="color:#b91c1c">Refund R-${escapeHtml(String(r.refundNo))}</b> <small>${escapeHtml(new Date(r.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</small>${(r.lines||[]).map(l=>`<div><small>${escapeHtml(l.itemNo||'')} ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))}</small></div>`).join('')}${r.reason?`<small style="color:#64748b">Reason: ${escapeHtml(r.reason)}</small>`:''}<div><b style="color:#b91c1c">-${inventoryPriceMoney(r.total)}</b> <small>(HST -${inventoryPriceMoney(r.hst)})</small> <button type="button" class="secondary small" onclick="printInStoreReceipt('${encodeURIComponent(s.id)}','${encodeURIComponent(r.id)}')">&#128424; Refund Receipt</button></div></div>`).join('')}</td>
   <td>${escapeHtml(s.payment||'—')}${s.customer?`<br><small>${escapeHtml(s.customer)}</small>`:''}${s.note?`<br><small style="color:#64748b">${escapeHtml(s.note)}</small>`:''}</td>
   <td>${inventoryPriceMoney(s.subtotal)}</td><td>${inventoryPriceMoney(s.hst)}</td><td><b>${inventoryPriceMoney(s.total)}</b></td>
-  <td><button type="button" class="secondary small" onclick="printInStoreReceipt('${encodeURIComponent(s.id)}')">&#128424; Receipt</button></td>
+  <td style="white-space:nowrap"><div style="display:flex;flex-direction:column;gap:6px"><button type="button" class="secondary small" onclick="printInStoreReceipt('${encodeURIComponent(s.id)}')">&#128424; Receipt</button>
+   <button type="button" class="danger small" onclick="refundInStoreSale('${encodeURIComponent(s.id)}')" ${(s.lines||[]).every((l,i)=>num(l.totalBottles)-inStoreRefundedBottles(s,i)<=0)?'disabled title="Fully refunded"':''}>&#8617; Refund</button></div></td>
  </tr>`).join('')||'<tr><td colspan="8">No sales found.</td></tr>';
 };
 function inStoreReceiptSettings(){
@@ -12816,27 +12833,120 @@ window.editInStoreReceiptSettings=()=>{
  });
  dialog.showModal();
 };
-window.printInStoreReceipt=encodedId=>{
+// Refunds: sale.refunds=[{id,refundNo,date,reason,lines:[{lineIndex,inventoryKey,itemNo,product,cases,bottles,totalBottles,price,amountExHst,hst,amount}],subtotal,hst,total}]
+function inStoreRefundedBottles(sale,lineIndex){
+ return (sale.refunds||[]).reduce((t,r)=>t+(r.lines||[]).filter(l=>l.lineIndex===lineIndex).reduce((s,l)=>s+num(l.totalBottles),0),0);
+}
+function inStoreRefundTotals(sale){
+ return (sale.refunds||[]).reduce((t,r)=>({subtotal:inStoreRound(t.subtotal+num(r.subtotal)),hst:inStoreRound(t.hst+num(r.hst)),total:inStoreRound(t.total+num(r.total))}),{subtotal:0,hst:0,total:0});
+}
+window.refundInStoreSale=encodedId=>{
+ const sale=(state.inStoreSales||[]).find(s=>s.id===decodeURIComponent(encodedId));if(!sale)return;
+ const lines=(sale.lines||[]).map((l,index)=>({...l,index,left:num(l.totalBottles)-inStoreRefundedBottles(sale,index)}));
+ if(!lines.some(l=>l.left>0)){alert('Everything in Receipt #'+sale.receiptNo+' is already refunded.');return;}
+ const dialog=document.createElement('dialog');
+ dialog.style.maxWidth='980px';dialog.style.width='94vw';
+ dialog.innerHTML=`<form method="dialog">
+  <h3 style="margin-top:0;color:#b91c1c">Refund — Receipt #${escapeHtml(String(sale.receiptNo))} <small style="color:#64748b;font-weight:400">${escapeHtml(new Date(sale.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</small></h3>
+  <p style="margin:0 0 10px"><small>Enter the cases and/or bottles the customer brings back. They go back to Inventory IN STOCK Office/Warehouse and are taken off "Sold through In Store".</small></p>
+  <div class="table-wrap"><table style="min-width:0"><thead><tr><th>Item</th><th>Sold</th><th>Can refund</th><th>Price / bottle (HST incl.)</th><th>Refund</th></tr></thead><tbody>
+  ${lines.map(l=>`<tr><td><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')}<br><small style="color:#64748b">${num(l.bpc)} per case</small></td>
+   <td>${escapeHtml(inStoreQtyText(l.cases,l.bottles))}<br><small>${num(l.totalBottles)} bottles</small></td>
+   <td><b>${l.left}</b> bottles</td><td>${inventoryPriceMoney(l.price)}</td>
+   <td style="white-space:nowrap">${l.left>0?`<div style="display:flex;gap:6px;align-items:flex-end">
+    <label class="in-store-qty-label">CASES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block" placeholder="0" data-refund-cases="${l.index}"></label>
+    <label class="in-store-qty-label">BOTTLES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block" placeholder="0" data-refund-bottles="${l.index}"></label>
+    <button type="button" class="secondary small" data-refund-all="${l.index}">All</button></div>`:'<small>Already refunded</small>'}</td></tr>`).join('')}
+  </tbody></table></div>
+  <label style="display:block;margin:10px 0">Reason (optional)<input name="reason" type="text" style="display:block;width:100%"></label>
+  <div data-refund-total style="text-align:right;font-size:15px;margin-bottom:10px"></div>
+  <p data-refund-error style="color:#b91c1c;margin:0 0 10px" hidden></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok" class="danger">Refund</button></div>
+ </form>`;
+ const form=dialog.querySelector('form'),error=dialog.querySelector('[data-refund-error]');
+ const read=()=>{
+  const out=[];
+  for(const l of lines){
+   if(l.left<=0)continue;
+   const c=String(form.querySelector(`[data-refund-cases="${l.index}"]`).value).trim(),b=String(form.querySelector(`[data-refund-bottles="${l.index}"]`).value).trim();
+   const cases=Number(c||0),bottles=Number(b||0);
+   if(!Number.isInteger(cases)||!Number.isInteger(bottles)||cases<0||bottles<0)return {error:'Enter whole numbers for '+(l.product||l.itemNo)+'.'};
+   const total=cases*num(l.bpc)+bottles;
+   if(total>l.left)return {error:(l.product||l.itemNo)+': only '+l.left+' bottles can be refunded.'};
+   if(total>0){const amount=inStoreRound(num(l.price)*total),excl=inStoreExHst(amount);
+    out.push({lineIndex:l.index,inventoryKey:l.inventoryKey,itemNo:l.itemNo,product:l.product,bpc:l.bpc,cases,bottles,totalBottles:total,price:l.price,amountExHst:excl,hst:inStoreRound(amount-excl),amount});}
+  }
+  return {lines:out};
+ };
+ const showTotal=()=>{const r=read();const box=dialog.querySelector('[data-refund-total]');
+  if(r.error){box.textContent='';return;}
+  const t=r.lines.reduce((s,l)=>({ex:s.ex+l.amountExHst,hst:s.hst+l.hst,tot:s.tot+l.amount}),{ex:0,hst:0,tot:0});
+  box.innerHTML=r.lines.length?`Refund without HST ${inventoryPriceMoney(t.ex)} + HST ${inventoryPriceMoney(t.hst)} = <b style="color:#b91c1c">${inventoryPriceMoney(t.tot)}</b>`:'';};
+ form.addEventListener('input',showTotal);
+ form.addEventListener('click',e=>{const b=e.target.closest('[data-refund-all]');if(!b)return;const l=lines.find(x=>x.index===Number(b.dataset.refundAll));
+  form.querySelector(`[data-refund-cases="${l.index}"]`).value=num(l.bpc)>0?Math.floor(l.left/num(l.bpc)):0;
+  form.querySelector(`[data-refund-bottles="${l.index}"]`).value=num(l.bpc)>0?l.left%num(l.bpc):l.left;showTotal();});
+ let result=null;
+ form.addEventListener('submit',e=>{
+  if(e.submitter?.value!=='ok')return;
+  const r=read();
+  if(r.error||!r.lines.length){e.preventDefault();error.textContent=r.error||'Enter the cases or bottles to refund.';error.hidden=false;return;}
+  // Every item must still have this many bottles recorded as Sold through In Store.
+  for(const l of r.lines){
+   const metrics=state.inventorySalesMetrics?.[l.inventoryKey];
+   const soldBottles=Math.round(officeChannelSoldCases(metrics,'inStore')*num(l.bpc));
+   const record=(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey&&!x.inventoryArchived)||(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey);
+   if(!record||!metrics||soldBottles<l.totalBottles){e.preventDefault();error.textContent=(l.product||l.itemNo)+': '+(!record?'the item is no longer on Inventory IN STOCK Office/Warehouse.':'only '+soldBottles+' bottles are recorded as Sold through In Store (maybe already returned with "Return").');error.hidden=false;return;}
+  }
+  result={lines:r.lines,reason:form.elements.reason.value.trim()};
+ });
+ dialog.addEventListener('close',()=>{
+  dialog.remove();
+  if(dialog.returnValue!=='ok'||!result)return;
+  const channel=officeSaleChannels().find(c=>c.id==='inStore');
+  for(const l of result.lines){
+   const record=(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey&&!x.inventoryArchived)||(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey);
+   const metrics=state.inventorySalesMetrics[l.inventoryKey];
+   const qty=officeRoundCases(num(l.bpc)>0?l.totalBottles/num(l.bpc):l.totalBottles);
+   applyOfficeChannelReturn(l.inventoryKey,record,metrics,channel,qty,l.amount);
+  }
+  const t=result.lines.reduce((s,l)=>({subtotal:inStoreRound(s.subtotal+l.amountExHst),hst:inStoreRound(s.hst+l.hst),total:inStoreRound(s.total+l.amount)}),{subtotal:0,hst:0,total:0});
+  const refundNo=(state.inStoreSales||[]).reduce((m,s)=>m+(s.refunds||[]).length,0)+1;
+  const refund={id:uid(),refundNo,date:new Date().toISOString(),reason:result.reason,lines:result.lines,...t};
+  (sale.refunds??=[]).push(refund);
+  save();
+  renderOfficeInventory();renderHeadInventory();renderInStoreCalculator();
+  if(confirm('Refund R-'+refundNo+' saved: '+inventoryPriceMoney(t.total)+' (HST '+inventoryPriceMoney(t.hst)+').\nThe items are back in Inventory IN STOCK Office/Warehouse.\n\nPrint the refund receipt now?'))printInStoreReceipt(encodeURIComponent(sale.id),encodeURIComponent(refund.id));
+ });
+ document.body.appendChild(dialog);dialog.showModal();
+};
+window.printInStoreReceipt=(encodedId,encodedRefundId)=>{
  const id=decodeURIComponent(encodedId);
- const s=(state.inStoreSales||[]).find(x=>x.id===id);if(!s){alert('Sale not found.');return;}
+ const sale=(state.inStoreSales||[]).find(x=>x.id===id);if(!sale){alert('Sale not found.');return;}
+ const refund=encodedRefundId?(sale.refunds||[]).find(r=>r.id===decodeURIComponent(encodedRefundId)):null;
+ const s=refund?{...sale,...refund,receiptNo:sale.receiptNo}:sale;
+ const neg=v=>refund?'-'+inventoryPriceMoney(v):inventoryPriceMoney(v);
  const r=inStoreReceiptSettings();
  const e=v=>escapeHtml(String(v??''));
  const row=(a,b,bold)=>`<div class="r${bold?' b':''}"><span>${a}</span><span>${b}</span></div>`;
- const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt #${e(s.receiptNo)}</title><style>
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${refund?'Refund R-'+e(refund.refundNo):'Receipt #'+e(s.receiptNo)}</title><style>
   @page{size:80mm auto;margin:4mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000;margin:0 auto;max-width:300px;padding:10px}
   h1{font-size:16px;margin:0;text-align:center}.c{text-align:center}.addr{white-space:pre-line;text-align:center;margin:3px 0}
   hr{border:0;border-top:1px dashed #000;margin:8px 0}.r{display:flex;justify-content:space-between;gap:8px}.b{font-weight:700}.t{font-size:15px}
   .item{margin:5px 0}.item small{color:#333}.no-print{text-align:center;margin-bottom:10px}.no-print button{padding:8px 16px;font-weight:700}
+  .refund{text-align:center;font-size:18px;font-weight:700;border:2px solid #000;padding:4px;margin:6px 0}
   @media print{.no-print{display:none}}</style></head><body>
   <div class="no-print"><button onclick="window.print()">Print</button></div>
   <h1>${e(r.name)}</h1><div class="addr">${e(r.address)}</div>${r.phone?`<div class="c">Tel: ${e(r.phone)}</div>`:''}${r.hstNumber?`<div class="c">HST # ${e(r.hstNumber)}</div>`:''}
-  <hr>${row('Receipt #'+e(s.receiptNo),e(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))}${s.customer?row('Customer',e(s.customer)):''}<hr>
+  ${refund?'<div class="refund">REFUND</div>':''}
+  <hr>${refund?row('Refund R-'+e(refund.refundNo),e(new Date(refund.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))+row('Original receipt','#'+e(sale.receiptNo)+' · '+e(new Date(sale.date).toLocaleDateString('en-CA'))):row('Receipt #'+e(s.receiptNo),e(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))}${sale.customer?row('Customer',e(sale.customer)):''}<hr>
   ${(s.lines||[]).map(l=>`<div class="item"><div class="b">${e(l.product)}</div><small>Item # ${e(l.itemNo)}</small>
-   ${row(e(inStoreQtyText(l.cases,l.bottles))+(l.cases?' ('+e(l.totalBottles)+' btl)':'')+' × '+inventoryPriceMoney(l.price),inventoryPriceMoney(l.amount))}
-   <small>${inventoryPriceMoney(l.priceExHst)} / btl without HST</small></div>`).join('')}
-  <hr>${row('Subtotal (without HST)',inventoryPriceMoney(s.subtotal))}${row('HST '+e(s.hstRate??13)+'%',inventoryPriceMoney(s.hst))}<hr>
-  ${row('TOTAL',inventoryPriceMoney(s.total),true).replace('class="r b"','class="r b t"')}
-  ${s.payment?row('Paid by',e(s.payment)):''}${s.note?`<div style="margin-top:6px">${e(s.note)}</div>`:''}
+   ${row(e(inStoreQtyText(l.cases,l.bottles))+(l.cases?' ('+e(l.totalBottles)+' btl)':'')+' × '+inventoryPriceMoney(l.price),neg(l.amount))}
+   <small>${inventoryPriceMoney(l.priceExHst??inStoreExHst(l.price))} / btl without HST</small></div>`).join('')}
+  <hr>${row('Total cases / bottles',e((s.lines||[]).reduce((t,l)=>t+num(l.cases),0))+' cs + '+e((s.lines||[]).reduce((t,l)=>t+num(l.bottles),0))+' btl')}
+  ${row('Subtotal (without HST)',neg(s.subtotal))}${row('HST '+e(sale.hstRate??13)+'%',neg(s.hst))}<hr>
+  ${row(refund?'TOTAL REFUND':'TOTAL',neg(s.total),true).replace('class="r b"','class="r b t"')}
+  ${!refund&&s.payment?row('Paid by',e(s.payment)):''}${refund&&refund.reason?`<div style="margin-top:6px">Reason: ${e(refund.reason)}</div>`:''}${!refund&&s.note?`<div style="margin-top:6px">${e(s.note)}</div>`:''}
   <hr><div class="c">${e(r.footer)}</div></body></html>`;
  const w=window.open('','_blank');
  if(w){w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(err){}},300);return;}
