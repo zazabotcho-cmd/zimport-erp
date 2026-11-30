@@ -378,3 +378,12 @@ UPDATE 14 (2026-11-30) — Purchase window: Allocated, Paid total, Purchases lis
 - Purchase → Pick Up Appointment printout columns: # · Purchase # · Supplier · PO # · LCBO Item # ·
   Item Description · Bottles per Case · Cases to Pick Up · Allocated Cases (Transportation and
   Bottles to Pick Up removed).
+
+UPDATE 15 (2026-11-30) — Transportation / Cargo dates like 24.June.2026
+- On Transportation, Cargo, Archived Transportation / Cargo pages and the Create/Edit Transportation
+  window, all dates show like 24.June.2026: Status date, Approximate Canada Delivery Date, PAY DATE,
+  pickup / delivery dates, status history, and the Transportation status date shown on In Stock
+  Transportation. Date boxes there are typeable (24.June.2026, 24.Jun.2026 or 24.06.2026) with 📅 picker.
+  Dates are still saved the same way inside the program.
+- Fix (all date boxes in the program): a date filled in by the program (e.g. when an edit window opens)
+  now always shows in the date box.
