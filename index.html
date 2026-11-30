@@ -344,7 +344,7 @@ label[data-retrieved-locked="1"] textarea{
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="online-config.js"></script>
-<script src="online-adapter-bulk-enabled.js?v=20261130-in-store-calculator"></script>
+<script src="online-adapter-bulk-enabled.js?v=20261130-price-list"></script>
 <script src="user-permissions.js?v=20261130-in-store" defer></script>
 <script src="supplier-workspaces.js?v=20261115-persistence" defer></script>
 <script src="admin-management.js" defer></script>
@@ -1482,7 +1482,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
  <div class="section-head in-store-head"><div><h2>&#128722; Inventory In Store Selling Calculator</h2><p class="note">Items and prices from Inventory IN STOCK Office/Warehouse. Prices are per bottle, TAX/HST included (without HST shown in grey). SOLD takes the items from Office/Warehouse as "Sold through In Store".</p></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary small" onclick="document.getElementById('inStoreHistoryBox').scrollIntoView({behavior:'smooth'})">Sales History</button><button type="button" class="secondary small" onclick="editInStoreReceiptSettings()">Receipt Settings</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary small" onclick="document.getElementById('inStoreHistoryBox').scrollIntoView({behavior:'smooth'})">Sales History</button><button type="button" class="small" style="background:#15803d" onclick="openInStorePriceList()">&#128424; Print Price List</button><button type="button" class="secondary small" onclick="editInStoreReceiptSettings()">Receipt Settings</button></div>
  </div>
  <div class="in-store-layout"><div class="in-store-main">
  <div class="toolbar">
@@ -12822,7 +12822,16 @@ window.renderInStoreHistory=()=>{
  </tr>`).join('')||'<tr><td colspan="8">No sales found.</td></tr>';
 };
 function inStoreReceiptSettings(){
- return {name:'Zimport Global Corporation',address:'625 Sheppard Avenue West\nToronto ON M3H 2S3',phone:'',hstNumber:'',footer:'Thank you for your purchase!',...(state.inStoreReceiptSettings||{})};
+ const defaults={name:'Zimport Global Corporation',address:'625 Sheppard Avenue West\nToronto ON M3H 2S3',phone:'',hstNumber:'',footer:'Thank you for your purchase!'};
+ const s={...defaults,...(state.inStoreReceiptSettings||{})};
+ // "Wine Global Importers" without address is for the Price List only, not receipts.
+ if(s.name==='Wine Global Importers'&&!s.address){s.name=defaults.name;s.address=defaults.address;}
+ delete s.email;
+ return s;
+}
+// Price List header: own name and contact email (receipts are not changed).
+function inStorePriceListSettings(){
+ return {name:'Wine Global Importers',email:state.inStoreReceiptSettings?.email||'',...(state.inStorePriceListSettings||{})};
 }
 window.editInStoreReceiptSettings=()=>{
  const s=inStoreReceiptSettings();
@@ -12928,6 +12937,98 @@ window.refundInStoreSale=encodedId=>{
  });
  document.body.appendChild(dialog);dialog.showModal();
 };
+// Price List for customers: prices can be changed here for printing only (the calculator and item prices are not changed).
+window.openInStorePriceList=()=>{
+ const seen=new Map();
+ for(const i of inStoreItems()){
+  const k=(String(i.product).trim().toLowerCase())+'|'+i.bpc;
+  if(!seen.has(k))seen.set(k,{product:i.product||'—',bpc:i.bpc,price:i.price,stock:i.bottles});
+  else seen.get(k).stock+=i.bottles;
+ }
+ const rows=[...seen.values()];
+ const dialog=document.createElement('dialog');
+ dialog.style.maxWidth='900px';dialog.style.width='94vw';
+ const money=v=>v==null||v===''||!Number.isFinite(Number(v))?'':Number(v).toFixed(2);
+ dialog.innerHTML=`<form method="dialog">
+  <h3 style="margin-top:0;color:#15803d">&#128424; Print Price List</h3>
+  <p style="margin:0 0 10px"><small>Change prices here <b>for this printout only</b> — the calculator and item prices are not changed. Untick items you do not want on the list. Prices include HST.</small></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+   <label style="flex:1">Title<input name="title" style="display:block;width:100%" value="Price List"></label>
+   <label style="flex:1">Note under the title (optional)<input name="note" style="display:block;width:100%" placeholder="e.g. Prices valid until ..."></label>
+   <label style="flex:1">Company name<input name="company" style="display:block;width:100%" value="${escapeHtml(inStorePriceListSettings().name)}"></label>
+   <label style="flex:1">Contact email<input name="email" type="email" style="display:block;width:100%" placeholder="e.g. sales@example.com" value="${escapeHtml(inStorePriceListSettings().email)}"></label>
+   <label style="display:flex;align-items:center;gap:6px;align-self:flex-end"><input type="checkbox" name="onlyStock" checked style="width:auto"> Only items in stock</label>
+  </div>
+  <div class="table-wrap" style="max-height:55vh;overflow:auto"><table style="min-width:0">
+   <thead><tr><th style="width:40px"><input type="checkbox" data-pl-all checked style="width:auto" aria-label="All"></th><th>Item</th><th>Bottles per case</th><th>Price per bottle ($, HST incl.)</th><th>Price per case ($, HST incl.)</th></tr></thead>
+   <tbody>${rows.map((r,i)=>`<tr data-pl-row="${i}" data-stock="${r.stock}">
+    <td><input type="checkbox" data-pl-use checked style="width:auto" aria-label="Include ${escapeHtml(r.product)}"></td>
+    <td><input type="text" data-pl-name value="${escapeHtml(r.product)}" style="min-width:220px"></td>
+    <td><input type="text" inputmode="numeric" data-pl-bpc value="${r.bpc||''}" style="width:70px"></td>
+    <td><input type="text" inputmode="decimal" data-pl-bottle value="${money(r.price)}" placeholder="price" style="width:100px"></td>
+    <td><input type="text" inputmode="decimal" data-pl-case value="${r.price!=null&&r.bpc?money(r.price*r.bpc):''}" placeholder="price" style="width:110px"><small data-pl-case-note style="display:block;color:#64748b"></small></td></tr>`).join('')||'<tr><td colspan="5">No items.</td></tr>'}</tbody>
+  </table></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button value="cancel" class="secondary" formnovalidate>Close</button><button value="print" style="background:#15803d">&#128424; Print</button></div>
+ </form>`;
+ const form=dialog.querySelector('form');
+ const applyStockFilter=()=>{const only=form.elements.onlyStock.checked;form.querySelectorAll('[data-pl-row]').forEach(tr=>{tr.hidden=only&&!(Number(tr.dataset.stock)>0);});};
+ applyStockFilter();
+ form.elements.onlyStock.addEventListener('change',applyStockFilter);
+ form.querySelector('[data-pl-all]')?.addEventListener('change',e=>form.querySelectorAll('[data-pl-use]').forEach(c=>c.checked=e.target.checked));
+ // Changing the bottle price or bottles per case updates the case price (the case price can still be typed by hand).
+ form.addEventListener('focusin',e=>{if(e.target.matches('[data-pl-bottle],[data-pl-case],[data-pl-bpc]'))setTimeout(()=>e.target.select(),0);});
+ form.addEventListener('input',e=>{
+  const tr=e.target.closest('[data-pl-row]');if(!tr)return;
+  if(e.target.matches('[data-pl-bottle],[data-pl-case],[data-pl-bpc]')){const v=e.target.value.trim();e.target.style.borderColor=v===''||/^\d+(\.\d{0,2})?$/.test(v)?'':'#dc2626';}
+  if(e.target.matches('[data-pl-bottle],[data-pl-bpc]')){
+   const p=Number(tr.querySelector('[data-pl-bottle]').value),b=Number(tr.querySelector('[data-pl-bpc]').value);
+   if(Number.isFinite(p)&&p>0&&b>0)tr.querySelector('[data-pl-case]').value=(p*b).toFixed(2);
+  }
+ });
+ form.addEventListener('submit',e=>{
+  if(e.submitter?.value!=='print')return;
+  e.preventDefault();
+  const list=[...form.querySelectorAll('[data-pl-row]')].filter(tr=>!tr.hidden&&tr.querySelector('[data-pl-use]').checked).map(tr=>({
+   name:tr.querySelector('[data-pl-name]').value.trim(),bpc:tr.querySelector('[data-pl-bpc]').value.trim(),
+   bottle:tr.querySelector('[data-pl-bottle]').value.trim(),casePrice:tr.querySelector('[data-pl-case]').value.trim()})).filter(r=>r.name);
+  if(!list.length){alert('Choose at least one item.');return;}
+  const bad=list.find(r=>[r.bottle,r.casePrice].some(v=>v!==''&&!/^\d+(\.\d{0,2})?$/.test(v)));
+  if(bad){alert('Check the price of '+bad.name+' (example: 27.50).');return;}
+  const email=form.elements.email.value.trim(),company=form.elements.company.value.trim()||'Wine Global Importers';
+  // Remember name and email for the next price list (receipts are not changed).
+  const pl=inStorePriceListSettings();
+  if(email!==pl.email||company!==pl.name){state.inStorePriceListSettings={name:company,email};save();}
+  printInStorePriceList(list,form.elements.title.value.trim()||'Price List',form.elements.note.value.trim(),email,company);
+ });
+ dialog.addEventListener('close',()=>dialog.remove());
+ document.body.appendChild(dialog);dialog.showModal();
+};
+function printInStorePriceList(list,title,note,email,company){
+ const r=inStorePriceListSettings();
+ const e=v=>escapeHtml(String(v??''));
+ const m=v=>v===''||!Number.isFinite(Number(v))?(v||'—'):'$'+Number(v).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${e(title)}</title><style>
+  @page{size:A4 portrait;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0 auto;max-width:800px;padding:16px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #15803d;padding-bottom:10px;margin-bottom:14px}
+  h1{margin:0;font-size:22px}.addr{white-space:pre-line;font-size:12px;color:#333;margin-top:4px}.right{text-align:right;font-size:12px;color:#333}
+  h2{margin:0 0 4px;font-size:26px;color:#15803d;text-align:center}.note{text-align:center;font-size:13px;color:#444;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px}th{background:#15803d;color:#fff;text-align:left;padding:9px 10px}
+  td{padding:9px 10px;border-bottom:1px solid #ddd}tr:nth-child(even) td{background:#f3faf5}.n{text-align:right;white-space:nowrap}.c{text-align:center}
+  .foot{margin-top:14px;font-size:12px;color:#444;text-align:center}.no-print{text-align:center;margin-bottom:12px}.no-print button{padding:9px 18px;font-weight:700}
+  @media print{.no-print{display:none}body{padding:0}}</style></head><body>
+  <div class="no-print"><button onclick="window.print()">Print</button></div>
+  <div class="head"><div><h1>${e(company||r.name)}</h1>${(email??r.email)?`<div class="addr">Contact: ${e(email??r.email)}</div>`:''}</div>
+   <div class="right">${e(new Date().toLocaleDateString('en-CA',{dateStyle:'long'}))}</div></div>
+  <h2>${e(title)}</h2>${note?`<div class="note">${e(note)}</div>`:''}
+  <table><thead><tr><th>Item</th><th class="c">Bottles per case</th><th class="n">Price per bottle</th><th class="n">Price per case</th></tr></thead>
+  <tbody>${list.map(x=>`<tr><td><b>${e(x.name)}</b></td><td class="c">${e(x.bpc||'—')}</td><td class="n">${m(x.bottle)}</td><td class="n">${m(x.casePrice)}</td></tr>`).join('')}</tbody></table>
+  <div class="foot">All prices in CAD and include HST (13%).</div></body></html>`;
+ const w=window.open('','_blank');
+ if(w){w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(err){}},300);return;}
+ const frame=document.createElement('iframe');frame.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+ document.body.appendChild(frame);frame.contentDocument.open();frame.contentDocument.write(html);frame.contentDocument.close();
+ setTimeout(()=>{try{frame.contentWindow.focus();frame.contentWindow.print();}catch(err){alert('Printing failed. Please try again.');}setTimeout(()=>frame.remove(),60000);},300);
+}
 window.printInStoreReceipt=(encodedId,encodedRefundId)=>{
  const id=decodeURIComponent(encodedId);
  const sale=(state.inStoreSales||[]).find(x=>x.id===id);if(!sale){alert('Sale not found.');return;}
@@ -12945,7 +13046,7 @@ window.printInStoreReceipt=(encodedId,encodedRefundId)=>{
   .refund{text-align:center;font-size:18px;font-weight:700;border:2px solid #000;padding:4px;margin:6px 0}
   @media print{.no-print{display:none}}</style></head><body>
   <div class="no-print"><button onclick="window.print()">Print</button></div>
-  <h1>${e(r.name)}</h1><div class="addr">${e(r.address)}</div>${r.phone?`<div class="c">Tel: ${e(r.phone)}</div>`:''}${r.hstNumber?`<div class="c">HST # ${e(r.hstNumber)}</div>`:''}
+  <h1>${e(r.name)}</h1>${r.address?`<div class="addr">${e(r.address)}</div>`:''}${r.phone?`<div class="c">Tel: ${e(r.phone)}</div>`:''}${r.hstNumber?`<div class="c">HST # ${e(r.hstNumber)}</div>`:''}
   ${refund?'<div class="refund">REFUND</div>':''}
   <hr>${refund?row('Refund R-'+e(refund.refundNo),e(new Date(refund.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))+row('Original receipt','#'+e(sale.receiptNo)+' · '+e(new Date(sale.date).toLocaleDateString('en-CA'))):row('Receipt #'+e(s.receiptNo),e(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))}${sale.customer?row('Customer',e(sale.customer)):''}<hr>
   ${(s.lines||[]).map(l=>`<div class="item"><div class="b">${e(l.product)}</div><small>Item # ${e(l.itemNo)}</small>

@@ -84,7 +84,7 @@
   const inventoryStateFields=['inventoryCaseOverrides','inventorySaleAvailability','inventorySalesMetrics',
     'inventoryStockOutDates','officeInventory','archivedLcboInventory','inventoryDeletedPoSnapshots',
     'manuallyArchivedPurchaseOrders','trilliumPickupAppointments',
-    'inventoryDebitMemos','inventoryLotNumbers','inStoreSales','inStoreReceiptSettings'];
+    'inventoryDebitMemos','inventoryLotNumbers','inStoreSales','inStoreReceiptSettings','inStorePriceListSettings'];
   function inventoryState(state){
     return Object.fromEntries(inventoryStateFields.filter(field=>state[field]!==undefined)
       .map(field=>[field,state[field]]));
