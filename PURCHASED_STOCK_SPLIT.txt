@@ -332,3 +332,16 @@ UPDATE 12 (2026-11-30) — In Store Selling Calculator: bigger boxes, totals, re
 - Price List only: company name "Wine Global Importers", no address, and a "Contact email" box in the
   Price List window (name and email remembered for the next price list, saved separately).
   Receipts and refund receipts are unchanged: Zimport Global Corporation with the address (Receipt Settings).
+
+UPDATE 13 (2026-11-30) — Purchase / Return for many items at once
+- New buttons "🛒 Purchase" and "↩ Return" next to every "Trillium Pick Up Appointment Print" button
+  (Inventory Stock, Inventory in stock LCBO Trillium warehouse, each In Stock Transportation page,
+  Office/Warehouse, Statistics, Archived).
+- Purchase: shows ALL items with cases at LCBO Trillium warehouse from ALL In Stock Transportations
+  (transportation, product, Item #, PO #, cases at Trillium). Search, filter by transportation,
+  "Show only marked". Mark items (or type cases — the item is marked automatically), enter
+  Non-Licensed / Licensed cases ("All" = all cases as Non-Licensed). Total of marked items shown.
+  "Purchase marked items" does exactly what the "Purchased" button does for each item.
+- Return: shows items in Office/Warehouse that came from In Stock Transportations with their full
+  Non-Licensed / Licensed cases; mark and enter cases to move back — same as the "Return" button.
+- The "Purchased" and "Return" buttons on each item row stay where they were and work the same.

@@ -1381,7 +1381,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   </div>
 </div></div>
 <section id="inventory-stock" class="panel"><div class="box">
- <div class="section-head"><div><h2>Inventory Stock</h2><p class="note">Select an inventory page below.</p></div><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button></div>
+ <div class="section-head"><div><h2>Inventory Stock</h2><p class="note">Select an inventory page below.</p></div><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button><button type="button" style="background:#1d4ed8" onclick="openBulkInventoryPurchase()">&#128722; Purchase</button><button type="button" style="background:#b45309" onclick="openBulkInventoryReturn()">&#8617; Return</button></div>
  <div class="invoice-page-row">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
@@ -1399,7 +1399,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
  <div class="section-head"><div><h2>Inventory in stock LCBO Trillium warehouse</h2><p class="note">Choose a transportation to open its stock.</p></div>
-  <button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button>
+  <button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button><button type="button" style="background:#1d4ed8" onclick="openBulkInventoryPurchase()">&#128722; Purchase</button><button type="button" style="background:#b45309" onclick="openBulkInventoryReturn()">&#8617; Return</button>
  </div>
  <div class="invoice-page-row" id="inventoryTransportationPages"></div>
 </div></section>
@@ -1412,7 +1412,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
  <div class="section-head"><div><h2>Inventory IN STOCK Office/Warehouse</h2></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button><button type="button" style="background:#1d4ed8" onclick="openBulkInventoryPurchase()">&#128722; Purchase</button><button type="button" style="background:#b45309" onclick="openBulkInventoryReturn()">&#8617; Return</button>
   <button type="button" id="officeInventoryAddButton" onclick="openOfficeInventoryAdd()">+ Add Inventory</button></div>
  </div>
  <div id="officeInventoryAddModal" class="modal hidden" style="z-index:1200" role="dialog" aria-modal="true" aria-labelledby="officeInventoryAddTitle">
@@ -1521,7 +1521,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab active" aria-current="page">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
- <div class="section-head"><h2>Inventory Stock Statistics</h2><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button></div>
+ <div class="section-head"><h2>Inventory Stock Statistics</h2><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button><button type="button" style="background:#1d4ed8" onclick="openBulkInventoryPurchase()">&#128722; Purchase</button><button type="button" style="background:#b45309" onclick="openBulkInventoryReturn()">&#8617; Return</button></div>
  <div class="cards" id="combinedInventoryStatistics"></div>
  <h3>All In Stock Transportations</h3>
  <div class="cards" id="transportationInventoryStatistics"></div>
@@ -1536,7 +1536,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab active" aria-current="page" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
-<div class="section-head"><div><h2>Archived Inventory Stock</h2><p class="note">Archived LCBO Trillium and office/warehouse inventory. Restore a record to return it to its original inventory page.</p></div><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button></div>
+<div class="section-head"><div><h2>Archived Inventory Stock</h2><p class="note">Archived LCBO Trillium and office/warehouse inventory. Restore a record to return it to its original inventory page.</p></div><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button><button type="button" style="background:#1d4ed8" onclick="openBulkInventoryPurchase()">&#128722; Purchase</button><button type="button" style="background:#b45309" onclick="openBulkInventoryReturn()">&#8617; Return</button></div>
 <div class="toolbar"><input id="archivedInventorySearch" type="search" placeholder="Search location, PO, vendor or product" oninput="renderArchivedInventory()"></div>
 <div class="table-wrap"><table><thead><tr><th>Location</th><th>PO #</th><th>Vendor/Producer</th><th>Item #</th><th>Product</th><th>Cases</th><th>Bottles / Case</th><th>Total Bottles</th><th>Archived Date</th><th>Actions</th></tr></thead><tbody id="archivedInventoryRows"></tbody></table></div>
 </div></section>
@@ -10508,6 +10508,22 @@ function officeReturnToTransportationButton(keyArg){
   const total=records.reduce((sum,r)=>sum+num(r.cases),0);
   return `<button type="button" class="secondary small" onclick="returnOfficeToTransportation('${keyArg}')" ${total>=1?'':'disabled'} title="Move cases back from Inventory IN STOCK Office/Warehouse">Return</button>`;
 }
+// Core of "Return": moves full cases from Office/Warehouse back to In Stock Transportation (LCBO Trillium).
+function applyOfficeReturnToTransportation(key,nl,lc){
+    const current=officeInventoryRecords(key);
+    if(nl)deductOfficeInventoryCases(current,nl,false);
+    if(lc)deductOfficeInventoryCases(current,lc,true);
+    const qty=nl+lc;
+    state.inventoryCaseOverrides??={};
+    const row=[...inventoryTransportationGroups().values()].flatMap(g=>g.pos).flatMap(po=>(po.lines||[]).map((line,index)=>({po,line,index})))
+      .find(({po,line,index})=>inventoryLineKey(po,line,index)===key);
+    const before=state.inventoryCaseOverrides[key]!==undefined?num(state.inventoryCaseOverrides[key])
+      :(row?inventoryCasesForLine(row.po,row.line,row.index):0);
+    state.inventoryCaseOverrides[key]=before+qty;
+    inventoryCasesChanged(key,before,before+qty);
+    state.inventorySaleAvailability??={};
+    state.inventorySaleAvailability[key]=num(state.inventorySaleAvailability[key])+qty;
+}
 window.returnOfficeToTransportation=encodedKey=>{
   const key=decodeURIComponent(String(encodedKey||''));
   const records=officeInventoryRecords(key);
@@ -10537,18 +10553,7 @@ window.returnOfficeToTransportation=encodedKey=>{
     if(nl+lc<=0)return fail('Enter at least 1 case.');
     const current=officeInventoryRecords(key);
     if(nl>officeCasesForCustomer(current,false)+1e-6||lc>officeCasesForCustomer(current,true)+1e-6)return fail('Not enough cases in Office/Warehouse for that.');
-    if(nl)deductOfficeInventoryCases(current,nl,false);
-    if(lc)deductOfficeInventoryCases(current,lc,true);
-    const qty=nl+lc;
-    state.inventoryCaseOverrides??={};
-    const row=[...inventoryTransportationGroups().values()].flatMap(g=>g.pos).flatMap(po=>(po.lines||[]).map((line,index)=>({po,line,index})))
-      .find(({po,line,index})=>inventoryLineKey(po,line,index)===key);
-    const before=state.inventoryCaseOverrides[key]!==undefined?num(state.inventoryCaseOverrides[key])
-      :(row?inventoryCasesForLine(row.po,row.line,row.index):0);
-    state.inventoryCaseOverrides[key]=before+qty;
-    inventoryCasesChanged(key,before,before+qty);
-    state.inventorySaleAvailability??={};
-    state.inventorySaleAvailability[key]=num(state.inventorySaleAvailability[key])+qty;
+    applyOfficeReturnToTransportation(key,nl,lc);
     save({inventoryOnly:true});
     renderOfficeInventory();
     renderHeadInventory();
@@ -10556,6 +10561,161 @@ window.returnOfficeToTransportation=encodedKey=>{
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);
   dialog.showModal();
+};
+// Core of "Purchased": moves cases from In Stock Transportation (LCBO Trillium) to Inventory IN STOCK Office/Warehouse.
+function applyInventoryPurchase(key,currentCases,nonLicensed,licensed,meta){
+  const qty=nonLicensed+licensed;
+  const saleAvailable=inventoryAvailableForSale(key,currentCases);
+  state.inventorySaleAvailability??={};
+  state.inventorySaleAvailability[key]=Math.max(0,saleAvailable-qty);
+  state.inventoryCaseOverrides??={};
+  state.inventoryCaseOverrides[key]=currentCases-qty;
+  inventoryCasesChanged(key,currentCases,currentCases-qty);
+  if(!Array.isArray(state.officeInventory))state.officeInventory=[];
+  const existing=state.officeInventory.find(x=>x.inventoryKey===key&&!x.inventoryArchived);
+  if(existing){
+    const licensedBefore=licensedCasesForRecord(existing);
+    existing.cases=num(existing.cases)+qty;
+    existing.licensedCases=licensedBefore+licensed;
+    existing.movedAt=new Date().toISOString();
+    Object.assign(existing,meta);
+  }else{
+    state.officeInventory.push({id:uid(),inventoryKey:key,cases:qty,licensedCases:licensed,movedAt:new Date().toISOString(),...meta,retailPricing:{finalRetailBottle:'',separateFromTransportation:true}});
+  }
+}
+// ---- Bulk Purchase / Return (buttons next to "Trillium Pick Up Appointment") ----
+// Same as the "Purchased" and "Return" buttons on In Stock Transportation, for many items at once.
+function trilliumStockRows(){
+  const rows=[];
+  for(const [transportationId,{shipment,pos}] of inventoryTransportationGroups()){
+    for(const po of pos){
+      const vendor=(po.supplierNames||po.vendors||[]).join(', ')||po.vendor||'—';
+      (po.lines||[]).forEach((line,index)=>{
+        const key=inventoryLineKey(po,line,index);
+        if(state.archivedLcboInventory?.[key])return;
+        if(rows.some(r=>r.key===key))return;
+        const cases=Math.max(0,num(inventoryCasesForLine(po,line,index)));
+        rows.push({key,transportationId,transportation:shipment.name||transportationId,cases,
+          meta:{poId:po.originalPoId||po.id||'',poNumber:po.number||'',program:inventoryPoProgram(po),vendor,itemNo:line.itemNo||'—',product:line.yearProductName||'—',bpc:num(line.unitsPerCase)}});
+      });
+    }
+  }
+  return rows;
+}
+function bulkInventoryDialog({title,color,note,rows,columns,okLabel,onSave}){
+  const transportations=[...new Set(rows.map(r=>r.transportation))];
+  const dialog=document.createElement('dialog');
+  dialog.style.maxWidth='1250px';dialog.style.width='96vw';
+  dialog.innerHTML=`<form method="dialog">
+    <h3 style="margin-top:0;color:${color}">${title}</h3>
+    <p style="margin:0 0 10px"><small>${note}</small></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <input type="search" data-bulk-search placeholder="Search product, item #, PO or vendor" style="flex:1;min-width:240px">
+      <select data-bulk-transportation style="max-width:280px"><option value="">All transportations</option>${transportations.map(t=>`<option>${escapeHtml(t)}</option>`).join('')}</select>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-bulk-only-marked style="width:auto"> Show only marked</label>
+    </div>
+    <div class="table-wrap" style="max-height:60vh;overflow:auto"><table style="min-width:0">
+      <thead><tr><th style="width:36px"><input type="checkbox" data-bulk-all style="width:auto" aria-label="Mark all shown"></th><th>Transportation</th><th>Item</th><th>${columns.stockLabel}</th><th>Non-Licensed cases</th><th>Licensed cases</th><th></th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr data-bulk-row="${i}" data-transportation="${escapeHtml(r.transportation)}" data-hay="${escapeHtml([r.meta.product,r.meta.itemNo,r.meta.poNumber,r.meta.vendor].join(' ').toLowerCase())}">
+        <td><input type="checkbox" data-bulk-mark style="width:auto" aria-label="Mark ${escapeHtml(r.meta.product)}"></td>
+        <td><small>${escapeHtml(r.transportation)}</small></td>
+        <td><b>${escapeHtml(r.meta.product)}</b><br><small style="color:#64748b">Item # ${escapeHtml(r.meta.itemNo)} · PO # ${escapeHtml(r.meta.poNumber||'—')} · ${r.meta.bpc}/case</small></td>
+        <td style="white-space:nowrap">${columns.stock(r)}</td>
+        <td><input type="text" inputmode="numeric" class="in-store-qty" style="width:80px;padding:6px" placeholder="0" data-bulk-nl ${columns.maxNl(r)<=0?'disabled':''}></td>
+        <td><input type="text" inputmode="numeric" class="in-store-qty" style="width:80px;padding:6px" placeholder="0" data-bulk-l ${columns.maxL(r)<=0?'disabled':''}></td>
+        <td><button type="button" class="secondary small" data-bulk-max>${columns.maxLabel}</button></td></tr>`).join('')||`<tr><td colspan="7">${columns.empty}</td></tr>`}</tbody>
+    </table></div>
+    <div data-bulk-summary style="text-align:right;margin:10px 0;font-weight:700"></div>
+    <p data-bulk-error style="color:#b91c1c;margin:0 0 10px" hidden></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok" style="background:${color}">${okLabel}</button></div>
+  </form>`;
+  const form=dialog.querySelector('form'),error=dialog.querySelector('[data-bulk-error]');
+  const trs=()=>[...form.querySelectorAll('[data-bulk-row]')];
+  const val=input=>{const v=String(input.value).trim();return v===''?0:Number(v);};
+  const filter=()=>{
+    const q=form.querySelector('[data-bulk-search]').value.trim().toLowerCase(),t=form.querySelector('[data-bulk-transportation]').value,only=form.querySelector('[data-bulk-only-marked]').checked;
+    for(const tr of trs())tr.hidden=(q&&!tr.dataset.hay.includes(q))||(t&&tr.dataset.transportation!==t)||(only&&!tr.querySelector('[data-bulk-mark]').checked);
+  };
+  const summary=()=>{
+    let items=0,nl=0,l=0;
+    for(const tr of trs()){if(!tr.querySelector('[data-bulk-mark]').checked)continue;items++;nl+=val(tr.querySelector('[data-bulk-nl]'))||0;l+=val(tr.querySelector('[data-bulk-l]'))||0;}
+    form.querySelector('[data-bulk-summary]').textContent=items?`Marked: ${items} item${items===1?'':'s'} · ${nl} Non-Licensed + ${l} Licensed = ${nl+l} cases`:'';
+  };
+  form.addEventListener('input',e=>{
+    const tr=e.target.closest('[data-bulk-row]');
+    if(tr&&e.target.matches('[data-bulk-nl],[data-bulk-l]')){const any=val(tr.querySelector('[data-bulk-nl]'))>0||val(tr.querySelector('[data-bulk-l]'))>0;tr.querySelector('[data-bulk-mark]').checked=any;}
+    if(e.target.matches('[data-bulk-search]'))filter();
+    summary();
+  });
+  form.addEventListener('change',e=>{
+    if(e.target.matches('[data-bulk-all]'))for(const tr of trs())if(!tr.hidden){tr.querySelector('[data-bulk-mark]').checked=e.target.checked;if(e.target.checked&&!val(tr.querySelector('[data-bulk-nl]'))&&!val(tr.querySelector('[data-bulk-l]')))columns.fillMax(rows[tr.dataset.bulkRow],tr);}
+    if(e.target.matches('[data-bulk-mark]')&&e.target.checked){const tr=e.target.closest('[data-bulk-row]');if(!val(tr.querySelector('[data-bulk-nl]'))&&!val(tr.querySelector('[data-bulk-l]')))columns.fillMax(rows[tr.dataset.bulkRow],tr);}
+    if(e.target.matches('[data-bulk-transportation],[data-bulk-only-marked]'))filter();
+    summary();
+  });
+  form.addEventListener('click',e=>{const b=e.target.closest('[data-bulk-max]');if(!b)return;const tr=b.closest('[data-bulk-row]');columns.fillMax(rows[tr.dataset.bulkRow],tr);tr.querySelector('[data-bulk-mark]').checked=true;summary();});
+  let result=null;
+  form.addEventListener('submit',e=>{
+    if(e.submitter?.value!=='ok')return;
+    const chosen=[];
+    for(const tr of trs()){
+      if(!tr.querySelector('[data-bulk-mark]').checked)continue;
+      const r=rows[tr.dataset.bulkRow],nl=val(tr.querySelector('[data-bulk-nl]')),l=val(tr.querySelector('[data-bulk-l]'));
+      const fail=msg=>{e.preventDefault();error.textContent=msg;error.hidden=false;};
+      if(![nl,l].every(v=>Number.isInteger(v)&&v>=0))return fail(r.meta.product+': enter whole cases.');
+      if(nl+l<=0)return fail(r.meta.product+': enter the cases (or unmark it).');
+      const err=columns.check(r,nl,l);if(err)return fail(r.meta.product+': '+err);
+      chosen.push({row:r,nl,l});
+    }
+    if(!chosen.length){e.preventDefault();error.textContent='Mark at least one item and enter the cases.';error.hidden=false;return;}
+    result=chosen;
+  });
+  dialog.addEventListener('close',()=>{dialog.remove();if(dialog.returnValue==='ok'&&result)onSave(result);});
+  document.body.appendChild(dialog);dialog.showModal();
+}
+window.openBulkInventoryPurchase=()=>{
+  const rows=trilliumStockRows().filter(r=>r.cases>0);
+  bulkInventoryDialog({title:'&#128722; Purchase — from LCBO Trillium warehouse (all transportations)',color:'#1d4ed8',
+    note:'All items with cases at LCBO Trillium warehouse, from every In Stock Transportation. Mark items and enter Non-Licensed / Licensed cases — the same as the "Purchased" button. The cases move to Inventory IN STOCK Office/Warehouse.',
+    rows,okLabel:'Purchase marked items',
+    columns:{stockLabel:'Cases at Trillium',empty:'No cases at LCBO Trillium warehouse.',maxLabel:'All',
+      stock:r=>`<b>${r.cases.toLocaleString()}</b> cases`,maxNl:r=>r.cases,maxL:r=>r.cases,
+      fillMax:(r,tr)=>{tr.querySelector('[data-bulk-nl]').value=r.cases;tr.querySelector('[data-bulk-l]').value=0;},
+      check:(r,nl,l)=>{const now=Math.max(0,num(state.inventoryCaseOverrides?.[r.key]??r.cases));return nl+l>now?'only '+now+' cases at Trillium.':'';}},
+    onSave:list=>{
+      let cases=0;
+      for(const {row,nl,l} of list){const now=Math.max(0,num(state.inventoryCaseOverrides?.[row.key]??row.cases));applyInventoryPurchase(row.key,now,nl,l,row.meta);cases+=nl+l;}
+      save({inventoryOnly:true});renderOfficeInventory();renderHeadInventory();window.renderInStoreCalculator?.();
+      alert('Purchased: '+list.length+' item'+(list.length===1?'':'s')+', '+cases+' cases moved to Inventory IN STOCK Office/Warehouse.');
+    }});
+};
+window.openBulkInventoryReturn=()=>{
+  const trillium=new Map(trilliumStockRows().map(r=>[r.key,r]));
+  const grouped=new Map();
+  for(const record of state.officeInventory||[]){
+    if(record.inventoryArchived||!record.inventoryKey||num(record.cases)<=0)continue;
+    if(!grouped.has(record.inventoryKey))grouped.set(record.inventoryKey,record);
+  }
+  const rows=[...grouped.entries()].map(([key,record])=>{
+    const recs=officeInventoryRecords(key);
+    const maxNl=Math.floor(officeCasesForCustomer(recs,false)+1e-6),maxL=Math.floor(officeCasesForCustomer(recs,true)+1e-6);
+    const t=trillium.get(key);
+    return {key,maxNl,maxL,transportation:t?.transportation||'(added by hand)',onTransportation:!!t,
+      meta:t?.meta||{product:record.product||'—',itemNo:record.itemNo||'—',poNumber:record.poNumber||'',vendor:record.vendor||'',bpc:num(record.bpc)}};
+  }).filter(r=>r.onTransportation&&r.maxNl+r.maxL>0);
+  bulkInventoryDialog({title:'&#8617; Return — back to LCBO Trillium warehouse',color:'#b45309',
+    note:'Items in Inventory IN STOCK Office/Warehouse that came from an In Stock Transportation. Mark items and enter the full cases to move back — the same as the "Return" button.',
+    rows,okLabel:'Return marked items',
+    columns:{stockLabel:'Full cases in Office/Warehouse',empty:'No full cases in Office/Warehouse to return.',maxLabel:'All',
+      stock:r=>`Non-Licensed <b>${r.maxNl}</b><br>Licensed <b>${r.maxL}</b>`,maxNl:r=>r.maxNl,maxL:r=>r.maxL,
+      fillMax:(r,tr)=>{tr.querySelector('[data-bulk-nl]').value=r.maxNl||'';tr.querySelector('[data-bulk-l]').value=r.maxL||'';},
+      check:(r,nl,l)=>{const recs=officeInventoryRecords(r.key);return nl>officeCasesForCustomer(recs,false)+1e-6||l>officeCasesForCustomer(recs,true)+1e-6?'not enough cases in Office/Warehouse (Non-Licensed '+r.maxNl+', Licensed '+r.maxL+').':'';}},
+    onSave:list=>{
+      let cases=0;
+      for(const {row,nl,l} of list){applyOfficeReturnToTransportation(row.key,nl,l);cases+=nl+l;}
+      save({inventoryOnly:true});renderOfficeInventory();renderHeadInventory();window.renderInStoreCalculator?.();
+      alert('Returned: '+list.length+' item'+(list.length===1?'':'s')+', '+cases+' cases moved back to In Stock Transportation (LCBO Trillium).');
+    }});
 };
 window.moveInventoryToOffice=async(encodedKey,availableCases,encodedMeta)=>{
   const key=decodeURIComponent(String(encodedKey||''));
@@ -10571,23 +10731,7 @@ window.moveInventoryToOffice=async(encodedKey,availableCases,encodedMeta)=>{
     alert('Enter a quantity no more than '+currentCases+'.');
     return;
   }
-  const saleAvailable=inventoryAvailableForSale(key,currentCases);
-  state.inventorySaleAvailability??={};
-  state.inventorySaleAvailability[key]=Math.max(0,saleAvailable-qty);
-  state.inventoryCaseOverrides??={};
-  state.inventoryCaseOverrides[key]=currentCases-qty;
-  inventoryCasesChanged(key,currentCases,currentCases-qty);
-  if(!Array.isArray(state.officeInventory))state.officeInventory=[];
-  const existing=state.officeInventory.find(x=>x.inventoryKey===key&&!x.inventoryArchived);
-  if(existing){
-    const licensedBefore=licensedCasesForRecord(existing);
-    existing.cases=num(existing.cases)+qty;
-    existing.licensedCases=licensedBefore+split.licensed;
-    existing.movedAt=new Date().toISOString();
-    Object.assign(existing,meta);
-  }else{
-    state.officeInventory.push({id:uid(),inventoryKey:key,cases:qty,licensedCases:split.licensed,movedAt:new Date().toISOString(),...meta,retailPricing:{finalRetailBottle:'',separateFromTransportation:true}});
-  }
+  applyInventoryPurchase(key,currentCases,split.nonLicensed,split.licensed,meta);
   save({inventoryOnly:true});
   renderOfficeInventory();
   renderHeadInventory();
@@ -13090,7 +13234,7 @@ function renderTransportationInventory(statisticsCards){
    const actions=document.getElementById('inventoryTransportationHeaderActions');
    if(actions){
      const idArg=selected?inventoryActionArg(String(selectedInventoryTransportationId)):'';
-     actions.innerHTML=selected?`<button type="button" class="small" style="background:#b45309" onclick="attachInventoryDebitMemo(decodeURIComponent('${idArg}'))">&#128206; Attach Debit Memo (PDF)</button><button type="button" class="secondary small" onclick="manageInventoryDebitMemos(decodeURIComponent('${idArg}'))">Debit Memos (${(state.inventoryDebitMemos||[]).length})</button><button type="button" class="small" style="background:#2e7d32" onclick="openTrilliumPickupAppointment(decodeURIComponent('${idArg}'))">&#128424; Trillium Pick Up Appointment Print</button><button type="button" class="secondary small" onclick="archiveInventoryTransportation('${idArg}')">Move to Archived Inventory Stock</button><button type="button" class="danger small" onclick="deleteInventoryTransportation('${idArg}')">Delete</button>`:'';
+     actions.innerHTML=selected?`<button type="button" class="small" style="background:#b45309" onclick="attachInventoryDebitMemo(decodeURIComponent('${idArg}'))">&#128206; Attach Debit Memo (PDF)</button><button type="button" class="secondary small" onclick="manageInventoryDebitMemos(decodeURIComponent('${idArg}'))">Debit Memos (${(state.inventoryDebitMemos||[]).length})</button><button type="button" class="small" style="background:#2e7d32" onclick="openTrilliumPickupAppointment(decodeURIComponent('${idArg}'))">&#128424; Trillium Pick Up Appointment Print</button><button type="button" class="small" style="background:#1d4ed8" onclick="openBulkInventoryPurchase()">&#128722; Purchase</button><button type="button" class="small" style="background:#b45309" onclick="openBulkInventoryReturn()">&#8617; Return</button><button type="button" class="secondary small" onclick="archiveInventoryTransportation('${idArg}')">Move to Archived Inventory Stock</button><button type="button" class="danger small" onclick="deleteInventoryTransportation('${idArg}')">Delete</button>`:'';
    }
    const head=heading.closest('.section-head');
    if(head){
