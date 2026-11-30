@@ -345,3 +345,25 @@ UPDATE 13 (2026-11-30) — Purchase / Return for many items at once
 - Return: shows items in Office/Warehouse that came from In Stock Transportations with their full
   Non-Licensed / Licensed cases; mark and enter cases to move back — same as the "Return" button.
 - The "Purchased" and "Return" buttons on each item row stay where they were and work the same.
+- "Print Price List" is now a big brown button at the top of the In Store Selling Calculator, and also
+  next to "Trillium Pick Up Appointment Print / Purchase / Return" on all inventory pages
+  (incl. each In Stock Transportation page). The top buttons are grouped together on the right.
+- New "Return" window: column "Cases you can return" (total, Non-Licensed up to X, Licensed up to Y)
+  and "up to X" under each box — same numbers as the old Return button. Purchase window also shows "up to".
+
+UPDATE 14 (2026-11-30) — Purchase window: Allocated, Paid total, Purchases list, Pick Up Appointment
+- New "Purchase" window (top buttons only): "Allocated cases" No/Yes on every item (default No).
+- "Purchase marked items" now asks the Paid total ($, e.g. 1450.45) before purchasing; Back keeps the window.
+- Every purchase is saved (Purchase #, date, items with Non-Licensed/Licensed cases, Allocated,
+  Paid total) and listed under "Purchases" at the bottom of the Purchase window.
+- Mark purchases and click "Generate Trillium Pick Up Appointment": type Pick up date, Pick up time,
+  Confirmation number, Notes. The appointment sheet (same look as Trillium Pick Up Appointment, with
+  Purchase #, transportation, PO #, LCBO Item #, cases, bottles, Allocated) opens with Print /
+  Save in Program / Save to Computer. The pick up date/time/confirmation is shown on the purchase.
+- Purchases sync to the cloud with the other inventory data.
+- The "Purchased" button on each item row is unchanged.
+- Print Price List: case price removed (window and printout). New columns Type (Red Wine, White Wine,
+  Rosé, Amber, Sparkling, Vodka, Chacha, Brandy … — choose or type) and Sweetness (Dry, Semi-Dry,
+  Semi-Sweet, Sweet, Brut … — choose or type). First time filled in from the wine name (e.g. Saperavi =
+  Red Wine, Dry; Kindzmarauli = Red Wine, Semi-Sweet); what you choose is remembered per item.
+  Option "Group the printed list by Type" (Red Wine, White Wine, … Chacha, Vodka headings).
