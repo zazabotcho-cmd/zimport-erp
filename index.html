@@ -344,8 +344,8 @@ label[data-retrieved-locked="1"] textarea{
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="online-config.js"></script>
-<script src="online-adapter-bulk-enabled.js?v=20261130-debit-memos"></script>
-<script src="user-permissions.js" defer></script>
+<script src="online-adapter-bulk-enabled.js?v=20261130-in-store-calculator"></script>
+<script src="user-permissions.js?v=20261130-in-store" defer></script>
 <script src="supplier-workspaces.js?v=20261115-persistence" defer></script>
 <script src="admin-management.js" defer></script>
 <style>
@@ -1385,6 +1385,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1393,6 +1394,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row invoice-subnav">
   <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1405,6 +1407,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row invoice-subnav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab active" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1456,10 +1459,48 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <th>Sold to / through</th><th>Revenue (HST incl.) /<br>Profit (HST incl.)</th><th>Sold out on</th><th>ACTIONS</th>
  </tr></thead><tbody id="officeInventoryRows"></tbody></table></div>
 </div></section>
+<section id="inventory-in-store-calculator" class="panel"><div class="box">
+ <style>#inventory-in-store-calculator table{min-width:0}#inventory-in-store-calculator td,#inventory-in-store-calculator th{padding:9px 8px}</style>
+ <div class="invoice-page-row invoice-subnav">
+  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
+  <button type="button" class="invoice-page-tab active" aria-current="page">Inventory In Store Selling Calculator</button>
+  <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
+  <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
+ </div>
+ <div class="section-head"><div><h2>Inventory In Store Selling Calculator</h2><p class="note">Items and prices from Inventory IN STOCK Office/Warehouse. Prices are per bottle, TAX/HST included (without HST shown in grey). SOLD takes the items from Office/Warehouse as "Sold through In Store".</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary small" onclick="document.getElementById('inStoreHistoryBox').scrollIntoView({behavior:'smooth'})">Sales History</button><button type="button" class="secondary small" onclick="editInStoreReceiptSettings()">Receipt Settings</button></div>
+ </div>
+ <div class="toolbar">
+  <input id="inStoreSearch" type="search" placeholder="Search item #, product, PO or vendor" oninput="renderInStoreItems()">
+  <label style="display:flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap"><input id="inStoreOnlyStock" type="checkbox" checked onchange="renderInStoreItems()"> Only items in stock</label>
+ </div>
+ <div class="table-wrap" style="max-height:480px;overflow:auto"><table>
+  <thead><tr><th>Item #</th><th>Product</th><th>Bottles / Case</th><th>In Stock</th><th>Price per Bottle</th><th>Price per Case</th><th>Add to Sale</th></tr></thead>
+  <tbody id="inStoreItemRows"></tbody>
+ </table></div>
+ <h3 style="margin:18px 0 8px">Current Sale</h3>
+ <div id="inStoreCart"></div>
+ <div id="inStoreHistoryBox" style="margin-top:26px">
+  <h3 style="margin:0 0 8px">Sales History</h3>
+  <div class="toolbar">
+   <input id="inStoreHistorySearch" type="search" placeholder="Search receipt #, item #, product, customer" oninput="renderInStoreHistory()">
+   <label style="flex:0 0 auto">From <input id="inStoreHistoryFrom" type="date" onchange="renderInStoreHistory()"></label>
+   <label style="flex:0 0 auto">To <input id="inStoreHistoryTo" type="date" onchange="renderInStoreHistory()"></label>
+   <button type="button" class="secondary small" style="flex:0 0 auto" onclick="['inStoreHistorySearch','inStoreHistoryFrom','inStoreHistoryTo'].forEach(id=>document.getElementById(id).value='');renderInStoreHistory()">Clear</button>
+  </div>
+  <p class="note" id="inStoreHistorySummary" style="margin:6px 0"></p>
+  <div class="table-wrap" style="max-height:520px;overflow:auto"><table>
+   <thead><tr><th>Receipt #</th><th>Date</th><th>Items</th><th>Payment / Customer</th><th>Subtotal<br>(without HST)</th><th>HST 13%</th><th>Total<br>(HST incl.)</th><th></th></tr></thead>
+   <tbody id="inStoreHistoryRows"></tbody>
+  </table></div>
+ </div>
+</div></section>
 <section id="inventory-stock-statistics" class="panel"><div class="box">
  <div class="invoice-page-row inventory-sticky-nav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab active" aria-current="page">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1474,6 +1515,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row invoice-subnav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab active" aria-current="page" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1485,6 +1527,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="invoice-page-row inventory-sticky-nav">
   <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
+  <button type="button" class="invoice-page-tab" data-in-store-calculator-link onclick="activate(\'inventory-in-store-calculator\',\'heads-page\')">Inventory In Store Selling Calculator</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -6394,8 +6437,8 @@ function activate(tab,preferredSection=''){
       $$('.main-section-btn').forEach(x=>x.classList.toggle('active',x.dataset.section===section));
     }
   }
-  const panel=$('#'+tab);if(panel)panel.classList.add('active');if(tab==='business-strategy-goals')renderBusinessStrategy();if(tab==='price-list')renderPriceList();if(tab==='inventory-archived')window.renderArchivedInventory?.();if(tab==='total-inventory')window.renderInventoryTransportationPages?.();if(tab==='inventory-in-stock')window.renderHeadInventory?.();if(tab==='inventory-in-stock-office')window.renderOfficeInventory?.();if(tab==='inventory-stock-statistics')window.renderInventoryStockStatistics?.();if(tab==='transportation'||tab==='transportation-records')renderShipments();if(tab==='archived-transportation'||tab==='archived-transportation-records')window.renderArchivedShipments?.();
-  if(preferredSection==='heads-page' && (['total-inventory','inventory-in-stock','inventory-in-stock-office','inventory-stock-statistics','inventory-archived','inventory-financial-regu-seas-other'].includes(tab)||String(tab).startsWith('financial-profit-'))){
+  const panel=$('#'+tab);if(panel)panel.classList.add('active');if(tab==='business-strategy-goals')renderBusinessStrategy();if(tab==='price-list')renderPriceList();if(tab==='inventory-archived')window.renderArchivedInventory?.();if(tab==='total-inventory')window.renderInventoryTransportationPages?.();if(tab==='inventory-in-stock')window.renderHeadInventory?.();if(tab==='inventory-in-stock-office')window.renderOfficeInventory?.();if(tab==='inventory-in-store-calculator')window.renderInStoreCalculator?.();if(tab==='inventory-stock-statistics')window.renderInventoryStockStatistics?.();if(tab==='transportation'||tab==='transportation-records')renderShipments();if(tab==='archived-transportation'||tab==='archived-transportation-records')window.renderArchivedShipments?.();
+  if(preferredSection==='heads-page' && (['total-inventory','inventory-in-stock','inventory-in-stock-office','inventory-in-store-calculator','inventory-stock-statistics','inventory-archived','inventory-financial-regu-seas-other'].includes(tab)||String(tab).startsWith('financial-profit-'))){
     $$('.subnav').forEach(x=>x.classList.toggle('active',x.dataset.sectionNav==='heads-page'));
     $$('.main-section-btn').forEach(x=>x.classList.toggle('active',x.dataset.section==='heads-page'));
     const hubTab=$('.subnav[data-section-nav="heads-page"] .tab[data-tab="inventory-stock"]');if(hubTab)hubTab.classList.add('active');
@@ -10190,29 +10233,8 @@ window.sellOfficeInventoryToChannel=async(encodedKey,channelId)=>{
   const now=totalStock(records);
   const qty=officeRoundCases(bpc>0?(answer.cases*bpc+answer.bottles)/bpc:answer.cases);
   if(qty>now+1e-6){alert('Quantity cannot exceed the available stock ('+officeCasesBottlesText(now,bpc)+').');return;}
-  // Take from the matching group first (Licensed for Restaurant/Hotels, Non-Licensed for stores), then from the other group.
-  const fromMatching=Math.min(qty,officeCasesForCustomer(records,channel.licensed));
-  deductOfficeInventoryCases(records,fromMatching,channel.licensed);
-  if(qty-fromMatching>1e-9)deductOfficeInventoryCases(records,officeRoundCases(qty-fromMatching),!channel.licensed);
-  const metrics=(state.inventorySalesMetrics??={})[key]??={};
-  {
-    const taken=(metrics.officeChannelTaken??={})[channel.id]??={nl:0,l:0};
-    const other=officeRoundCases(qty-fromMatching);
-    if(channel.licensed){taken.l=officeRoundCases(num(taken.l)+fromMatching);taken.nl=officeRoundCases(num(taken.nl)+other);}
-    else{taken.nl=officeRoundCases(num(taken.nl)+fromMatching);taken.l=officeRoundCases(num(taken.l)+other);}
-  }
-  const countField=channel.licensed?'licensedCasesSold':'nonLicensedCasesSold';
-  const officeField=channel.licensed?'officeLicensedCasesSold':'officeNonLicensedCasesSold';
-  metrics[countField]=officeRoundCases(num(metrics[countField])+qty);
-  metrics[officeField]=officeRoundCases(num(metrics[officeField])+qty);
-  const bucket=metrics.officeChannelCasesSold??={};
-  bucket[channel.id]=officeRoundCases(num(bucket[channel.id])+qty);
-  if(answer.price!==null){
-    // Actual selling price of this sale (used for Project Sales Revenue).
-    const revenue=(metrics.officeChannelRevenue??={})[channel.id]??={amount:0,cases:0};
-    revenue.amount=Math.round((num(revenue.amount)+answer.price*(bpc>0?Math.round(qty*bpc):qty))*100)/100;
-    revenue.cases=officeRoundCases(num(revenue.cases)+qty);
-  }
+  const error=applyOfficeChannelSale(key,channel,qty,answer.price);
+  if(error){alert(error);return;}
   save();
   renderOfficeInventory();
   renderHeadInventory();
@@ -12323,16 +12345,25 @@ function inventoryKeyForLot(lot){
  }
  return '';
 }
-// HST is charged on every line separately (rounded to the cent), same as the LCBO debit memo.
+// HST is charged on every line separately (rounded to the cent, same as the LCBO debit memo).
 function debitMemoLineHst(amount,rate){return Math.round(num(amount)*num(rate??13)+1e-7)/100;}
-function inventoryDebitMemoCharges(key){
- const lots=new Set(inventoryLotList(key));
+// Debit Memo "Lot" = LCBO Item # in the program.
+function debitMemoLotNorm(value){return String(value??'').replace(/\D/g,'').replace(/^0+/,'');}
+// A memo line is charged to the item whose Item # equals the Lot (on the transportation the memo was attached to),
+// unless that Lot was assigned to another item by hand ("Assign Lots").
+function inventoryDebitMemoCharges(key,itemNo,transportationId){
+ const manual=new Set(inventoryLotList(key).map(debitMemoLotNorm));
+ const item=debitMemoLotNorm(itemNo);
  const r={handling:0,removal:0,other:0,hst:0,total:0,memos:[]};
- if(!lots.size)return r;
  for(const memo of state.inventoryDebitMemos||[]){
+  const sameTransportation=!memo.transportationId||!transportationId||String(memo.transportationId)===String(transportationId);
   let used=false;
   for(const line of memo.lines||[]){
-   if(!lots.has(String(line.lot)))continue;
+   const lot=debitMemoLotNorm(line.lot);
+   if(!lot)continue;
+   let mine=manual.has(lot);
+   if(!mine&&item&&lot===item&&sameTransportation){const owner=inventoryKeyForLot(line.lot);mine=!owner||owner===key;}
+   if(!mine)continue;
    used=true;
    r[line.type]=(r[line.type]||0)+num(line.amount);
    r.hst+=debitMemoLineHst(line.amount,memo.hstRate);
@@ -12344,14 +12375,15 @@ function inventoryDebitMemoCharges(key){
  return r;
 }
 function debitMemoChargesCell(r,keyArg){
- const c=inventoryDebitMemoCharges(r.inventoryKey);
+ const c=inventoryDebitMemoCharges(r.inventoryKey,r.itemNo,r.transportationId);
  const line=(label,value,bold)=>`<div style="display:flex;justify-content:space-between;gap:10px"><span>${label}</span>${bold?'<b>':''}<span style="white-space:nowrap">${inventoryPriceMoney(value)}</span>${bold?'</b>':''}</div>`;
+ const extra=inventoryLotList(r.inventoryKey);
  return `<div style="min-width:220px">
-  <label style="display:block;margin-bottom:8px">Lot #<input type="text" style="display:block;width:100%" placeholder="e.g. 336222" value="${escapeHtml(state.inventoryLotNumbers?.[r.inventoryKey]||'')}" aria-label="Lot number" onchange="updateInventoryLotNumber('${keyArg}',this)"></label>
+  <div style="margin-bottom:6px"><small>Lot # = Item # <b>${escapeHtml(r.itemNo||'—')}</b>${extra.length?`<br>+ Lot(s) assigned by hand: <b>${escapeHtml(extra.join(', '))}</b>`:''}</small></div>
   ${line('Handling',c.handling)}${line('Removal',c.removal)}${c.other?line('Other charges',c.other):''}
   ${line('HST 13%',c.hst)}
   <div style="border-top:1px solid #e2e8f0;margin-top:3px;padding-top:3px">${line('Total (HST incl.)',c.total,true)}</div>
-  ${c.memos.length?`<div style="margin-top:6px">${c.memos.map(m=>`<small style="display:block;color:#64748b">Debit Memo #${escapeHtml(m.memoNo||'—')}${m.date?' · '+escapeHtml(m.date):''} ${m.file?.data?`<a href="#" onclick="openInventoryDebitMemoFile('${encodeURIComponent(m.id)}');return false">Open PDF</a>`:''}</small>`).join('')}</div>`:(inventoryLotList(r.inventoryKey).length?'':'<small style="color:#94a3b8">Enter Lot # or attach a Debit Memo</small>')}
+  ${c.memos.length?`<div style="margin-top:6px">${c.memos.map(m=>`<small style="display:block;color:#64748b">Debit Memo #${escapeHtml(m.memoNo||'—')}${m.date?' · '+escapeHtml(m.date):''} ${m.file?.data?`<a href="#" onclick="openInventoryDebitMemoFile('${encodeURIComponent(m.id)}');return false">Open PDF</a>`:''} <button type="button" class="danger small" style="padding:0 6px;line-height:1.4" title="Remove this Debit Memo" aria-label="Remove Debit Memo ${escapeHtml(m.memoNo||'')}" onclick="removeInventoryDebitMemo('${encodeURIComponent(m.id)}')">&#10005;</button></small>`).join('')}</div>`:'<small style="color:#94a3b8">No Debit Memo charges yet</small>'}
  </div>`;
 }
 window.updateInventoryLotNumber=(keyArg,input)=>{
@@ -12368,6 +12400,17 @@ function removeLotFromItem(key,lot){
  const left=inventoryLotList(key).filter(l=>l!==String(lot));
  if(left.length)map[key]=left.join(', ');else delete map[key];
 }
+// ✕ Remove an attached Debit Memo (e.g. before attaching an updated one). Its charges are taken off every item.
+window.removeInventoryDebitMemo=encodedId=>{
+ const id=decodeURIComponent(encodedId);
+ const memo=(state.inventoryDebitMemos||[]).find(m=>m.id===id);
+ if(!memo)return false;
+ const total=debitMemoLotSummary(memo).reduce((t,s)=>t+s.total,0);
+ if(!confirm('Remove Debit Memo #'+(memo.memoNo||'—')+(memo.date?' ('+memo.date+')':'')+'?\n\nIts charges ('+inventoryPriceMoney(total)+' HST incl.) are taken off all items. You can attach an updated Debit Memo after.'))return false;
+ state.inventoryDebitMemos=(state.inventoryDebitMemos||[]).filter(m=>m.id!==id);
+ save();renderHeadInventory();
+ return true;
+};
 window.openInventoryDebitMemoFile=encodedId=>{
  const memo=(state.inventoryDebitMemos||[]).find(m=>m.id===decodeURIComponent(encodedId));
  if(!memo?.file?.data){alert('No PDF is attached to this Debit Memo.');return;}
@@ -12393,17 +12436,35 @@ async function readInventoryDebitMemo(file,transportationId){
  const memo={id:existing?.id||uid(),memoNo:parsed.memoNo,date:parsed.date,transportationId:String(transportationId||''),
   hstRate:13,pdfHst:parsed.pdfHst,pdfTotal:parsed.pdfTotal,lines:parsed.lines,
   file:{name:file.name,type:file.type||'application/pdf',data:dataUrl},attachedAt:new Date().toISOString()};
- const lots=await askDebitMemoLotAssignment(memo);
- if(!lots)return;
- for(const [lot,key] of Object.entries(lots)){
-  const current=inventoryKeyForLot(lot);
-  if(current&&current!==key)removeLotFromItem(current,lot);
-  if(key&&current!==key){const list=inventoryLotList(key);list.push(lot);(state.inventoryLotNumbers??={})[key]=list.join(', ');}
+ const summary=debitMemoLotSummary(memo);
+ const unmatched=summary.filter(s=>!inventoryKeyForLot(s.lot)&&!debitMemoItemForLot(s.lot));
+ if(unmatched.length){
+  // Some Lots have no item with the same Item # on this transportation: let the user choose.
+  const lots=await askDebitMemoLotAssignment(memo);
+  if(!lots)return;
+  applyDebitMemoLotChoices(lots);
  }
  const memos=state.inventoryDebitMemos??=[];
  const at=memos.findIndex(m=>m.id===memo.id);
  if(at>=0)memos[at]=memo;else memos.push(memo);
  save();renderHeadInventory();
+ const total=summary.reduce((t,s)=>t+s.total,0);
+ alert('Debit Memo #'+(memo.memoNo||'—')+' saved.\n'+summary.length+' Lots matched to items by Item #'+(unmatched.length?' / chosen by hand':'')+'.\nTotal (HST 13% incl.): '+inventoryPriceMoney(total)
+  +(memo.pdfTotal!=null?'\nDebit Memo PDF total: '+inventoryPriceMoney(memo.pdfTotal)+(Math.abs(memo.pdfTotal-total)>0.009?' — different, please check':' ✓'):''));
+}
+// Item on this page whose Item # equals the Lot.
+function debitMemoItemForLot(lot){
+ const n=debitMemoLotNorm(lot);
+ return n?inventoryDebitMemoRows.find(r=>debitMemoLotNorm(r.itemNo)===n)?.inventoryKey||'':'';
+}
+// Save the chosen item for every Lot: only a choice different from the Item # match is remembered.
+function applyDebitMemoLotChoices(lots){
+ for(const [lot,key] of Object.entries(lots)){
+  const current=inventoryKeyForLot(lot);
+  if(current&&current!==key)removeLotFromItem(current,lot);
+  const byItem=debitMemoItemForLot(lot);
+  if(key&&key!==byItem&&current!==key){const list=inventoryLotList(key);list.push(lot);(state.inventoryLotNumbers??={})[key]=list.join(', ');}
+ }
 }
 function debitMemoLotSummary(memo){
  const byLot=new Map();
@@ -12422,8 +12483,8 @@ function askDebitMemoLotAssignment(memo){
  const summary=debitMemoLotSummary(memo);
  const savedKey=lot=>inventoryKeyForLot(lot);
  // Suggest an item only when one unassigned lot and one item without a lot have the same number of cases.
- const freeItems=items.filter(i=>!inventoryLotList(i.inventoryKey).length);
- const freeLots=summary.filter(s=>!savedKey(s.lot));
+ const freeItems=items.filter(i=>!inventoryLotList(i.inventoryKey).length&&!summary.some(s=>debitMemoLotNorm(s.lot)===debitMemoLotNorm(i.itemNo)));
+ const freeLots=summary.filter(s=>!savedKey(s.lot)&&!debitMemoItemForLot(s.lot));
  const suggestion=lot=>{
   const s=summary.find(x=>x.lot===lot);
   const sameLots=freeLots.filter(x=>x.cases===s.cases),sameItems=freeItems.filter(i=>num(i.originalCases)===s.cases);
@@ -12435,11 +12496,11 @@ function askDebitMemoLotAssignment(memo){
  dialog.style.maxWidth='1100px';dialog.style.width='95vw';
  dialog.innerHTML=`<form method="dialog">
   <h3 style="margin-top:0">Debit Memo #${escapeHtml(memo.memoNo||'—')}${memo.date?' · '+escapeHtml(memo.date):''} — Handling &amp; Removal Charges</h3>
-  <p style="margin:0 0 10px"><small>Choose the item for every Lot. Lots already saved on an item are filled in; the program remembers new ones for the next Debit Memo. <b style="color:#b45309">Orange</b> = suggested by matching cases — please check.</small></p>
+  <p style="margin:0 0 10px"><small>Lot # = Item #. Lots with the same Item # on this transportation are filled in automatically. Choose the item for the others; the program remembers them for the next Debit Memo. <b style="color:#b45309">Orange</b> = suggested by matching cases — please check.</small></p>
   <div class="table-wrap" style="max-height:55vh;overflow:auto"><table>
    <thead><tr><th>Lot</th><th>Cases</th><th>Handling</th><th>Removal</th><th>HST 13%</th><th>Total (HST incl.)</th><th>Item</th></tr></thead>
    <tbody>${summary.map(s=>{
-    const saved=savedKey(s.lot),pick=saved||suggestion(s.lot);
+    const saved=savedKey(s.lot)||debitMemoItemForLot(s.lot),pick=saved||suggestion(s.lot);
     const options=items.slice();
     if(saved&&!options.some(i=>i.inventoryKey===saved))options.unshift({inventoryKey:saved,product:'(item on another transportation)',itemNo:'—',poNumber:'',originalCases:0});
     return `<tr><td><b>${escapeHtml(s.lot)}</b></td><td>${s.cases}</td><td>${inventoryPriceMoney(s.handling)}</td><td>${inventoryPriceMoney(s.removal)}</td><td>${inventoryPriceMoney(s.hst)}</td><td><b>${inventoryPriceMoney(s.total)}</b></td>
@@ -12466,15 +12527,15 @@ function askDebitMemoLotAssignment(memo){
  });
 }
 window.manageInventoryDebitMemos=transportationId=>{
- const memos=(state.inventoryDebitMemos||[]).filter(m=>!transportationId||m.transportationId===String(transportationId)||debitMemoLotSummary(m).some(s=>inventoryDebitMemoRows.some(r=>inventoryLotList(r.inventoryKey).includes(s.lot))));
+ const memos=(state.inventoryDebitMemos||[]).filter(m=>!transportationId||m.transportationId===String(transportationId)||debitMemoLotSummary(m).some(s=>debitMemoItemForLot(s.lot)||inventoryDebitMemoRows.some(r=>inventoryLotList(r.inventoryKey).includes(s.lot))));
  const dialog=document.createElement('dialog');
  dialog.style.maxWidth='900px';dialog.style.width='92vw';
  const render=()=>{
   dialog.innerHTML=`<form method="dialog"><h3 style="margin-top:0">Debit Memos — Handling &amp; Removal Charges</h3>
-   <div class="table-wrap"><table><thead><tr><th>Debit Memo #</th><th>Date</th><th>Lots</th><th>Not assigned lots</th><th>Total (HST incl.)</th><th></th></tr></thead><tbody>
-   ${memos.map(m=>{const s=debitMemoLotSummary(m);const unassigned=s.filter(x=>!inventoryKeyForLot(x.lot)).map(x=>x.lot);const total=s.reduce((t,x)=>t+x.total,0);
+   <div class="table-wrap"><table><thead><tr><th>Debit Memo #</th><th>Date</th><th>Lots</th><th>Lots with no item</th><th>Total (HST incl.)</th><th></th></tr></thead><tbody>
+   ${memos.map(m=>{const s=debitMemoLotSummary(m);const unassigned=s.filter(x=>!inventoryKeyForLot(x.lot)&&!debitMemoItemForLot(x.lot)).map(x=>x.lot);const total=s.reduce((t,x)=>t+x.total,0);
     return `<tr><td><b>${escapeHtml(m.memoNo||'—')}</b></td><td>${escapeHtml(m.date||'—')}</td><td>${s.length}</td><td>${unassigned.length?`<span style="color:#b91c1c">${escapeHtml(unassigned.join(', '))}</span>`:'—'}</td><td><b>${inventoryPriceMoney(total)}</b></td>
-     <td style="white-space:nowrap"><button type="button" class="secondary small" data-open="${escapeHtml(m.id)}">Open PDF</button> <button type="button" class="secondary small" data-assign="${escapeHtml(m.id)}">Assign Lots</button> <button type="button" class="danger small" data-delete="${escapeHtml(m.id)}">Delete</button></td></tr>`;}).join('')||'<tr><td colspan="6">No Debit Memos attached yet.</td></tr>'}
+     <td style="white-space:nowrap"><button type="button" class="secondary small" data-open="${escapeHtml(m.id)}">Open PDF</button> <button type="button" class="secondary small" data-assign="${escapeHtml(m.id)}">Assign Lots</button> <button type="button" class="danger small" data-delete="${escapeHtml(m.id)}">&#10005; Remove</button></td></tr>`;}).join('')||'<tr><td colspan="6">No Debit Memos attached yet.</td></tr>'}
    </tbody></table></div>
    <div style="display:flex;justify-content:flex-end;margin-top:10px"><button value="close">Close</button></div></form>`;
  };
@@ -12484,24 +12545,274 @@ window.manageInventoryDebitMemos=transportationId=>{
   if(b.dataset.open)openInventoryDebitMemoFile(encodeURIComponent(b.dataset.open));
   if(b.dataset.delete){
    const m=memos.find(x=>x.id===b.dataset.delete);
-   if(!confirm('Delete Debit Memo #'+(m?.memoNo||'')+'? Its charges are removed from the items.'))return;
-   state.inventoryDebitMemos=(state.inventoryDebitMemos||[]).filter(x=>x.id!==b.dataset.delete);
-   memos.splice(memos.indexOf(m),1);save();renderHeadInventory();render();
+   if(!removeInventoryDebitMemo(encodeURIComponent(b.dataset.delete)))return;
+   memos.splice(memos.indexOf(m),1);render();
   }
   if(b.dataset.assign){
    const m=memos.find(x=>x.id===b.dataset.assign);
    const lots=await askDebitMemoLotAssignment(m);
    if(!lots)return;
-   for(const [lot,key] of Object.entries(lots)){
-    const current=inventoryKeyForLot(lot);
-    if(current&&current!==key)removeLotFromItem(current,lot);
-    if(key&&current!==key){const list=inventoryLotList(key);list.push(lot);(state.inventoryLotNumbers??={})[key]=list.join(', ');}
-   }
+   applyDebitMemoLotChoices(lots);
    save();renderHeadInventory();render();
   }
  });
  dialog.addEventListener('close',()=>dialog.remove());
  document.body.appendChild(dialog);dialog.showModal();
+};
+// ---- Inventory In Store Selling Calculator ----
+// Sells Office/Warehouse stock through the "In Store" channel (same as "Sold through In Store").
+// Sales: state.inStoreSales = [{id,receiptNo,date,lines:[...],subtotal,hst,total,hstRate,payment,customer,note}]
+const IN_STORE_HST_RATE=13;
+let inStoreCart=[];
+function inStoreRound(v){return Math.round((Number(v)+Number.EPSILON)*100)/100;}
+function inStoreExHst(incl,rate=IN_STORE_HST_RATE){return inStoreRound(num(incl)/(1+num(rate)/100));}
+function inStoreItems(){
+ const grouped=new Map();
+ for(const record of state.officeInventory||[]){
+  if(record.inventoryArchived||!record.inventoryKey)continue;
+  const key=String(record.inventoryKey);
+  const g=grouped.get(key)||{key,record,cases:0};
+  g.cases+=num(record.cases);grouped.set(key,g);
+ }
+ return [...grouped.values()].map(g=>{
+  const r=g.record,bpc=num(r.bpc);
+  const price=officeInventoryPricing(r).finalRetailBottle;
+  const priced=price!==''&&price!=null&&Number.isFinite(Number(price));
+  const poNumber=r.poNumber||inventoryProformaPo(String(r.poId||decodeURIComponent(String(g.key).split('::')[0])))?.number||'';
+  return {key:g.key,itemNo:r.itemNo||'',product:r.product||'',poNumber,vendor:r.vendor||'',bpc,
+   cases:officeRoundCases(g.cases),bottles:Math.round(g.cases*bpc),price:priced?Number(price):null};
+ }).sort((a,b)=>String(a.product).localeCompare(String(b.product))||String(a.itemNo).localeCompare(String(b.itemNo)));
+}
+function inStoreLineTotals(line){
+ const bottles=num(line.cases)*num(line.bpc)+num(line.bottles);
+ const incl=inStoreRound(num(line.price)*bottles);
+ const excl=inStoreExHst(incl);
+ return {bottles,incl,excl,hst:inStoreRound(incl-excl)};
+}
+function inStoreSaleTotals(lines){
+ return lines.reduce((t,l)=>{const x=inStoreLineTotals(l);return {subtotal:inStoreRound(t.subtotal+x.excl),hst:inStoreRound(t.hst+x.hst),total:inStoreRound(t.total+x.incl),bottles:t.bottles+x.bottles};},{subtotal:0,hst:0,total:0,bottles:0});
+}
+function inStoreQtyText(cases,bottles){
+ const parts=[];if(num(cases))parts.push(num(cases)+' case'+(num(cases)===1?'':'s'));if(num(bottles))parts.push(num(bottles)+' bottle'+(num(bottles)===1?'':'s'));
+ return parts.join(' + ')||'0';
+}
+window.renderInStoreCalculator=()=>{renderInStoreItems();renderInStoreCart();renderInStoreHistory();};
+window.renderInStoreItems=()=>{
+ const body=document.getElementById('inStoreItemRows');if(!body)return;
+ const q=(document.getElementById('inStoreSearch')?.value||'').trim().toLowerCase();
+ const onlyStock=document.getElementById('inStoreOnlyStock')?.checked!==false;
+ const inCart=new Map();for(const l of inStoreCart)inCart.set(l.key,(inCart.get(l.key)||0)+num(l.cases)*num(l.bpc)+num(l.bottles));
+ const items=inStoreItems().filter(i=>(!onlyStock||i.bottles>0)&&(!q||[i.itemNo,i.product,i.poNumber,i.vendor].join(' ').toLowerCase().includes(q)));
+ body.innerHTML=items.map(i=>{
+  const keyArg=encodeURIComponent(i.key);
+  const left=i.bottles-(inCart.get(i.key)||0);
+  const priceCell=i.price===null?'<small style="color:#b91c1c">No Final Retail Price</small>'
+   :`<b>${inventoryPriceMoney(i.price)}</b> <small>incl. HST</small><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price))} without HST</small>`;
+  const caseCell=i.price===null||!i.bpc?'—'
+   :`<b>${inventoryPriceMoney(inStoreRound(i.price*i.bpc))}</b> <small>incl. HST</small><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price*i.bpc))} without HST</small>`;
+  return `<tr data-in-store-row="${escapeHtml(i.key)}">
+   <td><b>${escapeHtml(i.itemNo||'—')}</b></td>
+   <td><b>${escapeHtml(i.product||'—')}</b><br><small style="color:#64748b">PO # ${escapeHtml(i.poNumber||'—')}${i.vendor?' · '+escapeHtml(i.vendor):''}</small></td>
+   <td>${i.bpc.toLocaleString()}</td>
+   <td><b>${officeCasesBottlesText(i.cases,i.bpc)}</b><br><small>${i.bottles.toLocaleString()} bottles${inCart.get(i.key)?` · ${left.toLocaleString()} left after cart`:''}</small></td>
+   <td>${priceCell}</td><td>${caseCell}</td>
+   <td style="white-space:nowrap"><div style="display:flex;gap:6px;align-items:flex-end">
+    <label style="font-size:11px">Cases<input type="number" min="0" step="1" value="" placeholder="0" style="display:block;width:58px" data-in-store-cases aria-label="Cases"></label>
+    <label style="font-size:11px">Bottles<input type="number" min="0" step="1" value="" placeholder="0" style="display:block;width:58px" data-in-store-bottles aria-label="Bottles"></label>
+    <button type="button" class="small" onclick="addInStoreCartItem('${keyArg}',this)" ${i.bottles>0?'':'disabled'}>+ Add</button></div></td>
+  </tr>`;
+ }).join('')||'<tr><td colspan="7">No items found in Inventory IN STOCK Office/Warehouse.</td></tr>';
+};
+window.addInStoreCartItem=(encodedKey,button)=>{
+ const key=decodeURIComponent(encodedKey);
+ const row=button.closest('tr');
+ const cases=Number(row.querySelector('[data-in-store-cases]').value||0);
+ const bottles=Number(row.querySelector('[data-in-store-bottles]').value||0);
+ if(![cases,bottles].every(v=>Number.isInteger(v)&&v>=0)||cases+bottles<=0){alert('Enter cases and/or bottles (whole numbers).');return;}
+ const item=inStoreItems().find(i=>i.key===key);if(!item)return;
+ const wanted=cases*item.bpc+bottles;
+ const already=inStoreCart.filter(l=>l.key===key).reduce((t,l)=>t+num(l.cases)*num(l.bpc)+num(l.bottles),0);
+ if(wanted+already>item.bottles){alert('Not enough stock. In stock: '+officeCasesBottlesText(item.cases,item.bpc)+' ('+item.bottles+' bottles)'+(already?', already in this sale: '+already+' bottles':'')+'.');return;}
+ const same=inStoreCart.find(l=>l.key===key&&l.price===item.price);
+ if(same){same.cases+=cases;same.bottles+=bottles;}
+ else inStoreCart.push({key,itemNo:item.itemNo,product:item.product,poNumber:item.poNumber,bpc:item.bpc,cases,bottles,price:item.price,listPrice:item.price});
+ renderInStoreItems();renderInStoreCart();
+};
+window.updateInStoreCartLine=(index,field,input)=>{
+ const line=inStoreCart[index];if(!line)return;
+ const v=input.value.trim()===''?(field==='price'?null:0):Number(input.value);
+ if(v!==null&&(!Number.isFinite(v)||v<0||(field!=='price'&&!Number.isInteger(v)))){alert('Enter a valid number.');renderInStoreCart();return;}
+ if(field!=='price'){
+  const item=inStoreItems().find(i=>i.key===line.key);
+  const others=inStoreCart.filter((l,i)=>i!==index&&l.key===line.key).reduce((t,l)=>t+num(l.cases)*num(l.bpc)+num(l.bottles),0);
+  const next={...line,[field]:v};
+  if(item&&num(next.cases)*num(next.bpc)+num(next.bottles)+others>item.bottles){alert('Not enough stock ('+item.bottles+' bottles in stock).');renderInStoreCart();return;}
+ }
+ line[field]=v;
+ renderInStoreItems();renderInStoreCart();
+};
+window.removeInStoreCartLine=index=>{inStoreCart.splice(index,1);renderInStoreItems();renderInStoreCart();};
+window.clearInStoreCart=()=>{if(inStoreCart.length&&!confirm('Clear this sale?'))return;inStoreCart=[];renderInStoreItems();renderInStoreCart();};
+window.renderInStoreCart=()=>{
+ const box=document.getElementById('inStoreCart');if(!box)return;
+ if(!inStoreCart.length){box.innerHTML='<p class="note" style="margin:0">No items in this sale yet. Enter cases or bottles above and click <b>+ Add</b>.</p>';return;}
+ const t=inStoreSaleTotals(inStoreCart);
+ box.innerHTML=`<div class="table-wrap"><table>
+  <thead><tr><th>Item # / Product</th><th>Cases / Bottles</th><th>Price per Bottle</th><th>Amount<br>(without HST)</th><th>HST ${IN_STORE_HST_RATE}%</th><th>Amount<br>(HST incl.)</th><th></th></tr></thead>
+  <tbody>${inStoreCart.map((l,i)=>{const x=inStoreLineTotals(l);return `<tr>
+   <td><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'—')}<br><small style="color:#64748b">${x.bottles.toLocaleString()} bottles · ${l.bpc} per case</small></td>
+   <td style="white-space:nowrap"><div style="display:flex;gap:6px">
+    <label style="font-size:11px">Cases<input type="number" min="0" step="1" style="display:block;width:58px" value="${num(l.cases)}" onchange="updateInStoreCartLine(${i},'cases',this)" aria-label="Cases"></label>
+    <label style="font-size:11px">Bottles<input type="number" min="0" step="1" style="display:block;width:58px" value="${num(l.bottles)}" onchange="updateInStoreCartLine(${i},'bottles',this)" aria-label="Bottles"></label></div></td>
+   <td style="white-space:nowrap"><span style="display:flex;align-items:center;gap:4px">$<input type="number" min="0" step="0.01" style="width:80px" value="${l.price??''}" placeholder="Price" onchange="updateInStoreCartLine(${i},'price',this)" aria-label="Price per bottle including HST"><small>incl. HST</small></span>
+    <small style="color:#64748b">${l.price==null?'—':inventoryPriceMoney(inStoreExHst(l.price))} without HST</small>${l.listPrice!=null&&l.price!==l.listPrice?`<br><small style="color:#b45309">List price ${inventoryPriceMoney(l.listPrice)}</small>`:''}</td>
+   <td>${inventoryPriceMoney(x.excl)}</td><td>${inventoryPriceMoney(x.hst)}</td><td><b>${inventoryPriceMoney(x.incl)}</b></td>
+   <td><button type="button" class="danger small" onclick="removeInStoreCartLine(${i})" aria-label="Remove line">&#10005;</button></td></tr>`;}).join('')}</tbody>
+ </table></div>
+ <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-top:12px">
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+   <label>Payment<select id="inStorePayment" style="display:block"><option>Cash</option><option>Debit</option><option>Credit Card</option><option>E-Transfer</option><option>Other</option></select></label>
+   <label>Customer (optional)<input id="inStoreCustomer" type="text" style="display:block;width:200px"></label>
+   <label>Note (optional)<input id="inStoreNote" type="text" style="display:block;width:220px"></label>
+  </div>
+  <div style="min-width:300px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#f8fafc">
+   <div style="display:flex;justify-content:space-between;gap:12px"><span>Subtotal (without HST)</span><b>${inventoryPriceMoney(t.subtotal)}</b></div>
+   <div style="display:flex;justify-content:space-between;gap:12px"><span>HST ${IN_STORE_HST_RATE}%</span><b>${inventoryPriceMoney(t.hst)}</b></div>
+   <div style="display:flex;justify-content:space-between;gap:12px;border-top:2px solid #cbd5e1;margin-top:6px;padding-top:6px;font-size:18px"><span>TOTAL (HST incl.)</span><b>${inventoryPriceMoney(t.total)}</b></div>
+   <small style="color:#64748b">${t.bottles.toLocaleString()} bottles</small>
+   <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="secondary" onclick="clearInStoreCart()">Clear</button><button type="button" style="flex:1;background:#2e7d32;font-size:16px" onclick="completeInStoreSale()">SOLD</button></div>
+  </div>
+ </div>`;
+};
+window.completeInStoreSale=()=>{
+ if(!inStoreCart.length)return;
+ if(inStoreCart.some(l=>l.price==null||!Number.isFinite(Number(l.price)))){alert('Every item needs a price per bottle.');return;}
+ const lines=inStoreCart.filter(l=>num(l.cases)*num(l.bpc)+num(l.bottles)>0);
+ if(!lines.length){alert('Enter cases or bottles.');return;}
+ // Check stock again for every item before taking anything.
+ const items=new Map(inStoreItems().map(i=>[i.key,i]));
+ const wanted=new Map();for(const l of lines)wanted.set(l.key,(wanted.get(l.key)||0)+num(l.cases)*num(l.bpc)+num(l.bottles));
+ for(const [key,bottles] of wanted){const i=items.get(key);if(!i||bottles>i.bottles){alert('Not enough stock for '+(i?.product||key)+' (in stock: '+(i?.bottles||0)+' bottles).');renderInStoreCalculator();return;}}
+ const t=inStoreSaleTotals(lines);
+ if(!confirm('Mark this sale as SOLD?\n\nSubtotal (without HST): '+inventoryPriceMoney(t.subtotal)+'\nHST '+IN_STORE_HST_RATE+'%: '+inventoryPriceMoney(t.hst)+'\nTOTAL: '+inventoryPriceMoney(t.total)+'\n\nThe items are taken from Inventory IN STOCK Office/Warehouse (Sold through In Store).'))return;
+ const channel=officeSaleChannels().find(c=>c.id==='inStore');
+ for(const l of lines){
+  const qty=officeRoundCases(l.bpc>0?(num(l.cases)*l.bpc+num(l.bottles))/l.bpc:num(l.cases));
+  const error=applyOfficeChannelSale(l.key,channel,qty,Number(l.price));
+  if(error){alert(error);break;}
+ }
+ const sales=state.inStoreSales??=[];
+ const receiptNo=sales.reduce((m,s)=>Math.max(m,num(s.receiptNo)),0)+1;
+ const sale={id:uid(),receiptNo,date:new Date().toISOString(),hstRate:IN_STORE_HST_RATE,
+  payment:document.getElementById('inStorePayment')?.value||'',customer:(document.getElementById('inStoreCustomer')?.value||'').trim(),note:(document.getElementById('inStoreNote')?.value||'').trim(),
+  lines:lines.map(l=>{const x=inStoreLineTotals(l);return {inventoryKey:l.key,itemNo:l.itemNo,product:l.product,poNumber:l.poNumber,bpc:l.bpc,cases:num(l.cases),bottles:num(l.bottles),totalBottles:x.bottles,price:Number(l.price),priceExHst:inStoreExHst(l.price),amountExHst:x.excl,hst:x.hst,amount:x.incl};}),
+  subtotal:t.subtotal,hst:t.hst,total:t.total,createdBy:window.ZimportOnline?.profile?.full_name||window.ZimportOnline?.user?.email||''};
+ sales.push(sale);
+ inStoreCart=[];
+ save();
+ renderOfficeInventory();renderHeadInventory();renderInStoreCalculator();
+ if(confirm('Sale saved — Receipt #'+receiptNo+'.\nTotal: '+inventoryPriceMoney(t.total)+'\n\nPrint the receipt now?'))printInStoreReceipt(sale.id);
+};
+// Core of "Sold through <channel>": takes stock from Office/Warehouse and records the sale. Returns an error text or ''.
+function applyOfficeChannelSale(key,channel,qty,price){
+  const records=officeInventoryRecords(key);
+  const now=records.reduce((sum,record)=>sum+num(record.cases),0);
+  if(qty>now+1e-6)return 'Quantity cannot exceed the available stock ('+officeCasesBottlesText(now,num(records[0]?.bpc))+').';
+  const bpc=num(records[0]?.bpc);
+  const fromMatching=Math.min(qty,officeCasesForCustomer(records,channel.licensed));
+  deductOfficeInventoryCases(records,fromMatching,channel.licensed);
+  if(qty-fromMatching>1e-9)deductOfficeInventoryCases(records,officeRoundCases(qty-fromMatching),!channel.licensed);
+  const metrics=(state.inventorySalesMetrics??={})[key]??={};
+  {
+    const taken=(metrics.officeChannelTaken??={})[channel.id]??={nl:0,l:0};
+    const other=officeRoundCases(qty-fromMatching);
+    if(channel.licensed){taken.l=officeRoundCases(num(taken.l)+fromMatching);taken.nl=officeRoundCases(num(taken.nl)+other);}
+    else{taken.nl=officeRoundCases(num(taken.nl)+fromMatching);taken.l=officeRoundCases(num(taken.l)+other);}
+  }
+  const countField=channel.licensed?'licensedCasesSold':'nonLicensedCasesSold';
+  const officeField=channel.licensed?'officeLicensedCasesSold':'officeNonLicensedCasesSold';
+  metrics[countField]=officeRoundCases(num(metrics[countField])+qty);
+  metrics[officeField]=officeRoundCases(num(metrics[officeField])+qty);
+  const bucket=metrics.officeChannelCasesSold??={};
+  bucket[channel.id]=officeRoundCases(num(bucket[channel.id])+qty);
+  if(price!==null&&price!==undefined){
+    const revenue=(metrics.officeChannelRevenue??={})[channel.id]??={amount:0,cases:0};
+    revenue.amount=Math.round((num(revenue.amount)+price*(bpc>0?Math.round(qty*bpc):qty))*100)/100;
+    revenue.cases=officeRoundCases(num(revenue.cases)+qty);
+  }
+  return '';
+}
+window.renderInStoreHistory=()=>{
+ const body=document.getElementById('inStoreHistoryRows');if(!body)return;
+ const q=(document.getElementById('inStoreHistorySearch')?.value||'').trim().toLowerCase();
+ const from=document.getElementById('inStoreHistoryFrom')?.value||'',to=document.getElementById('inStoreHistoryTo')?.value||'';
+ const localDay=iso=>{const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+ const list=(state.inStoreSales||[]).filter(s=>{
+  const day=localDay(s.date);
+  if(from&&day<from)return false;if(to&&day>to)return false;
+  if(!q)return true;
+  return [s.receiptNo,s.customer,s.payment,s.note,...(s.lines||[]).flatMap(l=>[l.itemNo,l.product])].join(' ').toLowerCase().includes(q);
+ }).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const sum=list.reduce((t,s)=>({subtotal:t.subtotal+num(s.subtotal),hst:t.hst+num(s.hst),total:t.total+num(s.total)}),{subtotal:0,hst:0,total:0});
+ const summary=document.getElementById('inStoreHistorySummary');
+ if(summary)summary.innerHTML=`${list.length} sale${list.length===1?'':'s'} · Subtotal (without HST) <b>${inventoryPriceMoney(sum.subtotal)}</b> · HST <b>${inventoryPriceMoney(sum.hst)}</b> · Total <b>${inventoryPriceMoney(sum.total)}</b>`;
+ body.innerHTML=list.map(s=>`<tr>
+  <td><b>#${escapeHtml(String(s.receiptNo))}</b></td>
+  <td>${escapeHtml(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</td>
+  <td>${(s.lines||[]).map(l=>`<div><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))} × ${inventoryPriceMoney(l.price)}</div>`).join('')}</td>
+  <td>${escapeHtml(s.payment||'—')}${s.customer?`<br><small>${escapeHtml(s.customer)}</small>`:''}${s.note?`<br><small style="color:#64748b">${escapeHtml(s.note)}</small>`:''}</td>
+  <td>${inventoryPriceMoney(s.subtotal)}</td><td>${inventoryPriceMoney(s.hst)}</td><td><b>${inventoryPriceMoney(s.total)}</b></td>
+  <td><button type="button" class="secondary small" onclick="printInStoreReceipt('${encodeURIComponent(s.id)}')">&#128424; Receipt</button></td>
+ </tr>`).join('')||'<tr><td colspan="8">No sales found.</td></tr>';
+};
+function inStoreReceiptSettings(){
+ return {name:'Zimport Global Corporation',address:'625 Sheppard Avenue West\nToronto ON M3H 2S3',phone:'',hstNumber:'',footer:'Thank you for your purchase!',...(state.inStoreReceiptSettings||{})};
+}
+window.editInStoreReceiptSettings=()=>{
+ const s=inStoreReceiptSettings();
+ const dialog=document.createElement('dialog');
+ dialog.innerHTML=`<form method="dialog" style="min-width:360px"><h3 style="margin-top:0">Receipt Settings</h3>
+  <label style="display:block;margin-bottom:8px">Business name<input name="name" style="display:block;width:100%" value="${escapeHtml(s.name)}"></label>
+  <label style="display:block;margin-bottom:8px">Address<textarea name="address" rows="3" style="display:block;width:100%">${escapeHtml(s.address)}</textarea></label>
+  <label style="display:block;margin-bottom:8px">Phone<input name="phone" style="display:block;width:100%" value="${escapeHtml(s.phone)}"></label>
+  <label style="display:block;margin-bottom:8px">HST Registration #<input name="hstNumber" style="display:block;width:100%" value="${escapeHtml(s.hstNumber)}"></label>
+  <label style="display:block;margin-bottom:12px">Message at the bottom<input name="footer" style="display:block;width:100%" value="${escapeHtml(s.footer)}"></label>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok">Save</button></div></form>`;
+ document.body.appendChild(dialog);
+ dialog.addEventListener('close',()=>{
+  if(dialog.returnValue==='ok'){const f=dialog.querySelector('form').elements;state.inStoreReceiptSettings={name:f.name.value.trim(),address:f.address.value.trim(),phone:f.phone.value.trim(),hstNumber:f.hstNumber.value.trim(),footer:f.footer.value.trim()};save();}
+  dialog.remove();
+ });
+ dialog.showModal();
+};
+window.printInStoreReceipt=encodedId=>{
+ const id=decodeURIComponent(encodedId);
+ const s=(state.inStoreSales||[]).find(x=>x.id===id);if(!s){alert('Sale not found.');return;}
+ const r=inStoreReceiptSettings();
+ const e=v=>escapeHtml(String(v??''));
+ const row=(a,b,bold)=>`<div class="r${bold?' b':''}"><span>${a}</span><span>${b}</span></div>`;
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt #${e(s.receiptNo)}</title><style>
+  @page{size:80mm auto;margin:4mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000;margin:0 auto;max-width:300px;padding:10px}
+  h1{font-size:16px;margin:0;text-align:center}.c{text-align:center}.addr{white-space:pre-line;text-align:center;margin:3px 0}
+  hr{border:0;border-top:1px dashed #000;margin:8px 0}.r{display:flex;justify-content:space-between;gap:8px}.b{font-weight:700}.t{font-size:15px}
+  .item{margin:5px 0}.item small{color:#333}.no-print{text-align:center;margin-bottom:10px}.no-print button{padding:8px 16px;font-weight:700}
+  @media print{.no-print{display:none}}</style></head><body>
+  <div class="no-print"><button onclick="window.print()">Print</button></div>
+  <h1>${e(r.name)}</h1><div class="addr">${e(r.address)}</div>${r.phone?`<div class="c">Tel: ${e(r.phone)}</div>`:''}${r.hstNumber?`<div class="c">HST # ${e(r.hstNumber)}</div>`:''}
+  <hr>${row('Receipt #'+e(s.receiptNo),e(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))}${s.customer?row('Customer',e(s.customer)):''}<hr>
+  ${(s.lines||[]).map(l=>`<div class="item"><div class="b">${e(l.product)}</div><small>Item # ${e(l.itemNo)}</small>
+   ${row(e(inStoreQtyText(l.cases,l.bottles))+(l.cases?' ('+e(l.totalBottles)+' btl)':'')+' × '+inventoryPriceMoney(l.price),inventoryPriceMoney(l.amount))}
+   <small>${inventoryPriceMoney(l.priceExHst)} / btl without HST</small></div>`).join('')}
+  <hr>${row('Subtotal (without HST)',inventoryPriceMoney(s.subtotal))}${row('HST '+e(s.hstRate??13)+'%',inventoryPriceMoney(s.hst))}<hr>
+  ${row('TOTAL',inventoryPriceMoney(s.total),true).replace('class="r b"','class="r b t"')}
+  ${s.payment?row('Paid by',e(s.payment)):''}${s.note?`<div style="margin-top:6px">${e(s.note)}</div>`:''}
+  <hr><div class="c">${e(r.footer)}</div></body></html>`;
+ const w=window.open('','_blank');
+ if(w){w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(err){}},300);return;}
+ // Pop-up blocked: print from a hidden frame.
+ const frame=document.createElement('iframe');frame.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+ document.body.appendChild(frame);frame.contentDocument.open();frame.contentDocument.write(html);frame.contentDocument.close();
+ setTimeout(()=>{try{frame.contentWindow.focus();frame.contentWindow.print();}catch(err){alert('Printing failed. Please try again.');}setTimeout(()=>frame.remove(),60000);},300);
 };
 function renderTransportationInventory(statisticsCards){
  const aggregate=Boolean(statisticsCards);
@@ -12616,6 +12927,7 @@ function renderTransportationInventory(statisticsCards){
       proformaPricing:po.inventoryProformaPricing||{},
       transportPerBottle,
       shipment:shipment?.name||po.sourceShipmentName||'—',
+      transportationId:String(shipment?.id||''),
       statusDate,
       deletedFromPoPage:!!po.inventoryDeletedFromPoPage
     };
@@ -12825,7 +13137,7 @@ function renderTransportationInventory(statisticsCards){
        const originalBottles=originalCases*bottlesPerCase;
        projectTransportation+=originalBottles*transportationPerBottle;
        totalOtherFees+=num(pricing?.otherFeesBottle)*originalBottles;
-       totalDebitMemo+=inventoryDebitMemoCharges(lineKey).total;
+       totalDebitMemo+=inventoryDebitMemoCharges(lineKey,line.itemNo,shipment?.id).total;
        const projectBalance=inventoryProformaBalanceOwing(originalCases,pricing,bottlesPerCase);
        if(projectBalance!=='—')projectBalanceCents+=Math.round(Number(projectBalance)*100);
        const c=inventoryCasesForLine(po,line,index);

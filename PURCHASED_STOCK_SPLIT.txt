@@ -270,3 +270,31 @@ UPDATE 10 (2026-11-30) — Debit Memo / Handling & Removal Charges
 - The PDF reader (pdf.js) loads from cdn.jsdelivr.net the first time a Debit Memo is attached (internet needed).
 - Fix: Debit Memo PDF reading — amounts printed slightly higher than the Lot/Cases text are now joined
   to the right line ("No Handling / Removal charge lines were found" no longer shown for LCBO memos).
+- Debit Memo "Lot" = LCBO Item # in the program. Charges now go automatically to the item with the same
+  Item # on the transportation where the memo was attached (the same Item # on another transportation is not charged).
+  The Lot # box was removed; the column shows "Lot # = Item # ...". The Lot window opens only when a Lot has no
+  item with that Item # (choose the item by hand; remembered for next memos). After saving, a message shows the
+  memo total and whether it matches the PDF total.
+- Attached Debit Memos can be removed: red "✕" next to each memo in the item's Debit Memo column, and
+  "✕ Remove" in the Debit Memos list. Removing takes the memo's charges off all items, so an updated memo
+  can be attached. (Attaching a memo with the same Debit Memo # also asks to replace the old one.)
+
+UPDATE 11 (2026-11-30) — Inventory In Store Selling Calculator (new page)
+- New page under Inventory Stock (tab on every inventory page): "Inventory In Store Selling Calculator".
+- Lists all items in Inventory IN STOCK Office/Warehouse: Item #, product, PO/vendor, bottles per case,
+  stock, price per bottle and per case (Final Retail Price, HST incl., with the price without HST in grey).
+  Search box and "Only items in stock".
+- Add cases and/or bottles of any item to the Current Sale. The sale shows per line: price per bottle
+  (editable — pre-filled with the Final Retail Price), amount without HST, HST 13%, amount with HST;
+  totals: Subtotal (without HST), HST 13%, TOTAL. Payment, customer and note (optional).
+  Stock is checked (cannot sell more than in stock).
+- SOLD: takes the items from Inventory IN STOCK Office/Warehouse exactly like "Sold through In Store"
+  (Non-Licensed stock first, then Licensed), adds to In Store sold / Total Sold / Revenue / Profit, and
+  saves the sale with a receipt number. Then asks to print the receipt.
+- Receipt (80 mm / small receipt format): business name, address, phone, HST #, items, subtotal,
+  HST 13% separately, total, payment. "Receipt Settings" button to change name/address/phone/HST #/message.
+- Sales History: all In Store sales, newest first, search (receipt #, item, product, customer) and
+  From/To dates, totals of the shown sales, and "Receipt" button to print any old receipt again.
+- Sales and receipt settings sync to the cloud with the other inventory data.
+- "Sold through <channel>" buttons on Office/Warehouse use the same sale code as the calculator.
+- To undo a sale, use "Return" on Inventory IN STOCK Office/Warehouse (In Store).
