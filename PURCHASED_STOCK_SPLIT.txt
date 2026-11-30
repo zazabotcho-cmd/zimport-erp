@@ -367,3 +367,14 @@ UPDATE 14 (2026-11-30) — Purchase window: Allocated, Paid total, Purchases lis
   Semi-Sweet, Sweet, Brut … — choose or type). First time filled in from the wine name (e.g. Saperavi =
   Red Wine, Dry; Kindzmarauli = Red Wine, Semi-Sweet); what you choose is remembered per item.
   Option "Group the printed list by Type" (Red Wine, White Wine, … Chacha, Vodka headings).
+- Print Price List now lists ALL items: Inventory IN STOCK Office/Warehouse AND LCBO Trillium warehouse
+  (all In Stock Transportations); the same wine in several places is shown once. New column
+  "Where / cases" (only in the window, NOT printed): Office/Warehouse cases + bottles and LCBO Trillium
+  cases per transportation. Price: Office/Warehouse Final Retail Price, or for items only at Trillium the
+  In Stock Transportation "If Final Retail Price per Bottle".
+- Purchase → Generate Trillium Pick Up Appointment: new light-blue "Shipment Pick Up Barcode #" box
+  (separate from Confirmation number), "+ Add barcode #" for more. Printed as plain numbers only
+  (small line under the date/time/confirmation boxes) — no barcode picture. Shown on the purchase too.
+- Purchase → Pick Up Appointment printout columns: # · Purchase # · Supplier · PO # · LCBO Item # ·
+  Item Description · Bottles per Case · Cases to Pick Up · Allocated Cases (Transportation and
+  Bottles to Pick Up removed).

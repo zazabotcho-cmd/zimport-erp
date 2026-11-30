@@ -10730,7 +10730,7 @@ function askInventoryPurchasePaidTotal(chosen){
 // Purchases made with the Purchase window, listed under it. Mark them to generate a Trillium Pick Up Appointment.
 function renderInventoryPurchaseHistory(box,dlg){
   const list=(state.inventoryPurchases||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const pick=p=>p.pickup?`<small style="color:#15803d">Pick up ${escapeHtml(p.pickup.date||'')} ${escapeHtml(p.pickup.time||'')}${p.pickup.confirmation?' · Conf. '+escapeHtml(p.pickup.confirmation):''}</small>`:'<small style="color:#94a3b8">No appointment yet</small>';
+  const pick=p=>p.pickup?`<small style="color:#15803d">Pick up ${escapeHtml(p.pickup.date||'')} ${escapeHtml(p.pickup.time||'')}${p.pickup.confirmation?' · Conf. '+escapeHtml(p.pickup.confirmation):''}${(p.pickup.barcodes||[]).length?'<br><span style="color:#0369a1">Barcode # '+p.pickup.barcodes.map(escapeHtml).join(', ')+'</span>':''}</small>`:'<small style="color:#94a3b8">No appointment yet</small>';
   box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
      <h3 style="margin:0;color:#1d4ed8">Purchases</h3>
      <button type="button" data-gen-pickup style="background:#2e7d32">&#128424; Generate Trillium Pick Up Appointment</button></div>
@@ -10766,9 +10766,21 @@ function askTrilliumPickupDetails(marked){
       <label>Confirmation number<input type="text" name="confirmation" placeholder="Enter confirmation #" value="${escapeHtml(prev.confirmation||'')}"></label>
       <label>Notes<input type="text" name="notes" placeholder="Optional" value="${escapeHtml(prev.notes||'')}"></label>
     </div>
+    <div style="margin:4px 0 12px;padding:10px 12px;background:#f0f9ff;border:1px dashed #7dd3fc;border-radius:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+        <span style="font-size:12px;font-weight:600;color:#0369a1">Shipment Pick Up Barcode # <span style="font-weight:400;color:#64748b">(numbers only · optional · not the confirmation number)</span></span>
+        <button type="button" class="secondary small" data-add-barcode>+ Add barcode #</button></div>
+      <div data-barcodes style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok" style="background:#2e7d32">Generate</button></div></form>`;
-  const form=dialog.querySelector('form');
-  return new Promise(resolve=>{dialog.addEventListener('close',()=>{dialog.remove();const f=form.elements;resolve(dialog.returnValue==='ok'?{date:f.date.value,time:f.time.value,confirmation:f.confirmation.value.trim(),notes:f.notes.value.trim()}:null);});document.body.appendChild(dialog);dialog.showModal();});
+  const form=dialog.querySelector('form'),box=form.querySelector('[data-barcodes]');
+  const addBarcode=v=>{const i=document.createElement('input');i.type='text';i.inputMode='numeric';i.dataset.barcode='';i.placeholder='Barcode #';i.value=v||'';
+    i.style.cssText='width:190px;background:#fff;border:1px solid #bae6fd;color:#0c4a6e;font-size:13px;padding:6px 8px';box.append(i);return i;};
+  (prev.barcodes&&prev.barcodes.length?prev.barcodes:['']).forEach(v=>addBarcode(v));
+  form.querySelector('[data-add-barcode]').onclick=()=>addBarcode('').focus();
+  return new Promise(resolve=>{dialog.addEventListener('close',()=>{dialog.remove();const f=form.elements;
+    const barcodes=[...box.querySelectorAll('[data-barcode]')].map(i=>i.value.trim()).filter(Boolean);
+    resolve(dialog.returnValue==='ok'?{date:f.date.value,time:f.time.value,confirmation:f.confirmation.value.trim(),notes:f.notes.value.trim(),barcodes}:null);});document.body.appendChild(dialog);dialog.showModal();});
 }
 // Same sheet and preview as Trillium Pick Up Appointment (Print / Save in Program / Save to Computer).
 function openPurchasePickupSheet(marked,info){
@@ -10779,12 +10791,13 @@ function openPurchasePickupSheet(marked,info){
   const ed='contenteditable="true"';
   const sheet=`<h1>Trillium Pick Up Appointment</h1><div class="sub">LCBO Trillium warehouse · Purchase ${marked.map(p=>'#'+p.purchaseNo).join(', ')} · Printed ${escapeHtml(new Date().toLocaleString('en-CA'))}</div>
    <div class="info"><div><span>Pick up date</span><b ${ed}>${escapeHtml(fmtDate(info.date))}</b></div><div><span>Pick up time</span><b ${ed}>${escapeHtml(fmtTime(info.time))}</b></div><div><span>Confirmation number</span><b ${ed}>${escapeHtml(info.confirmation||'')}</b></div></div>
-   <table><thead><tr><th>#</th><th>Purchase #</th><th>Transportation</th><th>PO #</th><th>LCBO Item #</th><th>Item Description</th><th>Supplier</th><th>Bottles / Case</th><th>Cases to Pick Up</th><th>Bottles to Pick Up</th><th>Allocated Cases</th></tr></thead>
-   <tbody>${lines.map((l,i)=>`<tr><td>${i+1}</td><td>#${escapeHtml(String(l.purchaseNo))}</td><td>${escapeHtml(l.transportation||'')}</td><td>${escapeHtml(l.poNumber||'')}</td><td>${escapeHtml(l.itemNo||'')}</td><td><b>${escapeHtml(l.product||'')}</b></td><td>${escapeHtml(l.vendor||'')}</td><td class="n">${num(l.bpc).toLocaleString()}</td><td class="n"><b>${num(l.cases).toLocaleString()}</b></td><td class="n">${(num(l.cases)*num(l.bpc)).toLocaleString()}</td><td>${escapeHtml(l.allocated||'No')}</td></tr>`).join('')}</tbody>
-   <tfoot><tr><td colspan="8">Total — ${lines.length} wine(s)</td><td class="n">${tc.toLocaleString()}</td><td class="n">${tb.toLocaleString()}</td><td></td></tr></tfoot></table>
+   ${(info.barcodes||[]).length?`<div style="margin:-6px 0 14px;font-size:12px;color:#475569">Shipment Pick Up Barcode #: <span ${ed}>${info.barcodes.map(escapeHtml).join(' · ')}</span></div>`:''}
+   <table><thead><tr><th>#</th><th>Purchase #</th><th>Supplier</th><th>PO #</th><th>LCBO Item #</th><th>Item Description</th><th>Bottles per Case</th><th>Cases to Pick Up</th><th>Allocated Cases</th></tr></thead>
+   <tbody>${lines.map((l,i)=>`<tr><td>${i+1}</td><td>#${escapeHtml(String(l.purchaseNo))}</td><td>${escapeHtml(l.vendor||'')}</td><td>${escapeHtml(l.poNumber||'')}</td><td>${escapeHtml(l.itemNo||'')}</td><td><b>${escapeHtml(l.product||'')}</b></td><td class="n">${num(l.bpc).toLocaleString()}</td><td class="n"><b>${num(l.cases).toLocaleString()}</b></td><td>${escapeHtml(l.allocated||'No')}</td></tr>`).join('')}</tbody>
+   <tfoot><tr><td colspan="7">Total — ${lines.length} wine(s)</td><td class="n">${tc.toLocaleString()}</td><td></td></tr></tfoot></table>
    <div class="notes"><b>Notes:</b> <span ${ed}>${escapeHtml(info.notes||'')}</span></div>
    <div class="sign"><div>Picked up by (name / signature)</div></div>`;
-  trilliumOpenPreview(sheet,{date:info.date,time:info.time,confirmation:info.confirmation,items:lines.length,cases:tc,shipments:0,barcodes:[]});
+  trilliumOpenPreview(sheet,{date:info.date,time:info.time,confirmation:info.confirmation,items:lines.length,cases:tc,shipments:(info.barcodes||[]).length,barcodes:info.barcodes||[]});
 }
 window.openBulkInventoryReturn=()=>{
   const trillium=new Map(trilliumStockRows().map(r=>[r.key,r]));
@@ -13204,19 +13217,31 @@ function priceListItemInfo(name){
  return saved||priceListGuess(name);
 }
 window.openInStorePriceList=()=>{
+ // All items: Inventory IN STOCK Office/Warehouse and LCBO Trillium warehouse (all transportations).
  const seen=new Map();
+ const entry=(product,bpc)=>{const k=String(product||'').trim().toLowerCase()+'|'+num(bpc);
+  if(!seen.has(k))seen.set(k,{product:product||'—',bpc:num(bpc),price:null,stock:0,where:[]});return seen.get(k);};
  for(const i of inStoreItems()){
-  const k=(String(i.product).trim().toLowerCase())+'|'+i.bpc;
-  if(!seen.has(k))seen.set(k,{product:i.product||'—',bpc:i.bpc,price:i.price,stock:i.bottles});
-  else seen.get(k).stock+=i.bottles;
+  const r=entry(i.product,i.bpc);
+  if(r.price==null&&i.price!=null)r.price=i.price;
+  r.stock+=i.bottles;
+  if(i.bottles>0)r.where.push({place:'Office/Warehouse',text:officeCasesBottlesText(i.cases,i.bpc)});
  }
- const rows=[...seen.values()];
+ let trillium=[];try{trillium=trilliumStockRows().filter(t=>t.cases>0);}catch(e){trillium=[];}
+ for(const t of trillium){
+  const r=entry(t.meta.product,t.meta.bpc);
+  if(r.price==null){const pr=inventoryProformaPo(t.meta.poId)?.inventoryProformaPricing?.finalRetailBottle;if(pr!==''&&pr!=null&&Number.isFinite(Number(pr)))r.price=Number(pr);}
+  r.stock+=t.cases*num(t.meta.bpc);
+  r.where.push({place:'LCBO Trillium',text:t.cases.toLocaleString()+' case'+(t.cases===1?'':'s')+' · '+t.transportation});
+ }
+ const rows=[...seen.values()].sort((a,b)=>String(a.product).localeCompare(String(b.product)));
+ const whereCell=r=>r.where.length?r.where.map(w=>`<div style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;${w.place==='Office/Warehouse'?'background:#dcfce7;color:#14532d':'background:#dbeafe;color:#1e3a8a'}">${w.place}</span> <small>${escapeHtml(w.text)}</small></div>`).join(''):'<small style="color:#94a3b8">No stock</small>';
  const dialog=document.createElement('dialog');
- dialog.style.maxWidth='900px';dialog.style.width='94vw';
+ dialog.style.maxWidth='1250px';dialog.style.width='96vw';
  const money=v=>v==null||v===''||!Number.isFinite(Number(v))?'':Number(v).toFixed(2);
  dialog.innerHTML=`<form method="dialog">
   <h3 style="margin-top:0;color:#15803d">&#128424; Print Price List</h3>
-  <p style="margin:0 0 10px"><small>Change prices here <b>for this printout only</b> — the calculator and item prices are not changed. Type and Sweetness are remembered for next time. Untick items you do not want on the list. Prices include HST.</small></p>
+  <p style="margin:0 0 10px"><small>Change prices here <b>for this printout only</b> — the calculator and item prices are not changed. Type and Sweetness are remembered for next time. Untick items you do not want on the list. Prices include HST. Shows items in Office/Warehouse and at LCBO Trillium warehouse; "Where / cases" is only shown here and is not printed.</small></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
    <label style="flex:1">Title<input name="title" style="display:block;width:100%" value="Price List"></label>
    <label style="flex:1">Note under the title (optional)<input name="note" style="display:block;width:100%" placeholder="e.g. Prices valid until ..."></label>
@@ -13225,14 +13250,15 @@ window.openInStorePriceList=()=>{
    <label style="display:flex;align-items:center;gap:6px;align-self:flex-end"><input type="checkbox" name="onlyStock" checked style="width:auto"> Only items in stock</label>
   </div>
   <div class="table-wrap" style="max-height:55vh;overflow:auto"><table style="min-width:0">
-   <thead><tr><th style="width:40px"><input type="checkbox" data-pl-all checked style="width:auto" aria-label="All"></th><th>Item</th><th>Type <small style="font-weight:400">(choose or type)</small></th><th>Sweetness <small style="font-weight:400">(choose or type)</small></th><th>Bottles per case</th><th>Price per bottle ($, HST incl.)</th></tr></thead>
+   <thead><tr><th style="width:40px"><input type="checkbox" data-pl-all checked style="width:auto" aria-label="All"></th><th>Item</th><th>Type <small style="font-weight:400">(choose or type)</small></th><th>Sweetness <small style="font-weight:400">(choose or type)</small></th><th>Bottles per case</th><th>Price per bottle ($, HST incl.)</th><th style="background:#fef3c7">Where / cases<br><small style="font-weight:400">(not printed)</small></th></tr></thead>
    <tbody>${rows.map((r,i)=>`<tr data-pl-row="${i}" data-stock="${r.stock}">
     <td><input type="checkbox" data-pl-use checked style="width:auto" aria-label="Include ${escapeHtml(r.product)}"></td>
     <td><input type="text" data-pl-name value="${escapeHtml(r.product)}" style="min-width:200px"></td>
     <td><input type="text" data-pl-type list="plTypeOptions" value="${escapeHtml(priceListItemInfo(r.product).type||'')}" placeholder="e.g. Red Wine" style="width:150px"></td>
     <td><input type="text" data-pl-sweet list="plSweetOptions" value="${escapeHtml(priceListItemInfo(r.product).sweet||'')}" placeholder="e.g. Dry" style="width:130px"></td>
     <td><input type="text" inputmode="numeric" data-pl-bpc value="${r.bpc||''}" style="width:70px"></td>
-    <td><input type="text" inputmode="decimal" data-pl-bottle value="${money(r.price)}" placeholder="price" style="width:100px"></td></tr>`).join('')||'<tr><td colspan="6">No items.</td></tr>'}</tbody>
+    <td><input type="text" inputmode="decimal" data-pl-bottle value="${money(r.price)}" placeholder="price" style="width:100px"></td>
+    <td style="background:#fffbeb">${whereCell(r)}</td></tr>`).join('')||'<tr><td colspan="7">No items.</td></tr>'}</tbody>
   </table></div>
   <datalist id="plTypeOptions">${['Red Wine','White Wine','Rosé Wine','Amber Wine','Sparkling Wine','Dessert Wine','Fortified Wine','Vodka','Chacha','Brandy','Cognac','Whisky','Gin','Rum','Liqueur','Tequila','Beer','Other'].map(o=>`<option value="${o}">`).join('')}</datalist>
   <datalist id="plSweetOptions">${['Dry','Semi-Dry','Semi-Sweet','Sweet','Brut','Extra Brut'].map(o=>`<option value="${o}">`).join('')}</datalist>
