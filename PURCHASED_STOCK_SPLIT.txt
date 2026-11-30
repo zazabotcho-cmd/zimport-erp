@@ -268,3 +268,5 @@ UPDATE 10 (2026-11-30) — Debit Memo / Handling & Removal Charges
 - Debit Memos and Lot numbers sync to the cloud with the other inventory data.
 - Prime Cost per Bottle is NOT changed by Debit Memo charges.
 - The PDF reader (pdf.js) loads from cdn.jsdelivr.net the first time a Debit Memo is attached (internet needed).
+- Fix: Debit Memo PDF reading — amounts printed slightly higher than the Lot/Cases text are now joined
+  to the right line ("No Handling / Removal charge lines were found" no longer shown for LCBO memos).

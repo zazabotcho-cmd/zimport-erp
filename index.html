@@ -12281,7 +12281,10 @@ async function extractPdfTextLines(arrayBuffer){
   for(const item of content.items){
    if(!item.str||!item.str.trim())continue;
    const x=item.transform[4],y=item.transform[5];
-   let row=rows.find(r=>Math.abs(r.y-y)<3);
+   // Some PDFs (LCBO Debit Memos) print the amount ~3pt higher than the rest of the line:
+   // join each piece to the closest line within 6pt (lines are ~12pt apart).
+   let row=null,best=6;
+   for(const r of rows){const d=Math.abs(r.y-y);if(d<best){best=d;row=r;}}
    if(!row){row={y,items:[]};rows.push(row);}
    row.items.push({x,s:item.str.trim()});
   }
