@@ -13249,10 +13249,10 @@ window.openInStorePriceList=()=>{
  const whereCell=r=>r.where.length?r.where.map(w=>`<div style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;${w.place==='Office/Warehouse'?'background:#dcfce7;color:#14532d':'background:#dbeafe;color:#1e3a8a'}">${w.place}</span> <small>${escapeHtml(w.text)}</small></div>`).join(''):'<small style="color:#94a3b8">No stock</small>';
  const dialog=document.createElement('dialog');
  dialog.style.maxWidth='1250px';dialog.style.width='96vw';
- const money=v=>v==null||v===''||!Number.isFinite(Number(v))?'':Number(v).toFixed(2);
+ const money=v=>v==null||v===''||!Number.isFinite(Number(v))?'':inStoreExHst(v).toFixed(2); // price list shows price WITHOUT HST
  dialog.innerHTML=`<form method="dialog">
   <h3 style="margin-top:0;color:#15803d">&#128424; Print Price List</h3>
-  <p style="margin:0 0 10px"><small>Change prices here <b>for this printout only</b> — the calculator and item prices are not changed. Type and Sweetness are remembered for next time. Untick items you do not want on the list. Prices include HST. Shows items in Office/Warehouse and at LCBO Trillium warehouse; "Where / cases" is only shown here and is not printed.</small></p>
+  <p style="margin:0 0 10px"><small>Change prices here <b>for this printout only</b> — the calculator and item prices are not changed. Type and Sweetness are remembered for next time. Untick items you do not want on the list. Prices here are <b>without HST</b> and print like <b>$14.56 +HST</b>. Shows items in Office/Warehouse and at LCBO Trillium warehouse; "Where / cases" is only shown here and is not printed.</small></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
    <label style="flex:1">Title<input name="title" style="display:block;width:100%" value="Price List"></label>
    <label style="flex:1">Note under the title (optional)<input name="note" style="display:block;width:100%" placeholder="e.g. Prices valid until ..."></label>
@@ -13261,7 +13261,7 @@ window.openInStorePriceList=()=>{
    <label style="display:flex;align-items:center;gap:6px;align-self:flex-end"><input type="checkbox" name="onlyStock" checked style="width:auto"> Only items in stock</label>
   </div>
   <div class="table-wrap" style="max-height:55vh;overflow:auto"><table style="min-width:0">
-   <thead><tr><th style="width:40px"><input type="checkbox" data-pl-all checked style="width:auto" aria-label="All"></th><th>Item</th><th>Type <small style="font-weight:400">(choose or type)</small></th><th>Sweetness <small style="font-weight:400">(choose or type)</small></th><th>Bottles per case</th><th>Price per bottle ($, HST incl.)</th><th style="background:#fef3c7">Where / cases<br><small style="font-weight:400">(not printed)</small></th></tr></thead>
+   <thead><tr><th style="width:40px"><input type="checkbox" data-pl-all checked style="width:auto" aria-label="All"></th><th>Item</th><th>Type <small style="font-weight:400">(choose or type)</small></th><th>Sweetness <small style="font-weight:400">(choose or type)</small></th><th>Bottles per case</th><th>Price per bottle ($, without HST)</th><th style="background:#fef3c7">Where / cases<br><small style="font-weight:400">(not printed)</small></th></tr></thead>
    <tbody>${rows.map((r,i)=>`<tr data-pl-row="${i}" data-stock="${r.stock}">
     <td><input type="checkbox" data-pl-use checked style="width:auto" aria-label="Include ${escapeHtml(r.product)}"></td>
     <td><input type="text" data-pl-name value="${escapeHtml(r.product)}" style="min-width:200px"></td>
@@ -13325,14 +13325,14 @@ function printInStorePriceList(list,title,note,email,company,groupByType){
   <h2>${e(title)}</h2>${note?`<div class="note">${e(note)}</div>`:''}
   <table><thead><tr><th>Item</th><th>Type</th><th>Sweetness</th><th class="c">Bottles per case</th><th class="n">Price per bottle</th></tr></thead>
   <tbody>${(()=>{
-    const row=x=>`<tr><td><b>${e(x.name)}</b></td><td>${e(x.type||'')}</td><td>${e(x.sweet||'')}</td><td class="c">${e(x.bpc||'—')}</td><td class="n">${m(x.bottle)}</td></tr>`;
+    const row=x=>`<tr><td><b>${e(x.name)}</b></td><td>${e(x.type||'')}</td><td>${e(x.sweet||'')}</td><td class="c">${e(x.bpc||'—')}</td><td class="n">${x.bottle===''?'—':m(x.bottle)+' <span style="font-weight:700">+HST</span>'}</td></tr>`;
     if(!groupByType)return list.map(row).join('');
     const order=['Red Wine','White Wine','Rosé Wine','Amber Wine','Sparkling Wine','Dessert Wine','Fortified Wine','Chacha','Vodka','Brandy','Cognac','Whisky'];
     const groups=new Map();for(const x of list){const t=x.type||'Other';if(!groups.has(t))groups.set(t,[]);groups.get(t).push(x);}
     const keys=[...groups.keys()].sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});
     return keys.map(t=>`<tr class="grp"><td colspan="5">${e(t)}</td></tr>`+groups.get(t).map(row).join('')).join('');
   })()}</tbody></table>
-  <div class="foot">All prices in CAD and include HST (13%).</div></body></html>`;
+  <div class="foot">All prices in CAD, per bottle, without HST. HST (13%) is added.</div></body></html>`;
  const w=window.open('','_blank');
  if(w){w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(err){}},300);return;}
  const frame=document.createElement('iframe');frame.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';
