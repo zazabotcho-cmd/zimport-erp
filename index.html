@@ -1151,7 +1151,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 
  <div class="box">
   <div class="section-head"><h2>Business Income from Invoices and Inventory (automatic)</h2></div>
-  <p class="note">You are the agent, so only your own earnings are counted as income: your agent fees and your net profit on tender invoices. Product money that only passes through you (LCBO → you → supplier) is not counted. These totals come straight from your invoice pages under ALL INVOICES. Amounts in USD / EUR / GBP are converted to CAD with your Currency Setting. Choose how each invoice page is counted.</p>
+  <p class="note">You are the agent, so only your own net profit is counted as income: your agent fees, your net profit on tender invoices, your net profit on SEAS/REGU/OTHER invoices, and your net profit from inventory sales. Product money that only passes through you (LCBO → you → supplier) is not counted. These totals come straight from your invoice pages under ALL INVOICES. Amounts in USD / EUR / GBP are converted to CAD with your Currency Setting. Choose how each invoice page is counted.</p>
   <div class="ier-toolbar">
    <label>Count <select id="ierAutoBasis"><option value="invoiced">All invoices (paid and not paid yet)</option><option value="paid">Only money actually paid / received</option></select></label>
    <label class="ier-check"><input type="checkbox" id="ierAutoArchived"> Include Archived Invoices</label>
@@ -6728,13 +6728,13 @@ const ierAutoSources=[
  {key:'agencyFee',label:'Suppliers to Agent Fee Payment',hint:'Your agent fees from suppliers',archiveType:'Supplier to Agent Fee',def:'Income'},
  {key:'tender',label:'LCBO to Agent Tender Invoices',hint:'Your net profit only (LCBO payment minus supplier cost, transportation and failed sales)',archiveType:'Tender',def:'Income'},
  {key:'inventory',label:'Inventory Sales Net Profit',hint:'LCBO Trillium + Office/Warehouse sales: revenue minus Prime Cost of bottles sold (same as Inventory Stock Statistics → Combined Profit Made)',inventory:true,def:'Income'},
- {key:'rso',label:'SEAS/REGU/OTHER to Agent Invoices',hint:'Product money that passes through to the supplier',archiveType:'SEAS/REGU/OTHER TO AGENT',def:'Ignore'},
+ {key:'rso',label:'SEAS/REGU/OTHER to Agent Invoices',hint:'Your net profit only: agency fee × bottles − lab/other, from Profit Calculator REGU/SEAS/OTHER for the invoice PO',archiveType:'SEAS/REGU/OTHER TO AGENT',def:'Income'},
  {key:'supplierPay',label:'Paying to Suppliers Invoices',hint:'Product money you pass on to suppliers',archiveType:'Supplier Payment',def:'Ignore'},
  {key:'mixed',label:'Other Mixed Invoices',hint:'Choose if these are your income or your expenses',archiveType:'OTHER',def:'Ignore'}
 ];
 function ierAutoSettings(){
  const d=ierData();
- if(!d.auto||typeof d.auto!=='object'||d.auto.v!==2)d.auto={v:2};
+ if(!d.auto||typeof d.auto!=='object'||d.auto.v!==3)d.auto={v:3};
  if(!d.auto.countAs||typeof d.auto.countAs!=='object')d.auto.countAs={};
  ierAutoSources.forEach(s=>{if(!['Income','Expense','Ignore'].includes(d.auto.countAs[s.key]))d.auto.countAs[s.key]=s.def;});
  if(!['invoiced','paid'].includes(d.auto.basis))d.auto.basis='invoiced';
@@ -6754,9 +6754,11 @@ function ierInvoiceLine(source,x){
    return {date:x.lcboPayDate||x.lcboApproxDate||x.arrivedInCanadaDate||x.invoiceDate||'',number:x.invoiceNumber,name:((typeof invoicePoNumbers==='function'?invoicePoNumbers(x).join(', '):'')||x.poNumber||'')+` (LCBO pays ${c.payable.currency} ${gross.toFixed(2)})`,currency:'CAD',amount:cad,cad,paidCad:status==='Fully Paid'?cad:0,status:status+' · agent profit'};
   }
   if(source==='rso'){
-   const a=otherInvoiceAmounts(x),currency=String(x.currency||'CAD').trim().toUpperCase()||'CAD',amount=a.payableCents/100,cad=ierToCad(amount,currency);
+   const a=otherInvoiceAmounts(x),currency=String(x.currency||'CAD').trim().toUpperCase()||'CAD',gross=a.payableCents/100;
    const status=normalizeRsoInvoiceStatus(x.paidStatus||x.invoicePaidStatus);
-   return {date:x.date||x.invoiceDate||'',number:x.number||x.invoiceNumber,name:x.name||'',currency,amount,cad,paidCad:status==='Fully Paid'?cad:0,status};
+   const pr=ierRsoInvoiceProfit(x),cad=pr.profit;
+   const note=pr.found?(pr.missingFee?' — agency fee not entered in Profit Calculator':''):' — PO not found in Profit Calculator REGU/SEAS/OTHER';
+   return {date:x.date||x.invoiceDate||'',number:x.number||x.invoiceNumber,name:(x.name||'')+` (LCBO pays ${currency} ${gross.toFixed(2)})`+note,currency:'CAD',amount:cad,cad,paidCad:status==='Fully Paid'?cad:0,status:status+' · agent net profit',warn:!pr.found||pr.missingFee};
   }
   if(source==='agencyFee'||source==='supplierPay'){
    const currency=x.currency||'CAD',amount=num(x.invoiceAmount),paid=supplierInvoicePaidTotal(x);
@@ -6811,7 +6813,16 @@ function ierInventoryEvents(){
  for(let i=1;i<log.length;i++)ev.push({date:log[i].date,amount:num(log[i].profit)-num(log[i-1].profit)});
  return ev.filter(e=>Math.abs(e.amount)>=0.005);
 }
+// Net profit of a SEAS/REGU/OTHER invoice = Net Profit of its PO lines in Profit Calculator REGU/SEAS/OTHER.
+let ierRsoProfitRows=null;
+function ierRsoInvoiceProfit(inv){
+ if(!ierRsoProfitRows){try{ierRsoProfitRows=typeof window.profitCalcRowsData==='function'?window.profitCalcRowsData():[];}catch(err){console.warn('Income page: profit calculator failed',err);ierRsoProfitRows=[];}}
+ const number=invoiceOrderNumber(inv.poNumber);
+ const rows=ierRsoProfitRows.filter(r=>(inv.sourcePoId&&String(r.po.id)===String(inv.sourcePoId))||(number&&invoiceOrderNumber(r.po.number)===number));
+ return {found:rows.length>0,missingFee:rows.length>0&&rows.every(r=>!num(r.agencyFee)),profit:rows.reduce((t,r)=>t+num(r.netProfit),0)};
+}
 function ierAutoCollect(){
+ ierRsoProfitRows=null;
  const cfg=ierAutoSettings(),out=[];
  const live={
   tender:state.financialInvoices||[],
@@ -6851,7 +6862,7 @@ function renderIerAuto(p,auto){
  if(first){$('#ierInvStart').value=ierData().inventoryStartDate||first.date;$('#ierInvStart').disabled=!editable;}
  const label=Object.fromEntries(ierAutoSources.map(s=>[s.key,s.label]));
  const shown=auto.lines.filter(l=>cfg.countAs[l.source]!=='Ignore').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- $('#ierAutoInvoiceRows').innerHTML=shown.map(l=>`<tr><td style="white-space:nowrap">${escapeHtml(l.date||'—')}</td><td>${escapeHtml(label[l.source])}${l.archived?' <span class="note">(archived)</span>':''}</td><td>${escapeHtml(l.number||'—')}</td><td>${escapeHtml(l.name||'—')}</td><td class="num">${escapeHtml(l.currency)} ${num(l.amount).toFixed(2)}</td><td class="num">${money(l.cad)}</td><td>${escapeHtml(l.status)}</td><td class="num ${cfg.countAs[l.source]==='Income'?'ier-pos':'ier-neg'}">${money(auto.counted(l))}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No invoices in this period.</td></tr>';
+ $('#ierAutoInvoiceRows').innerHTML=shown.map(l=>`<tr><td style="white-space:nowrap">${escapeHtml(l.date||'—')}</td><td>${escapeHtml(label[l.source])}${l.archived?' <span class="note">(archived)</span>':''}</td><td>${escapeHtml(l.number||'—')}</td><td>${escapeHtml(l.name||'—')}</td><td class="num">${escapeHtml(l.currency)} ${num(l.amount).toFixed(2)}</td><td class="num">${money(l.cad)}</td><td>${escapeHtml(l.status)}${l.warn?' <span class="ier-badge out">check</span>':''}</td><td class="num ${cfg.countAs[l.source]==='Income'?'ier-pos':'ier-neg'}">${money(auto.counted(l))}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No invoices in this period.</td></tr>';
 }
 $('#ierAutoRows').addEventListener('change',event=>{
  const sel=event.target;if(!sel.matches('select')||!canEditIncomeExpenses())return;
@@ -11565,6 +11576,7 @@ function profitCalcRowsData(){
   return rows;
 }
 
+window.profitCalcRowsData=profitCalcRowsData;
 window.deleteProfitCalculatorItem=(encodedKey)=>{
   const key=decodeURIComponent(encodedKey||'');
   const row=profitCalcRowsData().find(r=>r.key===key);
