@@ -1019,6 +1019,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   
 <button class="tab" data-tab="profit-each-project">Profit Each Non-Tender Project</button>
   <button class="tab" data-tab="business-strategy-goals">Business Strategy and Goals</button>
+  <button class="tab" data-tab="income-expenses-rent">Income, Expenses and Rent</button>
   <span class="heads-nav-separator" aria-hidden="true"></span>
   <button class="tab" data-tab="heads-recycle-bin">Head's Recycling Bin</button>
 </nav>
@@ -1128,6 +1129,90 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   </table></div>
  </div>
 </section>
+<section id="income-expenses-rent" class="panel">
+ <div class="box">
+  <div class="section-head"><h2>Income, Expenses and Rent</h2></div>
+  <div class="ier-toolbar">
+   <label>Period <select id="ierPeriodMode"><option value="month">Month</option><option value="year">Year</option><option value="all">All Time</option></select></label>
+   <label id="ierMonthWrap">Month <input id="ierMonth" type="month"></label>
+   <label id="ierYearWrap" hidden>Year <input id="ierYear" type="number" min="2000" max="2100" step="1"></label>
+   <button type="button" class="secondary" id="ierExport">Export CSV</button>
+  </div>
+  <div class="cards ier-cards">
+   <div class="card"><span>Total Income</span><strong id="ierTotalIncome">$0.00</strong></div>
+   <div class="card"><span>Total Expenses (incl. Rent)</span><strong id="ierTotalExpenses">$0.00</strong></div>
+   <div class="card"><span>Rent Paid</span><strong id="ierTotalRent">$0.00</strong></div>
+   <div class="card"><span id="ierNetLabel">Net Profit</span><strong id="ierNet">$0.00</strong></div>
+  </div>
+ </div>
+
+ <div class="box">
+  <div class="section-head"><h2>Rent</h2></div>
+  <p class="note">List every place you pay rent for (office, warehouse, storage...). Then press <b>Record Rent for This Month</b> to add all rents as expenses for the selected month. Rents already recorded for that month are skipped.</p>
+  <form id="ierRentForm" class="hidden">
+   <h3 id="ierRentFormTitle">Add Rent</h3>
+   <div class="form-grid">
+    <label>Place / Property <input name="name" required placeholder="e.g. Office, Warehouse"></label>
+    <label>Monthly Rent (CAD) <input name="amount" type="number" step="0.01" min="0" required></label>
+    <label>Due Day of Month <input name="dueDay" type="number" min="1" max="31" step="1"></label>
+    <label>Landlord / Paid To <input name="landlord"></label>
+    <label class="full">Notes <input name="notes"></label>
+   </div>
+   <div class="actions"><button type="submit">Save Rent</button><button type="button" class="secondary" id="ierRentCancel">Cancel</button></div>
+  </form>
+  <div class="actions ier-edit-only"><button type="button" id="ierRentAdd">+ Add Rent</button><button type="button" class="secondary" id="ierRentRecord">Record Rent for This Month</button></div>
+  <div class="table-wrap"><table>
+   <thead><tr><th>Place / Property</th><th>Landlord / Paid To</th><th>Due Day</th><th>Monthly Rent</th><th>Yearly Rent</th><th>Paid in Period</th><th>Actions</th></tr></thead>
+   <tbody id="ierRentRows"></tbody>
+   <tfoot id="ierRentFoot"></tfoot>
+  </table></div>
+ </div>
+
+ <div class="box">
+  <div class="section-head"><h2>Income and Expenses</h2></div>
+  <form id="ierEntryForm" class="hidden">
+   <h3 id="ierEntryFormTitle">Add Income or Expense</h3>
+   <div class="form-grid">
+    <label>Date <input name="date" type="date" required></label>
+    <label>Type <select name="kind"><option>Income</option><option>Expense</option></select></label>
+    <label>Category <select name="category"></select></label>
+    <label>Amount (CAD) <input name="amount" type="number" step="0.01" min="0" required></label>
+    <label class="full">Description <input name="description" required placeholder="What is this payment for?"></label>
+    <label class="full">Notes <textarea name="notes" rows="2"></textarea></label>
+   </div>
+   <div class="actions"><button type="submit">Save</button><button type="button" class="secondary" id="ierEntryCancel">Cancel</button></div>
+  </form>
+  <div class="actions ier-edit-only"><button type="button" id="ierAddIncome">+ Add Income</button><button type="button" id="ierAddExpense" class="secondary">+ Add Expense</button></div>
+  <div class="ier-toolbar"><label>Show <select id="ierKindFilter"><option value="">All</option><option>Income</option><option>Expense</option></select></label><label>Search <input id="ierSearch" placeholder="Description, category..."></label></div>
+  <div class="table-wrap"><table>
+   <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th style="text-align:right">Amount</th><th>Actions</th></tr></thead>
+   <tbody id="ierEntryRows"></tbody>
+  </table></div>
+ </div>
+
+ <div class="box">
+  <div class="section-head"><h2>Totals by Category</h2></div>
+  <div class="ier-split">
+   <div class="table-wrap"><table><thead><tr><th>Income Category</th><th style="text-align:right">Total</th></tr></thead><tbody id="ierIncomeByCat"></tbody></table></div>
+   <div class="table-wrap"><table><thead><tr><th>Expense Category</th><th style="text-align:right">Total</th></tr></thead><tbody id="ierExpenseByCat"></tbody></table></div>
+  </div>
+ </div>
+</section>
+<style>
+#income-expenses-rent table{min-width:0!important;width:100%}
+#income-expenses-rent .actions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+#income-expenses-rent .ier-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:6px 0 14px}
+#income-expenses-rent .ier-toolbar label{min-width:150px}
+#income-expenses-rent .ier-cards{grid-template-columns:repeat(4,1fr)}
+#income-expenses-rent .ier-split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#income-expenses-rent .ier-pos{color:var(--green);font-weight:700}
+#income-expenses-rent .ier-neg{color:var(--red);font-weight:700}
+#income-expenses-rent td.num,#income-expenses-rent th.num{text-align:right;white-space:nowrap}
+#income-expenses-rent .ier-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700}
+#income-expenses-rent .ier-badge.in{background:#e3f4e5;color:var(--green)}
+#income-expenses-rent .ier-badge.out{background:#fdecea;color:var(--red)}
+@media(max-width:900px){#income-expenses-rent .ier-cards{grid-template-columns:repeat(2,1fr)}#income-expenses-rent .ier-split{grid-template-columns:1fr}}
+</style>
 <section id="dashboard" class="panel active">
   <div class="cards">
     <div class="card"><span>Winner Items</span><strong id="kWinners">0</strong></div>
@@ -2109,7 +2194,7 @@ const money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).
 const uid=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(16).slice(2);
 let settings=JSON.parse(safeStorage.getItem(SETTINGS_KEY)||'null')||{usd:0.7042253521126761,gbp:0.54,eur:0.6451612903225806,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:'CAD',company:'WINGLOBAL PROGRAM'};
 if(settings.rateDirection!=='CAD_TO_FOREIGN'){settings.usd=settings.usd?1/num(settings.usd):0.70;settings.gbp=settings.gbp?1/num(settings.gbp):0.54;settings.eur=settings.eur?1/num(settings.eur):0.65;}
-settings={businessStrategyGoals:settings.businessStrategyGoals,usd:settings.usd??0.70,gbp:settings.gbp??0.54,eur:settings.eur??0.65,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:['CAD','USD','GBP','EUR'].includes(settings.defaultCurrency)?settings.defaultCurrency:'CAD',company:settings.company||'WINGLOBAL PROGRAM',recycleBinClearOnce20260926:settings.recycleBinClearOnce20260926===true,targetShipmentRemovalComplete20260926:settings.targetShipmentRemovalComplete20260926===true};
+settings={businessStrategyGoals:settings.businessStrategyGoals,incomeExpenses:settings.incomeExpenses,usd:settings.usd??0.70,gbp:settings.gbp??0.54,eur:settings.eur??0.65,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:['CAD','USD','GBP','EUR'].includes(settings.defaultCurrency)?settings.defaultCurrency:'CAD',company:settings.company||'WINGLOBAL PROGRAM',recycleBinClearOnce20260926:settings.recycleBinClearOnce20260926===true,targetShipmentRemovalComplete20260926:settings.targetShipmentRemovalComplete20260926===true};
 const defaultAgencies=[{id:'agency-zimport',name:'Zimport Global Corporation',short:'142858',notes:'Primary agency'},{id:'agency-golden',name:'Golden Maple Marketing Inc.',short:'',notes:'Additional agency'}];
 const seedRecord={id:'seed-old-marani',productNeeds:'VINTAGES',tenderId:'1001',tenderName:'Emerging Europe Tender',tenderDate:'2026-07-30',agencyId:'agency-zimport',supplier:'OLD MARANI',brand:'GURJAANI',itemName:'OLD MARANI KINDZMARAULI',registered:'Yes',year:2024,award1:'87 WA',link1:'',award2:'',link2:'',award3:'',link3:'',extraAwards:[],productType:'Wine',productSubtype:'Wine',caseKg:18.9,currency:'USD',exchangeRate:1.42,supplierPrice:2.88,bottles:12,offeredQuoteCurrency:settings.defaultCurrency||'CAD',offeredQuote:88.80,erpManual:18.60,transportExpense:.75,potentialCases:715,sampleProvideDate:'',stage1Decision:'Accepted',sampleStatus:'Requested to Supplier',documentsToProvideStatus:'Not Ready',finalDecision:'Declined',finalOrderedQty:0,comments:'Tenderistvis om kindzmaraulis fasi dasvi 18.5 rom iyos daxlebze'};
 window.getProgramSaveSnapshot=()=>({state,settings});
@@ -2218,6 +2303,7 @@ function refreshProgramViews(){
  // Core program pages.
  safeRefreshCall(renderAll);
  if($('#business-strategy-goals').classList.contains('active'))safeRefreshCall(renderBusinessStrategy);
+ if($('#income-expenses-rent')?.classList.contains('active'))safeRefreshCall(renderIncomeExpenses);
 
  // Country Sourcing / Supplier workspace pages that are not fully covered by renderAll.
  safeRefreshCall(window.renderSourcingCountryControls);
@@ -6427,7 +6513,167 @@ $('#businessStrategyRows').onchange=event=>{
  if(editingBusinessStrategyId===id)businessStrategyForm.elements.status.value=select.value;
  saveBusinessStrategyEntries(businessStrategyEntries().map(entry=>entry.id===id?{...entry,status:select.value}:entry));
 };
-function isAdminOnlyTab(tab){if(tab==='users')return true;if(window.ZimportOnline?.profile?.allowed_pages&&window.ZimportPermissions?.canPage(window.ZimportOnline.profile,tab))return false;return ['dashboard','business-strategy-goals','all-invoices','financial','all-other-invoices','other-invoices-new','supplier-payments','supplier-payments-2','archived-invoices','head-performance-bonuses','heads-recycle-bin','settings','program-settings'].includes(tab)}
+// ===== Income, Expenses and Rent (Head's Page) =====
+const ierIncomeCategories=['Agent Commission / Fees','Sales','Supplier Payments Received','Refunds','Other Income'];
+const ierExpenseCategories=['Rent','Salaries / Wages','Utilities','Phone / Internet','Transportation / Freight','Office Supplies','Marketing','Travel','Insurance','Taxes / Government Fees','Bank Fees','Professional Fees','Other Expense'];
+const ierEntryForm=$('#ierEntryForm'),ierRentForm=$('#ierRentForm');
+let ierEditingEntryId='',ierEditingRentId='';
+function ierData(){
+ if(!settings.incomeExpenses||typeof settings.incomeExpenses!=='object')settings.incomeExpenses={entries:[],rents:[]};
+ if(!Array.isArray(settings.incomeExpenses.entries))settings.incomeExpenses.entries=[];
+ if(!Array.isArray(settings.incomeExpenses.rents))settings.incomeExpenses.rents=[];
+ return settings.incomeExpenses;
+}
+function canEditIncomeExpenses(){
+ const profile=window.ZimportOnline?.profile;
+ return profile?profile.role!=='readonly'&&window.ZimportPermissions?.canPage(profile,'income-expenses-rent'):isAdminUser();
+}
+function ierToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function ierPeriod(){
+ const mode=$('#ierPeriodMode').value;
+ if(!$('#ierMonth').value)$('#ierMonth').value=ierToday().slice(0,7);
+ if(!$('#ierYear').value)$('#ierYear').value=ierToday().slice(0,4);
+ if(mode==='month')return {mode,key:$('#ierMonth').value,label:$('#ierMonth').value};
+ if(mode==='year')return {mode,key:String($('#ierYear').value),label:String($('#ierYear').value)};
+ return {mode,key:'',label:'All Time'};
+}
+function ierInPeriod(date,p){return p.mode==='all'||String(date||'').startsWith(p.key);}
+function ierMonthsInPeriod(p){
+ if(p.mode==='month')return 1;
+ if(p.mode==='year')return 12;
+ return 0;
+}
+function ierSave(){save();renderIncomeExpenses();}
+function ierFillCategories(kind,selected){
+ const list=kind==='Income'?ierIncomeCategories:ierExpenseCategories;
+ const extra=selected&&!list.includes(selected)?[selected]:[];
+ ierEntryForm.elements.category.innerHTML=[...list,...extra].map(c=>`<option ${c===selected?'selected':''}>${escapeHtml(c)}</option>`).join('');
+}
+function renderIncomeExpenses(){
+ if(!$('#income-expenses-rent'))return;
+ const data=ierData(),p=ierPeriod(),editable=canEditIncomeExpenses();
+ $('#ierMonthWrap').hidden=p.mode!=='month';$('#ierYearWrap').hidden=p.mode!=='year';
+ $$('#income-expenses-rent .ier-edit-only').forEach(el=>el.hidden=!editable);
+ $('#ierRentRecord').hidden=p.mode!=='month';
+ const inPeriod=data.entries.filter(e=>ierInPeriod(e.date,p));
+ const income=inPeriod.filter(e=>e.kind==='Income').reduce((s,e)=>s+num(e.amount),0);
+ const expenses=inPeriod.filter(e=>e.kind==='Expense').reduce((s,e)=>s+num(e.amount),0);
+ const rent=inPeriod.filter(e=>e.kind==='Expense'&&e.category==='Rent').reduce((s,e)=>s+num(e.amount),0);
+ const net=income-expenses;
+ $('#ierTotalIncome').textContent=money(income);
+ $('#ierTotalExpenses').textContent=money(expenses);
+ $('#ierTotalRent').textContent=money(rent);
+ $('#ierNet').textContent=money(net);
+ $('#ierNet').className=net<0?'ier-neg':'ier-pos';
+ $('#ierNetLabel').textContent=(net<0?'Net Loss':'Net Profit')+' ('+p.label+')';
+ // Rent table
+ const rentPaid=id=>inPeriod.filter(e=>e.rentId===id).reduce((s,e)=>s+num(e.amount),0);
+ $('#ierRentRows').innerHTML=data.rents.map(r=>{
+  const paid=rentPaid(r.id),months=ierMonthsInPeriod(p),due=num(r.amount)*months;
+  const paidCls=months&&paid+0.005<due?'ier-neg':'ier-pos';
+  return `<tr data-rent-id="${escapeHtml(r.id)}"><td><strong>${escapeHtml(r.name)}</strong>${r.notes?`<div class="note">${escapeHtml(r.notes)}</div>`:''}</td><td>${escapeHtml(r.landlord||'')}</td><td>${r.dueDay?escapeHtml(r.dueDay):''}</td><td class="num">${money(r.amount)}</td><td class="num">${money(num(r.amount)*12)}</td><td class="num"><span class="${paidCls}">${money(paid)}</span>${months?`<div class="note">of ${money(due)}</div>`:''}</td><td>${editable?'<button type="button" data-action="edit" class="secondary small">Edit</button> <button type="button" data-action="remove" class="danger small">Remove</button>':''}</td></tr>`;
+ }).join('')||'<tr><td colspan="7" class="note">No rents added yet.</td></tr>';
+ const monthlyRent=data.rents.reduce((s,r)=>s+num(r.amount),0);
+ $('#ierRentFoot').innerHTML=data.rents.length?`<tr><th colspan="3">Total Rent</th><th class="num">${money(monthlyRent)}</th><th class="num">${money(monthlyRent*12)}</th><th class="num">${money(data.rents.reduce((s,r)=>s+rentPaid(r.id),0))}</th><th></th></tr>`:'';
+ // Entries table
+ const kindFilter=$('#ierKindFilter').value,q=$('#ierSearch').value.trim().toLowerCase();
+ const rows=inPeriod.filter(e=>(!kindFilter||e.kind===kindFilter)&&(!q||[e.description,e.category,e.notes,e.kind].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ $('#ierEntryRows').innerHTML=rows.map(e=>`<tr data-entry-id="${escapeHtml(e.id)}"><td style="white-space:nowrap">${escapeHtml(e.date)}</td><td><span class="ier-badge ${e.kind==='Income'?'in':'out'}">${escapeHtml(e.kind)}</span></td><td>${escapeHtml(e.category)}</td><td><strong>${escapeHtml(e.description)}</strong>${e.notes?`<div class="note" style="white-space:pre-wrap">${escapeHtml(e.notes)}</div>`:''}</td><td class="num ${e.kind==='Income'?'ier-pos':'ier-neg'}">${e.kind==='Income'?'':'−'}${money(e.amount)}</td><td>${editable?'<button type="button" data-action="edit" class="secondary small">Edit</button> <button type="button" data-action="remove" class="danger small">Remove</button>':''}</td></tr>`).join('')||'<tr><td colspan="6" class="note">No income or expenses for this period.</td></tr>';
+ // Category totals
+ const byCat=kind=>{const m=new Map();inPeriod.filter(e=>e.kind===kind).forEach(e=>m.set(e.category,(m.get(e.category)||0)+num(e.amount)));return [...m].sort((a,b)=>b[1]-a[1]);};
+ const catRows=(list,total)=>list.map(([c,v])=>`<tr><td>${escapeHtml(c)}</td><td class="num">${money(v)}</td></tr>`).join('')+(list.length?`<tr><th>Total</th><th class="num">${money(total)}</th></tr>`:'<tr><td colspan="2" class="note">Nothing yet.</td></tr>');
+ $('#ierIncomeByCat').innerHTML=catRows(byCat('Income'),income);
+ $('#ierExpenseByCat').innerHTML=catRows(byCat('Expense'),expenses);
+}
+function showIerEntryForm(entry,kind){
+ if(!canEditIncomeExpenses())return;
+ closeIerRentForm();
+ ierEditingEntryId=entry?.id||'';
+ ierEntryForm.reset();
+ const k=entry?.kind||kind||'Income';
+ ierEntryForm.elements.kind.value=k;
+ ierFillCategories(k,entry?.category);
+ ierEntryForm.elements.date.value=entry?.date||(ierPeriod().mode==='month'&&!ierToday().startsWith(ierPeriod().key)?ierPeriod().key+'-01':ierToday());
+ if(entry){ierEntryForm.elements.amount.value=entry.amount;ierEntryForm.elements.description.value=entry.description||'';ierEntryForm.elements.notes.value=entry.notes||'';}
+ $('#ierEntryFormTitle').textContent=entry?'Edit '+entry.kind:'Add '+k;
+ ierEntryForm.classList.remove('hidden');
+ ierEntryForm.elements.description.focus();
+}
+function closeIerEntryForm(){ierEditingEntryId='';ierEntryForm.reset();ierEntryForm.classList.add('hidden');}
+function showIerRentForm(rent){
+ if(!canEditIncomeExpenses())return;
+ closeIerEntryForm();
+ ierEditingRentId=rent?.id||'';
+ ierRentForm.reset();
+ if(rent)for(const k of ['name','amount','dueDay','landlord','notes'])ierRentForm.elements[k].value=rent[k]??'';
+ $('#ierRentFormTitle').textContent=rent?'Edit Rent':'Add Rent';
+ ierRentForm.classList.remove('hidden');
+ ierRentForm.elements.name.focus();
+}
+function closeIerRentForm(){ierEditingRentId='';ierRentForm.reset();ierRentForm.classList.add('hidden');}
+ierEntryForm.elements.kind.onchange=()=>ierFillCategories(ierEntryForm.elements.kind.value);
+$('#ierAddIncome').onclick=()=>showIerEntryForm(null,'Income');
+$('#ierAddExpense').onclick=()=>showIerEntryForm(null,'Expense');
+$('#ierEntryCancel').onclick=closeIerEntryForm;
+ierEntryForm.onsubmit=event=>{
+ event.preventDefault();
+ if(!canEditIncomeExpenses())return;
+ const f=ierEntryForm.elements,data=ierData();
+ if(!f.description.value.trim()){f.description.value='';f.description.reportValidity();return;}
+ const prev=data.entries.find(e=>e.id===ierEditingEntryId);
+ const entry={...(prev||{}),id:prev?.id||uid(),date:f.date.value,kind:f.kind.value,category:f.category.value,amount:round(f.amount.value),description:f.description.value.trim(),notes:f.notes.value.trim(),updatedAt:new Date().toISOString()};
+ if(entry.category!=='Rent'||entry.kind!=='Expense')delete entry.rentId;
+ data.entries=prev?data.entries.map(e=>e.id===prev.id?entry:e):[entry,...data.entries];
+ closeIerEntryForm();ierSave();
+};
+$('#ierEntryRows').onclick=event=>{
+ const b=event.target.closest('button[data-action]');if(!b||!canEditIncomeExpenses())return;
+ const data=ierData(),id=b.closest('tr').dataset.entryId,entry=data.entries.find(e=>e.id===id);if(!entry)return;
+ if(b.dataset.action==='edit')showIerEntryForm(entry);
+ if(b.dataset.action==='remove'&&confirm(`Remove ${entry.kind.toLowerCase()} “${entry.description}” (${money(entry.amount)})?`)){if(ierEditingEntryId===id)closeIerEntryForm();data.entries=data.entries.filter(e=>e.id!==id);ierSave();}
+};
+$('#ierRentAdd').onclick=()=>showIerRentForm();
+$('#ierRentCancel').onclick=closeIerRentForm;
+ierRentForm.onsubmit=event=>{
+ event.preventDefault();
+ if(!canEditIncomeExpenses())return;
+ const f=ierRentForm.elements,data=ierData();
+ if(!f.name.value.trim()){f.name.value='';f.name.reportValidity();return;}
+ const prev=data.rents.find(r=>r.id===ierEditingRentId);
+ const rent={id:prev?.id||uid(),name:f.name.value.trim(),amount:round(f.amount.value),dueDay:f.dueDay.value?Math.min(31,Math.max(1,parseInt(f.dueDay.value,10))):'',landlord:f.landlord.value.trim(),notes:f.notes.value.trim()};
+ data.rents=prev?data.rents.map(r=>r.id===prev.id?rent:r):[...data.rents,rent];
+ closeIerRentForm();ierSave();
+};
+$('#ierRentRows').onclick=event=>{
+ const b=event.target.closest('button[data-action]');if(!b||!canEditIncomeExpenses())return;
+ const data=ierData(),id=b.closest('tr').dataset.rentId,rent=data.rents.find(r=>r.id===id);if(!rent)return;
+ if(b.dataset.action==='edit')showIerRentForm(rent);
+ if(b.dataset.action==='remove'&&confirm(`Remove rent “${rent.name}”? Rent payments already recorded stay in the expenses list.`)){if(ierEditingRentId===id)closeIerRentForm();data.rents=data.rents.filter(r=>r.id!==id);ierSave();}
+};
+$('#ierRentRecord').onclick=()=>{
+ if(!canEditIncomeExpenses())return;
+ const p=ierPeriod();if(p.mode!=='month')return;
+ const data=ierData();
+ if(!data.rents.length){alert('Add your rents first.');return;}
+ const [y,m]=p.key.split('-').map(Number),lastDay=new Date(y,m,0).getDate();
+ const toAdd=data.rents.filter(r=>!data.entries.some(e=>e.rentId===r.id&&String(e.date).startsWith(p.key)));
+ if(!toAdd.length){alert('All rents are already recorded for '+p.key+'.');return;}
+ if(!confirm(`Record ${toAdd.length} rent payment(s) for ${p.key}, total ${money(toAdd.reduce((s,r)=>s+num(r.amount),0))}?`))return;
+ const now=new Date().toISOString();
+ data.entries=[...toAdd.map(r=>({id:uid(),rentId:r.id,date:p.key+'-'+String(Math.min(num(r.dueDay)||1,lastDay)).padStart(2,'0'),kind:'Expense',category:'Rent',amount:round(r.amount),description:'Rent – '+r.name,notes:r.landlord?'Paid to '+r.landlord:'',updatedAt:now})),...data.entries];
+ ierSave();
+};
+['ierPeriodMode','ierMonth','ierYear','ierKindFilter'].forEach(id=>$('#'+id).addEventListener('change',renderIncomeExpenses));
+$('#ierSearch').addEventListener('input',renderIncomeExpenses);
+$('#ierExport').onclick=()=>{
+ const p=ierPeriod(),rows=ierData().entries.filter(e=>ierInPeriod(e.date,p)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const csv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[['Date','Type','Category','Description','Amount CAD','Notes'].map(csv).join(','),...rows.map(e=>[e.date,e.kind,e.category,e.description,(e.kind==='Expense'?-1:1)*num(e.amount),e.notes].map(csv).join(','))];
+ const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='income-expenses-'+(p.key||'all')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},0);
+};
+// ===== end Income, Expenses and Rent =====
+function isAdminOnlyTab(tab){if(tab==='users')return true;if(window.ZimportOnline?.profile?.allowed_pages&&window.ZimportPermissions?.canPage(window.ZimportOnline.profile,tab))return false;return ['dashboard','business-strategy-goals','income-expenses-rent','all-invoices','financial','all-other-invoices','other-invoices-new','supplier-payments','supplier-payments-2','archived-invoices','head-performance-bonuses','heads-recycle-bin','settings','program-settings'].includes(tab)}
 function canManageProgramBackups(){const profile=window.ZimportOnline?.profile;return profile?.role==='admin'&&profile.active!==false;}
 function isAdminUser(){return (window.ZIMPORT_CURRENT_ROLE||'readonly')==='admin'}
 function activate(tab,preferredSection=''){
@@ -6456,7 +6702,7 @@ function activate(tab,preferredSection=''){
       $$('.main-section-btn').forEach(x=>x.classList.toggle('active',x.dataset.section===section));
     }
   }
-  const panel=$('#'+tab);if(panel)panel.classList.add('active');if(tab==='business-strategy-goals')renderBusinessStrategy();if(tab==='price-list')renderPriceList();if(tab==='inventory-archived')window.renderArchivedInventory?.();if(tab==='total-inventory')window.renderInventoryTransportationPages?.();if(tab==='inventory-in-stock')window.renderHeadInventory?.();if(tab==='inventory-in-stock-office')window.renderOfficeInventory?.();if(tab==='inventory-in-store-calculator')window.renderInStoreCalculator?.();if(tab==='inventory-stock-statistics')window.renderInventoryStockStatistics?.();if(tab==='transportation'||tab==='transportation-records')renderShipments();if(tab==='archived-transportation'||tab==='archived-transportation-records')window.renderArchivedShipments?.();
+  const panel=$('#'+tab);if(panel)panel.classList.add('active');if(tab==='business-strategy-goals')renderBusinessStrategy();if(tab==='income-expenses-rent')renderIncomeExpenses();if(tab==='price-list')renderPriceList();if(tab==='inventory-archived')window.renderArchivedInventory?.();if(tab==='total-inventory')window.renderInventoryTransportationPages?.();if(tab==='inventory-in-stock')window.renderHeadInventory?.();if(tab==='inventory-in-stock-office')window.renderOfficeInventory?.();if(tab==='inventory-in-store-calculator')window.renderInStoreCalculator?.();if(tab==='inventory-stock-statistics')window.renderInventoryStockStatistics?.();if(tab==='transportation'||tab==='transportation-records')renderShipments();if(tab==='archived-transportation'||tab==='archived-transportation-records')window.renderArchivedShipments?.();
   if(preferredSection==='heads-page' && (['total-inventory','inventory-in-stock','inventory-in-stock-office','inventory-in-store-calculator','inventory-stock-statistics','inventory-archived','inventory-financial-regu-seas-other'].includes(tab)||String(tab).startsWith('financial-profit-'))){
     $$('.subnav').forEach(x=>x.classList.toggle('active',x.dataset.sectionNav==='heads-page'));
     $$('.main-section-btn').forEach(x=>x.classList.toggle('active',x.dataset.section==='heads-page'));
