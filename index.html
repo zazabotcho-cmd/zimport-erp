@@ -1139,13 +1139,33 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
    <button type="button" class="secondary" id="ierExport">Export CSV</button>
   </div>
   <div class="cards ier-cards">
-   <div class="card"><span>Total Income</span><strong id="ierTotalIncome">$0.00</strong></div>
-   <div class="card"><span>Total Expenses (incl. Rent)</span><strong id="ierTotalExpenses">$0.00</strong></div>
+   <div class="card"><span>Total Income</span><strong id="ierTotalIncome">$0.00</strong><small class="note" id="ierIncomeSplit"></small></div>
+   <div class="card"><span>Total Expenses (incl. Rent)</span><strong id="ierTotalExpenses">$0.00</strong><small class="note" id="ierExpenseSplit"></small></div>
    <div class="card"><span>Rent Paid</span><strong id="ierTotalRent">$0.00</strong></div>
    <div class="card"><span id="ierNetLabel">Net Profit</span><strong id="ierNet">$0.00</strong></div>
   </div>
  </div>
 
+ <div class="box">
+  <div class="section-head"><h2>Business Income from Invoices (automatic)</h2></div>
+  <p class="note">You are the agent, so only your own earnings are counted as income: your agent fees and your net profit on tender invoices. Product money that only passes through you (LCBO → you → supplier) is not counted. These totals come straight from your invoice pages under ALL INVOICES. Amounts in USD / EUR / GBP are converted to CAD with your Currency Setting. Choose how each invoice page is counted.</p>
+  <div class="ier-toolbar">
+   <label>Count <select id="ierAutoBasis"><option value="invoiced">All invoices (paid and not paid yet)</option><option value="paid">Only money actually paid / received</option></select></label>
+   <label class="ier-check"><input type="checkbox" id="ierAutoArchived"> Include Archived Invoices</label>
+  </div>
+  <div class="table-wrap"><table>
+   <thead><tr><th>Invoice Page</th><th>Count As</th><th class="num">Invoices</th><th class="num">Your Amount (CAD)</th><th class="num">Paid / Received (CAD)</th><th class="num">Counted in Totals</th></tr></thead>
+   <tbody id="ierAutoRows"></tbody>
+   <tfoot id="ierAutoFoot"></tfoot>
+  </table></div>
+  <p class="note" id="ierAutoNote"></p>
+  <details class="ier-details"><summary>Show the invoices being counted</summary>
+   <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Invoice Page</th><th>Invoice #</th><th>Name / Supplier</th><th class="num">Amount</th><th class="num">CAD</th><th>Status</th><th class="num">Counted (CAD)</th></tr></thead>
+    <tbody id="ierAutoInvoiceRows"></tbody>
+   </table></div>
+  </details>
+ </div>
  <div class="box">
   <div class="section-head"><h2>Rent</h2></div>
   <p class="note">List every place you pay rent for (office, warehouse, storage...). Then press <b>Record Rent for This Month</b> to add all rents as expenses for the selected month. Rents already recorded for that month are skipped.</p>
@@ -1201,6 +1221,11 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 <style>
 #income-expenses-rent table{min-width:0!important;width:100%}
 #income-expenses-rent .actions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+#income-expenses-rent .ier-check{display:flex;align-items:center;gap:6px;min-width:auto!important;padding-bottom:10px}
+#income-expenses-rent .ier-check input{width:auto}
+#income-expenses-rent .ier-details{margin-top:10px}
+#income-expenses-rent .ier-details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-bottom:8px}
+#income-expenses-rent .card small{display:block;margin-top:6px}
 #income-expenses-rent .ier-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:6px 0 14px}
 #income-expenses-rent .ier-toolbar label{min-width:150px}
 #income-expenses-rent .ier-cards{grid-template-columns:repeat(4,1fr)}
@@ -6556,8 +6581,13 @@ function renderIncomeExpenses(){
  $$('#income-expenses-rent .ier-edit-only').forEach(el=>el.hidden=!editable);
  $('#ierRentRecord').hidden=p.mode!=='month';
  const inPeriod=data.entries.filter(e=>ierInPeriod(e.date,p));
- const income=inPeriod.filter(e=>e.kind==='Income').reduce((s,e)=>s+num(e.amount),0);
- const expenses=inPeriod.filter(e=>e.kind==='Expense').reduce((s,e)=>s+num(e.amount),0);
+ const manualIncome=inPeriod.filter(e=>e.kind==='Income').reduce((s,e)=>s+num(e.amount),0);
+ const manualExpenses=inPeriod.filter(e=>e.kind==='Expense').reduce((s,e)=>s+num(e.amount),0);
+ let auto={income:0,expense:0,bySource:[]};
+ try{auto=ierAutoTotals(p);renderIerAuto(p,auto);}catch(err){console.error('Income page: invoice totals failed',err);}
+ const income=manualIncome+auto.income,expenses=manualExpenses+auto.expense;
+ $('#ierIncomeSplit').textContent=`Invoices ${money(auto.income)} + Other ${money(manualIncome)}`;
+ $('#ierExpenseSplit').textContent=`Invoices ${money(auto.expense)} + Other ${money(manualExpenses)}`;
  const rent=inPeriod.filter(e=>e.kind==='Expense'&&e.category==='Rent').reduce((s,e)=>s+num(e.amount),0);
  const net=income-expenses;
  $('#ierTotalIncome').textContent=money(income);
@@ -6580,7 +6610,7 @@ function renderIncomeExpenses(){
  const rows=inPeriod.filter(e=>(!kindFilter||e.kind===kindFilter)&&(!q||[e.description,e.category,e.notes,e.kind].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  $('#ierEntryRows').innerHTML=rows.map(e=>`<tr data-entry-id="${escapeHtml(e.id)}"><td style="white-space:nowrap">${escapeHtml(e.date)}</td><td><span class="ier-badge ${e.kind==='Income'?'in':'out'}">${escapeHtml(e.kind)}</span></td><td>${escapeHtml(e.category)}</td><td><strong>${escapeHtml(e.description)}</strong>${e.notes?`<div class="note" style="white-space:pre-wrap">${escapeHtml(e.notes)}</div>`:''}</td><td class="num ${e.kind==='Income'?'ier-pos':'ier-neg'}">${e.kind==='Income'?'':'−'}${money(e.amount)}</td><td>${editable?'<button type="button" data-action="edit" class="secondary small">Edit</button> <button type="button" data-action="remove" class="danger small">Remove</button>':''}</td></tr>`).join('')||'<tr><td colspan="6" class="note">No income or expenses for this period.</td></tr>';
  // Category totals
- const byCat=kind=>{const m=new Map();inPeriod.filter(e=>e.kind===kind).forEach(e=>m.set(e.category,(m.get(e.category)||0)+num(e.amount)));return [...m].sort((a,b)=>b[1]-a[1]);};
+ const byCat=kind=>{const m=new Map();(auto.bySource||[]).filter(s=>s.countAs===kind&&s.counted).forEach(s=>m.set(s.label+' (invoices)',(m.get(s.label+' (invoices)')||0)+s.counted));inPeriod.filter(e=>e.kind===kind).forEach(e=>m.set(e.category,(m.get(e.category)||0)+num(e.amount)));return [...m].sort((a,b)=>b[1]-a[1]);};
  const catRows=(list,total)=>list.map(([c,v])=>`<tr><td>${escapeHtml(c)}</td><td class="num">${money(v)}</td></tr>`).join('')+(list.length?`<tr><th>Total</th><th class="num">${money(total)}</th></tr>`:'<tr><td colspan="2" class="note">Nothing yet.</td></tr>');
  $('#ierIncomeByCat').innerHTML=catRows(byCat('Income'),income);
  $('#ierExpenseByCat').innerHTML=catRows(byCat('Expense'),expenses);
@@ -6672,6 +6702,94 @@ $('#ierExport').onclick=()=>{
  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}),a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download='income-expenses-'+(p.key||'all')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},0);
 };
+// --- Automatic business income / expenses from the invoice pages ---
+const ierAutoSources=[
+ {key:'agencyFee',label:'Suppliers to Agent Fee Payment',hint:'Your agent fees from suppliers',archiveType:'Supplier to Agent Fee',def:'Income'},
+ {key:'tender',label:'LCBO to Agent Tender Invoices',hint:'Your net profit only (LCBO payment minus supplier cost, transportation and failed sales)',archiveType:'Tender',def:'Income'},
+ {key:'rso',label:'SEAS/REGU/OTHER to Agent Invoices',hint:'Product money that passes through to the supplier',archiveType:'SEAS/REGU/OTHER TO AGENT',def:'Ignore'},
+ {key:'supplierPay',label:'Paying to Suppliers Invoices',hint:'Product money you pass on to suppliers',archiveType:'Supplier Payment',def:'Ignore'},
+ {key:'mixed',label:'Other Mixed Invoices',hint:'Choose if these are your income or your expenses',archiveType:'OTHER',def:'Ignore'}
+];
+function ierAutoSettings(){
+ const d=ierData();
+ if(!d.auto||typeof d.auto!=='object'||d.auto.v!==2)d.auto={v:2};
+ if(!d.auto.countAs||typeof d.auto.countAs!=='object')d.auto.countAs={};
+ ierAutoSources.forEach(s=>{if(!['Income','Expense','Ignore'].includes(d.auto.countAs[s.key]))d.auto.countAs[s.key]=s.def;});
+ if(!['invoiced','paid'].includes(d.auto.basis))d.auto.basis='invoiced';
+ if(typeof d.auto.includeArchived!=='boolean')d.auto.includeArchived=true;
+ return d.auto;
+}
+function ierToCad(amount,currency){const c=String(currency||'CAD').trim().toUpperCase()||'CAD';const rate=typeof cadToForeignRate==='function'?cadToForeignRate(c):1;return c==='CAD'?num(amount):num(amount)/(rate||1);}
+function ierIsFullyPaid(v){return /^(fully paid|paid|yes|paid by lcbo)$/i.test(String(v||'').trim());}
+function ierInvoiceLine(source,x){
+ // Returns {date,number,name,currency,amount,cad,paidCad,status}
+ try{
+  if(source==='tender'){
+   try{if(typeof syncTenderInvoiceTotalPoQuotedValue==='function')syncTenderInvoiceTotalPoQuotedValue(x);}catch(e){}
+   const c=financialCalculations(x),cad=num(c.netProfit);
+   const status=normalizeTenderInvoicePaymentStatus(x.lcboPaidStatus);
+   const gross=c.payable.payableCents/100;
+   return {date:x.lcboPayDate||x.lcboApproxDate||x.arrivedInCanadaDate||x.invoiceDate||'',number:x.invoiceNumber,name:((typeof invoicePoNumbers==='function'?invoicePoNumbers(x).join(', '):'')||x.poNumber||'')+` (LCBO pays ${c.payable.currency} ${gross.toFixed(2)})`,currency:'CAD',amount:cad,cad,paidCad:status==='Fully Paid'?cad:0,status:status+' · agent profit'};
+  }
+  if(source==='rso'){
+   const a=otherInvoiceAmounts(x),currency=String(x.currency||'CAD').trim().toUpperCase()||'CAD',amount=a.payableCents/100,cad=ierToCad(amount,currency);
+   const status=normalizeRsoInvoiceStatus(x.paidStatus||x.invoicePaidStatus);
+   return {date:x.date||x.invoiceDate||'',number:x.number||x.invoiceNumber,name:x.name||'',currency,amount,cad,paidCad:status==='Fully Paid'?cad:0,status};
+  }
+  if(source==='agencyFee'||source==='supplierPay'){
+   const currency=x.currency||'CAD',amount=num(x.invoiceAmount),paid=supplierInvoicePaidTotal(x);
+   const fully=amount>0&&paid>=amount-0.005;
+   return {date:x.invoiceDate||'',number:x.invoiceNumber,name:supplierNameById(x.supplierId),currency,amount,cad:ierToCad(amount,currency),paidCad:ierToCad(Math.min(paid,amount||paid),currency),status:fully?'Fully Paid':(paid>0?'Partially Paid':(x.paidStatus||'Not Paid'))};
+  }
+  if(source==='mixed'){
+   const currency=x.currency||'CAD',amount=num(String(x.invoiceAmount||'').replace(/,/g,'')),cad=ierToCad(amount,currency);
+   return {date:x.invoiceDate||x.paymentDay||'',number:x.invoiceNumber,name:x.invoiceName||x.name||x.invoiceNotes||'',currency,amount,cad,paidCad:ierIsFullyPaid(x.paidStatus)?cad:0,status:x.paidStatus||'Not Paid'};
+  }
+ }catch(err){console.warn('Income page: could not read invoice',source,err);}
+ return null;
+}
+function ierAutoCollect(){
+ const cfg=ierAutoSettings(),out=[];
+ const live={
+  tender:state.financialInvoices||[],
+  rso:typeof visibleRsoInvoices==='function'?visibleRsoInvoices():(state.otherInvoices||[]),
+  agencyFee:state.supplierPaymentInvoices2||[],
+  supplierPay:state.supplierPaymentInvoices||[],
+  mixed:state.otherNewInvoices||[]
+ };
+ ierAutoSources.forEach(s=>{
+  const seen=new Set();
+  live[s.key].forEach(x=>{if(!x)return;seen.add(String(x.id));const l=ierInvoiceLine(s.key,x);if(l)out.push({...l,source:s.key,archived:false});});
+  if(cfg.includeArchived)(state.archivedInvoices||[]).filter(a=>a&&a.sourceType===s.archiveType&&a.data&&!seen.has(String(a.sourceId))).forEach(a=>{seen.add(String(a.sourceId));const l=ierInvoiceLine(s.key,a.data);if(l)out.push({...l,source:s.key,archived:true});});
+ });
+ return out;
+}
+function ierAutoTotals(p){
+ const cfg=ierAutoSettings(),lines=ierAutoCollect().filter(l=>ierInPeriod(l.date,p));
+ const counted=l=>cfg.basis==='paid'?l.paidCad:l.cad;
+ const bySource=ierAutoSources.map(s=>{const ls=lines.filter(l=>l.source===s.key);return {...s,countAs:cfg.countAs[s.key],count:ls.length,invoiced:ls.reduce((t,l)=>t+l.cad,0),paid:ls.reduce((t,l)=>t+l.paidCad,0),counted:ls.reduce((t,l)=>t+counted(l),0)};});
+ const income=bySource.filter(s=>s.countAs==='Income').reduce((t,s)=>t+s.counted,0);
+ const expense=bySource.filter(s=>s.countAs==='Expense').reduce((t,s)=>t+s.counted,0);
+ const undated=p.mode==='all'?0:ierAutoCollect().filter(l=>!l.date&&cfg.countAs[l.source]!=='Ignore').length;
+ return {cfg,lines,bySource,income,expense,undated,counted};
+}
+function renderIerAuto(p,auto){
+ const editable=canEditIncomeExpenses(),cfg=auto.cfg;
+ $('#ierAutoBasis').value=cfg.basis;$('#ierAutoArchived').checked=cfg.includeArchived;
+ $('#ierAutoBasis').disabled=!editable;$('#ierAutoArchived').disabled=!editable;
+ $('#ierAutoRows').innerHTML=auto.bySource.map(s=>`<tr data-auto-source="${s.key}"><td><strong>${escapeHtml(s.label)}</strong><div class="note">${escapeHtml(s.hint||'')}</div></td><td><select ${editable?'':'disabled'} aria-label="Count ${escapeHtml(s.label)} as">${['Income','Expense','Ignore'].map(v=>`<option value="${v}" ${v===s.countAs?'selected':''}>${v==='Ignore'?'Do not count':v}</option>`).join('')}</select></td><td class="num">${s.count}</td><td class="num">${money(s.invoiced)}</td><td class="num">${money(s.paid)}</td><td class="num ${s.countAs==='Income'?'ier-pos':s.countAs==='Expense'?'ier-neg':''}">${s.countAs==='Ignore'?'—':(s.countAs==='Expense'?'−':'')+money(s.counted)}</td></tr>`).join('');
+ $('#ierAutoFoot').innerHTML=`<tr><th colspan="5">Business Income from Invoices</th><th class="num ier-pos">${money(auto.income)}</th></tr><tr><th colspan="5">Business Expenses from Invoices</th><th class="num ier-neg">−${money(auto.expense)}</th></tr>`;
+ $('#ierAutoNote').textContent=auto.undated?`${auto.undated} invoice(s) have no date, so they are only counted when Period is "All Time".`:'';
+ const label=Object.fromEntries(ierAutoSources.map(s=>[s.key,s.label]));
+ const shown=auto.lines.filter(l=>cfg.countAs[l.source]!=='Ignore').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ $('#ierAutoInvoiceRows').innerHTML=shown.map(l=>`<tr><td style="white-space:nowrap">${escapeHtml(l.date||'—')}</td><td>${escapeHtml(label[l.source])}${l.archived?' <span class="note">(archived)</span>':''}</td><td>${escapeHtml(l.number||'—')}</td><td>${escapeHtml(l.name||'—')}</td><td class="num">${escapeHtml(l.currency)} ${num(l.amount).toFixed(2)}</td><td class="num">${money(l.cad)}</td><td>${escapeHtml(l.status)}</td><td class="num ${cfg.countAs[l.source]==='Income'?'ier-pos':'ier-neg'}">${money(auto.counted(l))}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No invoices in this period.</td></tr>';
+}
+$('#ierAutoRows').addEventListener('change',event=>{
+ const sel=event.target;if(!sel.matches('select')||!canEditIncomeExpenses())return;
+ const key=sel.closest('tr').dataset.autoSource;ierAutoSettings().countAs[key]=sel.value;ierSave();
+});
+$('#ierAutoBasis').addEventListener('change',()=>{if(!canEditIncomeExpenses())return;ierAutoSettings().basis=$('#ierAutoBasis').value;ierSave();});
+$('#ierAutoArchived').addEventListener('change',()=>{if(!canEditIncomeExpenses())return;ierAutoSettings().includeArchived=$('#ierAutoArchived').checked;ierSave();});
 // ===== end Income, Expenses and Rent =====
 function isAdminOnlyTab(tab){if(tab==='users')return true;if(window.ZimportOnline?.profile?.allowed_pages&&window.ZimportPermissions?.canPage(window.ZimportOnline.profile,tab))return false;return ['dashboard','business-strategy-goals','income-expenses-rent','all-invoices','financial','all-other-invoices','other-invoices-new','supplier-payments','supplier-payments-2','archived-invoices','head-performance-bonuses','heads-recycle-bin','settings','program-settings'].includes(tab)}
 function canManageProgramBackups(){const profile=window.ZimportOnline?.profile;return profile?.role==='admin'&&profile.active!==false;}
