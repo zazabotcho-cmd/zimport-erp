@@ -1691,7 +1691,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  <div class="table-wrap"><table>
   <thead><tr>
    <th>PO #</th><th>Vendor/Producer</th><th class="inventory-pinned-product">Product Name</th>
-   <th>Total PO Quoted Value</th><th>Bottles / Case</th><th>Total Bottles</th><th>Transportation</th><th>Cargo/Transportation status</th><th>Cases in Stock</th><th>Proforma Net Bottle Price</th><th>Proforma Total PO Net Price</th><th>TAX/HST</th><th>Proforma Balance Owing (TAX/HST incl.)</th><th>Proforma Case Selling Price /<br>Proforma Case Selling Price +TAX/HST</th><th>Other Fees per Bottle</th><th style="background:#fff7ed">Debit Memo /<br>Handling &amp; Removal Charges<br><small style="font-weight:400">(+13% HST — paid while stock is at LCBO Trillium)</small></th><th scope="col">ACTION</th><th style="border-left:3px solid #64748b">If Final Retail Price per Bottle (TAX/HST Included)</th><th>Profit per Bottle (TAX/HST incl.) /<br>Profit total item (TAX/HST incl.) <span id="inventoryTotalItemProfit" style="display:block;margin-top:4px;white-space:nowrap;font-weight:600" aria-live="polite">Aprox total profit:<br>if all Non-Licensed: —<br>if all Licensed: —</span></th><th style="border-left:3px solid #64748b">Available for sale since / Sold out on</th><th>ACTIONS</th>
+   <th>Total PO Quoted Value</th><th>Bottles / Case</th><th>Total Bottles</th><th>Transportation</th><th>Cargo/Transportation status</th><th>Cases in Stock</th><th>Proforma Net Bottle Price</th><th>Proforma Total PO Net Price</th><th>TAX/HST</th><th>Proforma Balance Owing (TAX/HST incl.)</th><th>Proforma Case Selling Price /<br>Proforma Case Selling Price +TAX/HST</th><th>Other Fees per Bottle</th><th style="background:#f0fdf4">Prime Cost per Item<br><small style="font-weight:400">(TAX/HST incl.)</small></th><th style="background:#fff7ed">Debit Memo /<br>Handling &amp; Removal Charges<br><small style="font-weight:400">(+13% HST — paid while stock is at LCBO Trillium)</small></th><th scope="col">ACTION</th><th style="border-left:3px solid #64748b">If Final Retail Price per Bottle (TAX/HST Included)</th><th>Profit per Bottle (TAX/HST incl.) /<br>Profit total item (TAX/HST incl.) <span id="inventoryTotalItemProfit" style="display:block;margin-top:4px;white-space:nowrap;font-weight:600" aria-live="polite">Aprox total profit:<br>if all Non-Licensed: —<br>if all Licensed: —</span></th><th style="border-left:3px solid #64748b">Available for sale since / Sold out on</th><th>ACTIONS</th>
   </tr></thead>
   <tbody id="headInventoryRows"></tbody>
  </table></div>
@@ -12235,6 +12235,19 @@ function inventoryPrimeCostCell(row,pricing){
   return `<div style="min-width:170px;min-height:76px;margin:6px 0;display:flex;flex-direction:column;gap:8px">${licensed?'Licensed customer':'Non-licensed customer'}<b style="white-space:nowrap">${cost===null?'— <small style="font-weight:400">(enter proforma net price)</small>':inventoryPriceMoney(cost)}</b></div>`;
  }).join('')+`<small>Net price + TAX/HST + other fees + transportation + lab cost, per bottle</small>`;
 }
+// Prime Cost per Item (In Stock Transportation): prime cost per bottle x bottles of the item,
+// for Non-licensed and Licensed customers. Purchased = PO cases x bottles/case; In stock = cases in stock now.
+function inventoryPrimeCostItemCell(row,pricing){
+ const purchasedBottles=num(row.originalCases)*num(row.bpc);
+ const stockBottles=num(row.bottles);
+ return [false,true].map(licensed=>{
+  const cost=inventoryPrimeCostPerBottle(pricing,row.transportPerBottle,row.originalPoBottles,licensed);
+  const body=cost===null
+   ?'<b>—</b> <small>(enter proforma net price)</small>'
+   :`<small>Per bottle: <b>${inventoryPriceMoney(cost)}</b></small><br>Item total: <b style="white-space:nowrap">${inventoryPriceMoney(cost*purchasedBottles)}</b><br><small>(${purchasedBottles.toLocaleString()} btls purchased)</small><br><small>In stock now: ${inventoryPriceMoney(cost*stockBottles)} (${stockBottles.toLocaleString()} btls)</small>`;
+  return `<div style="min-width:180px;margin:6px 0"><div style="font-weight:600">${licensed?'Licensed customer':'Non-licensed customer'}</div>${body}</div>`;
+ }).join('')+'<small style="color:#64748b">Net price + TAX/HST + other fees + transportation + lab cost</small>';
+}
 function inventoryProformaPriceCell(poId,pricing){
  const encoded=encodeURIComponent(poId||'');
 
@@ -14077,6 +14090,7 @@ function renderTransportationInventory(statisticsCards){
           <span style="display:flex;align-items:center;gap:5px">$<input type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${escapeHtml(String(labCost))}" data-inventory-price-po="${escapeHtml(poIdArg)}" data-inventory-price-field="totalLabCost" onchange="updateInventoryProformaPrice('${poIdArg}','totalLabCost',this)"></span>
         </label><small>Lab cost per bottle: ${inventoryPriceMoney(labCostPerBottle)}</small>`;
       })()}</td>
+    <td style="background:#f0fdf4">${inventoryPrimeCostItemCell(r,inventoryProformaPo(r.poId)?.inventoryProformaPricing||r.proformaPricing)}</td>
     <td style="background:#fffbf5">${debitMemoChargesCell(r,keyArg)}</td>
     <td><button type="button" class="secondary small" onclick="moveInventoryToOffice('${keyArg}',${r.cases},'${inventoryActionArg(JSON.stringify({poId:r.poId,poNumber:r.poNumber,program:r.program,vendor:r.vendor,itemNo:r.itemNo,product:r.product,bpc:r.bpc}))}')" ${r.cases<=0?'disabled':''}>Purchased</button><div>${officeReturnToTransportationButton(keyArg)}</div></td>
     <td style="border-left:3px solid #64748b">${['nonLicensed','licensed'].map(type=>{const field=type==='licensed'?'licensedRetailBottle':'finalRetailBottle',label=type==='licensed'?'Licensed customer':'Non-licensed customer';return `<label style="display:flex;flex-direction:column;gap:8px;min-width:170px;min-height:76px;margin:6px 0">${label}<span style="display:flex;align-items:center;gap:5px">$<input type="number" min="0" step="0.01" inputmode="decimal" aria-label="${label} final retail price including TAX/HST" placeholder="Enter retail price" value="${escapeHtml(String((inventoryProformaPo(r.poId)?.inventoryProformaPricing||r.proformaPricing)?.[field]??''))}" data-inventory-price-po="${escapeHtml(poIdArg)}" data-inventory-price-field="${field}" onchange="updateInventoryProformaPrice('${poIdArg}','${field}',this)"></span></label>`;}).join('')}</td>
@@ -14093,7 +14107,7 @@ function renderTransportationInventory(statisticsCards){
     <td>${(()=>{const rowArg=inventoryActionArg(JSON.stringify({inventoryKey:r.inventoryKey,poId:r.poId,poNumber:r.poNumber,program:r.program,vendor:r.vendor,itemNo:r.itemNo,product:r.product,cases:r.cases,bpc:r.bpc}));
       return `<div style="display:flex;flex-direction:column;gap:6px;min-width:190px"><button type="button" class="small" onclick="editTransportationInventory('${rowArg}')">Open / Edit</button><button type="button" class="secondary small" onclick="archiveLcboInventory('${rowArg}')">Move to Archived Inventory Stock</button><button type="button" class="danger small" onclick="deleteTransportationInventory('${rowArg}')">Delete</button></div>`;})()}</td>
    </tr>`;
- }).join('')||'<tr><td colspan="20">No non-tender inventory rows for this transportation.</td></tr>';
+ }).join('')||'<tr><td colspan="23">No non-tender inventory rows for this transportation.</td></tr>';
 
  let totalCases=0,totalBottles=0;
  let moneyTotals=null;

@@ -394,3 +394,11 @@ UPDATE 16 (2026-12-01) — Print Price List: prices without HST
   from the HST-included price (e.g. 16.45 → 14.56); you can still change it for the printout only.
 - Printout footer: "All prices in CAD, per bottle, without HST. HST (13%) is added."
 - The calculator, receipts and item prices are not changed (still HST included).
+
+UPDATE 12 (2026-12-02) — Prime Cost per Item
+- In Stock Transportation: new column "Prime Cost per Item (TAX/HST incl.)" right after
+  "Other Fees per Bottle". For Non-licensed and Licensed customers it shows:
+  Per bottle prime cost, Item total = prime cost per bottle x bottles purchased (PO cases x bottles/case),
+  and In stock now = prime cost per bottle x bottles still in stock.
+- Same calculation as before: net price + TAX/HST + other fees + transportation + lab cost per bottle.
+  Updates automatically when Other Fees, Lab Cost, net price or TAX/HST change.
