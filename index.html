@@ -942,6 +942,7 @@ body{padding-bottom:24px;overflow-x:hidden}
 :is(#transportation,#transportation-records) td[rowspan]{vertical-align:top!important;}
 </style>
 <style>.supplier-transport-pricing-row{display:grid;grid-template-columns:minmax(0,3fr) minmax(120px,1fr);gap:14px;margin-top:14px;}@media(max-width:600px){.supplier-transport-pricing-row{grid-template-columns:1fr;}}</style>
+<style>.spi2-cad-converter{margin-top:10px;padding:12px;border:2px solid #2f80ed;border-radius:10px;background:#eef6ff}.spi2-cad-converter h4{margin:0 0 8px;color:#1f4e78}.spi2-cad-result{margin-top:10px;font-size:16px}.spi2-cad-result b{color:#2e7d32}.spi2-cad-line{margin-top:6px;font-size:12px;line-height:1.5;color:#475569;white-space:nowrap}.spi2-cad-line b{color:#2e7d32}</style>
 <style>[data-section-nav="heads-page"] .heads-nav-separator{display:inline-block;align-self:stretch;width:2px;min-height:30px;background:#94a3b8;margin:0 18px;flex:0 0 2px;border-radius:2px;}</style>
 <style>option.cargo-only-status-option, select.global-status-control option:disabled{color:#9ca3af !important;background:#f1f1f1 !important;}</style>
 <style id="winglobalDesignLayer">
@@ -1166,7 +1167,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
    <label id="ierInvStartWrap" hidden>Count the profit made before tracking started on this date <input id="ierInvStart" type="date"></label></div>
   <details class="ier-details"><summary>Show the invoices being counted</summary>
    <div class="table-wrap"><table>
-    <thead><tr><th>Date</th><th>Invoice Page</th><th>Invoice #</th><th>Name / Supplier</th><th class="num">Amount</th><th class="num">CAD</th><th>Status</th><th class="num">Counted (CAD)</th></tr></thead>
+    <thead><tr><th>Date</th><th>Invoice Page</th><th>Invoice #</th><th>Name / Supplier</th><th class="num">Original Amount</th><th class="num">Canadian Amount (CAD)</th><th>Status</th><th class="num">Counted (CAD)</th></tr></thead>
     <tbody id="ierAutoInvoiceRows"></tbody>
    </table></div>
   </details>
@@ -1229,6 +1230,8 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 #income-expenses-rent .ier-inv{margin-top:8px;padding:10px 12px;background:#f8fafc;border:1px solid var(--line);border-radius:8px}
 #income-expenses-rent .ier-inv label{max-width:420px}
 #income-expenses-rent #ierAutoRows select{min-width:150px}
+#income-expenses-rent .ier-fx{margin-top:4px;font-size:13px;white-space:nowrap}
+#income-expenses-rent .ier-fx b{color:var(--green)}
 #income-expenses-rent .ier-check{display:flex;align-items:center;gap:6px;min-width:auto!important;padding-bottom:10px}
 #income-expenses-rent .ier-check input{width:auto}
 #income-expenses-rent .ier-details{margin-top:10px}
@@ -1927,6 +1930,14 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
       <div class="supplier-payment-card"><h3>Invoice Paid Status</h3>
         <label>Paid Status<select id="spi2PaidStatus"><option>Not Paid</option><option>Partially Paid</option><option>Fully Paid</option><option>Other</option></select></label>
         <label id="spi2PaidStatusOtherWrap" class="supplier-paid-other hidden">Other Status Comments<textarea id="spi2PaidStatusOther" placeholder="Type the other payment status"></textarea></label>
+        <div id="spi2CadConverter" class="spi2-cad-converter hidden">
+          <h4 id="spi2CadTitle">Convert to CAD</h4>
+          <label>Date Paid<input id="spi2CadDate" type="date"></label>
+          <label><span id="spi2CadRateLabel">1 EUR = ? CAD on the day paid</span><input id="spi2CadRate" type="number" min="0" step="0.0001" placeholder="e.g. 1.4800"></label>
+          <button type="button" class="secondary small" id="spi2CadFetch">Get Bank of Canada rate for this date</button>
+          <div id="spi2CadFetchStatus" class="payment-file-status"></div>
+          <div class="spi2-cad-result">Amount in CAD: <b id="spi2CadAmount">—</b></div>
+        </div>
         <label>Attach Invoice<input id="spi2InvoiceFile" type="file"><div id="spi2InvoiceFileStatus" class="payment-file-status">No invoice attached</div><button type="button" class="secondary small" onclick="openSupplierInvoice2File()">Open Invoice</button> <button type="button" class="danger small" onclick="removeSupplierInvoice2File()">Remove</button></label>
       </div>
       <div class="supplier-payment-card full"><h3>Supplier Payments</h3>
@@ -6085,20 +6096,60 @@ function agencyFeeInvoiceItems(invoice){
  }
  return [];
 }
-function renderSupplierPayment2Invoices(){const body=$('#supplierPayment2InvoiceRows');if(!body)return;const supplierPayment2Query=$('#supplierPayment2PageSearch')?.value||'';body.innerHTML=(state.supplierPaymentInvoices2||[]).map(invoice=>({invoice,items:agencyFeeInvoiceItems(invoice)})).filter(({invoice,items})=>pageSearchMatches(invoice,supplierPayment2Query,[supplierNameById(invoice.supplierId),...items].join(' '))).map(({invoice:x,items})=>{const balance=supplierInvoiceBalance(x),isPaid=balance<=0.005;return `<tr><td><button type="button" class="invoice-number-link" onclick="openGenericInvoiceDetails('agency','${x.id}')">${invoicePoNumbers(x).map(number=>escapeHtml(number)).join('<br>')||'—'}</button></td><td>${escapeHtml(x.submissionNumber||'—')}</td><td>${escapeHtml(supplierNameById(x.supplierId))}</td><td>${items.map(item=>'<div>'+escapeHtml(item)+'</div>').join('')||'—'}</td><td><button type="button" class="invoice-number-link" onclick="openGenericInvoiceDetails('agency','${x.id}')">${escapeHtml(x.invoiceNumber||'—')}</button></td><td>${escapeHtml(x.invoiceDate||'—')}</td><td>${escapeHtml(x.currency||'CAD')} ${num(x.invoiceAmount).toFixed(2)}</td><td><span class="supplier-balance ${isPaid?'green':'yellow'}">${escapeHtml(x.currency||'CAD')} ${balance.toFixed(2)}</span></td><td>${escapeHtml(x.invoiceNotes||'—')}</td><td><span class="status ${isPaid?'green':supplierPayment2StatusClass(x.paidStatus)}">${escapeHtml(isPaid?'Fully Paid':(x.paidStatus||'Not Paid'))}</span>${x.paidStatus==='Other'&&x.paidStatusOther?`<br><small>${escapeHtml(x.paidStatusOther)}</small>`:''}</td>${[1,2,3,4].map(n=>`<td>${escapeHtml(x['payment'+n+'Date']||'—')}${num(x['payment'+n+'Amount'])?`<br><b>${escapeHtml(x.currency||'CAD')} ${num(x['payment'+n+'Amount']).toFixed(2)}</b>`:''}${x['payment'+n+'FileName']?`<br><button type="button" class="file-link" onclick="openSavedSupplierPayment2File('${x.id}',${n})">${escapeHtml(x['payment'+n+'FileName'])}</button>`:''}</td>`).join('')}<td><button type="button" onclick="openSupplierPayment2InvoiceEditor('${x.id}')">Open / Edit</button> <button type="button" class="secondary" onclick="archiveInvoice('Supplier to Agent Fee','${x.id}')">Move to Archived Invoices</button> <button type="button" class="danger" onclick="deleteSupplierPayment2Invoice('${x.id}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="15" class="note">No agency fee invoices created. Click + Create Agency Fee Invoice for the Supplier.</td></tr>'}
+function renderSupplierPayment2Invoices(){const body=$('#supplierPayment2InvoiceRows');if(!body)return;const supplierPayment2Query=$('#supplierPayment2PageSearch')?.value||'';body.innerHTML=(state.supplierPaymentInvoices2||[]).map(invoice=>({invoice,items:agencyFeeInvoiceItems(invoice)})).filter(({invoice,items})=>pageSearchMatches(invoice,supplierPayment2Query,[supplierNameById(invoice.supplierId),...items].join(' '))).map(({invoice:x,items})=>{const balance=supplierInvoiceBalance(x),isPaid=balance<=0.005;return `<tr><td><button type="button" class="invoice-number-link" onclick="openGenericInvoiceDetails('agency','${x.id}')">${invoicePoNumbers(x).map(number=>escapeHtml(number)).join('<br>')||'—'}</button></td><td>${escapeHtml(x.submissionNumber||'—')}</td><td>${escapeHtml(supplierNameById(x.supplierId))}</td><td>${items.map(item=>'<div>'+escapeHtml(item)+'</div>').join('')||'—'}</td><td><button type="button" class="invoice-number-link" onclick="openGenericInvoiceDetails('agency','${x.id}')">${escapeHtml(x.invoiceNumber||'—')}</button></td><td>${escapeHtml(x.invoiceDate||'—')}</td><td>${escapeHtml(x.currency||'CAD')} ${num(x.invoiceAmount).toFixed(2)}</td><td><span class="supplier-balance ${isPaid?'green':'yellow'}">${escapeHtml(x.currency||'CAD')} ${balance.toFixed(2)}</span>${agencyFeeCadLineHtml(x)}</td><td>${escapeHtml(x.invoiceNotes||'—')}</td><td><span class="status ${isPaid?'green':supplierPayment2StatusClass(x.paidStatus)}">${escapeHtml(isPaid?'Fully Paid':(x.paidStatus||'Not Paid'))}</span>${x.paidStatus==='Other'&&x.paidStatusOther?`<br><small>${escapeHtml(x.paidStatusOther)}</small>`:''}</td>${[1,2,3,4].map(n=>`<td>${escapeHtml(x['payment'+n+'Date']||'—')}${num(x['payment'+n+'Amount'])?`<br><b>${escapeHtml(x.currency||'CAD')} ${num(x['payment'+n+'Amount']).toFixed(2)}</b>`:''}${x['payment'+n+'FileName']?`<br><button type="button" class="file-link" onclick="openSavedSupplierPayment2File('${x.id}',${n})">${escapeHtml(x['payment'+n+'FileName'])}</button>`:''}</td>`).join('')}<td><button type="button" onclick="openSupplierPayment2InvoiceEditor('${x.id}')">Open / Edit</button> <button type="button" class="secondary" onclick="archiveInvoice('Supplier to Agent Fee','${x.id}')">Move to Archived Invoices</button> <button type="button" class="danger" onclick="deleteSupplierPayment2Invoice('${x.id}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="15" class="note">No agency fee invoices created. Click + Create Agency Fee Invoice for the Supplier.</td></tr>'}
+// ---- Agency Fee invoice: convert a fully paid foreign-currency invoice to CAD at the rate of the day it was paid ----
+function spi2CadConverterNeeded(){return $('#spi2PaidStatus')?.value==='Fully Paid'&&($('#spi2Currency')?.value||'CAD')!=='CAD';}
+function spi2LatestPaymentDate(){let d='';for(let n=1;n<=4;n++){const v=$('#spi2Payment'+n+'Date')?.value||'';if(v>d)d=v;}return d;}
+function syncSpi2CadConverter(){
+ const box=$('#spi2CadConverter');if(!box)return;
+ const need=spi2CadConverterNeeded(),cur=$('#spi2Currency').value||'CAD';
+ box.classList.toggle('hidden',!need);
+ if(!need)return;
+ $('#spi2CadTitle').textContent='Convert '+cur+' to CAD (rate on the day it was paid)';
+ $('#spi2CadRateLabel').textContent='1 '+cur+' = ? CAD on the day paid';
+ if(!$('#spi2CadDate').value)$('#spi2CadDate').value=spi2LatestPaymentDate()||new Date().toISOString().slice(0,10);
+ if(!$('#spi2CadRate').value){const r=cadToForeignRate(cur);if(r>0)$('#spi2CadRate').value=(1/r).toFixed(4);}
+ const rate=num($('#spi2CadRate').value),amount=num($('#spi2InvoiceAmount').value);
+ $('#spi2CadAmount').textContent=rate>0?'CAD '+(Math.round(amount*rate*100)/100).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+'  ('+cur+' '+amount.toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+' × '+rate+')':'—';
+}
+async function fetchSpi2BankOfCanadaRate(){
+ const cur=$('#spi2Currency').value,date=$('#spi2CadDate').value,status=$('#spi2CadFetchStatus');
+ if(!date){status.textContent='Enter the date paid first.';return;}
+ const start=new Date(date+'T12:00:00Z');start.setUTCDate(start.getUTCDate()-7);
+ status.textContent='Getting rate...';
+ try{
+  const url=`https://www.bankofcanada.ca/valet/observations/FX${cur}CAD/json?start_date=${start.toISOString().slice(0,10)}&end_date=${date}`;
+  const res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
+  const obs=((await res.json()).observations||[]).filter(o=>o?.['FX'+cur+'CAD']?.v);
+  const last=obs[obs.length-1];if(!last)throw new Error('no rate');
+  $('#spi2CadRate').value=Number(last['FX'+cur+'CAD'].v).toFixed(4);
+  status.textContent='Bank of Canada rate for '+last.d+(last.d!==date?' (last business day before '+date+')':'')+'.';
+  syncSpi2CadConverter();
+ }catch(err){status.textContent='Could not get the rate automatically. Please type the rate from your bank.';}
+}
+function readSpi2CadFields(){
+ if(!spi2CadConverterNeeded())return {paidCadDate:'',paidCadRate:'',paidCadAmount:''};
+ const rate=num($('#spi2CadRate').value),amount=num($('#spi2InvoiceAmount').value);
+ return {paidCadDate:$('#spi2CadDate').value,paidCadRate:rate>0?rate:'',paidCadAmount:rate>0?Math.round(amount*rate*100)/100:''};
+}
+function agencyFeeCadLineHtml(x){
+ const cur=x.currency||'CAD';
+ if(cur==='CAD'||!(num(x.paidCadAmount)>0))return '';
+ return `<div class="spi2-cad-line">${escapeHtml(cur)} ${num(x.invoiceAmount).toFixed(2)} = <b>CAD ${num(x.paidCadAmount).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})}</b><br>rate ${escapeHtml(String(x.paidCadRate))}${x.paidCadDate?' on '+escapeHtml(x.paidCadDate):''}</div>`;
+}
 function syncSupplierPaidOther2(){const other=$('#spi2PaidStatus')?.value==='Other';$('#spi2PaidStatusOtherWrap')?.classList.toggle('hidden',!other)}
 function renderSupplierPayment2FileStatuses(){for(let n=1;n<=4;n++){const f=supplierPayment2PendingFiles[n-1],el=$('#spi2Payment'+n+'FileStatus');if(el)el.textContent=f?.name||'No file attached'}}
 function readSupplierPayment2File(file,n){if(!file)return;if(file.size>10*1024*1024){alert('Maximum payment file size is 10 MB.');return}const reader=new FileReader();reader.onload=()=>{supplierPayment2PendingFiles[n-1]={name:file.name,type:file.type||'application/octet-stream',data:reader.result};renderSupplierPayment2FileStatuses()};reader.readAsDataURL(file)}
 function openSupplierPayment2File(n){const f=supplierPayment2PendingFiles[n-1];if(!f?.data){alert('No payment file is attached.');return}openShipmentAttachmentBlob(f,'invoice-file')}
 function removeSupplierPayment2File(n){supplierPayment2PendingFiles[n-1]=null;renderSupplierPayment2FileStatuses()}
 function openSavedSupplierPayment2File(id,n){const x=(state.supplierPaymentInvoices2||[]).find(v=>v.id===id),f=x?.['payment'+n+'File'];if(!f?.data){alert('The payment file is not available.');return}openShipmentAttachmentBlob(f,'invoice-file')}
-function openSupplierPayment2InvoiceEditor(id=''){const x=(state.supplierPaymentInvoices2||[]).find(v=>v.id===id)||{};$('#spi2Id').value=x.id||'';const sel=$('#spi2SupplierId');const tenderSuppliers=(state.countryWineries||[]).filter(s=>s&&(s.supplierLegalFullName||s.name)).slice().sort(compareProgramNewestFirst);sel.innerHTML='<option value="">Select supplier</option>'+tenderSuppliers.map(s=>`<option value="${s.id}">${escapeHtml(s.supplierLegalFullName||s.name||'—')}</option>`).join('');sel.value=x.supplierId||'';['PoNumber','SubmissionNumber','InvoiceNumber','InvoiceDate','InvoiceAmount','Currency','InvoiceNotes','PaidStatus','PaidStatusOther'].forEach(k=>{const e=$('#spi2'+k);if(e)e.value=x[k.charAt(0).toLowerCase()+k.slice(1)]??(k==='Currency'?'CAD':k==='PaidStatus'?'Not Paid':'')});for(let n=1;n<=4;n++){ $('#spi2Payment'+n+'Date').value=x['payment'+n+'Date']||'';$('#spi2Payment'+n+'Amount').value=x['payment'+n+'Amount']??'';$('#spi2Payment'+n+'Comment').value=x['payment'+n+'Comment']||'';}supplierPayment2PendingFiles=[1,2,3,4].map(n=>x['payment'+n+'File']||null);supplierInvoice2PendingFile=x.invoiceFile||null;renderSupplierPayment2FileStatuses();renderSupplierInvoice2FileStatus();syncSupplierPaidOther2();$('#supplierPayment2EditorTitle').textContent=id?'Edit Agency Fee Invoice for the Supplier':'Create Agency Fee Invoice for the Supplier';$('#deleteSupplierPayment2Invoice').style.visibility=id?'visible':'hidden';$('#supplierPayment2InvoiceList').classList.add('hidden');$('#supplierPayment2InvoiceEditor').classList.remove('hidden');loadInvoiceOtherFiles('spi2', 'supplierPaymentInvoices2', id);mountInvoicePoPicker('spi2',x);
+function openSupplierPayment2InvoiceEditor(id=''){const x=(state.supplierPaymentInvoices2||[]).find(v=>v.id===id)||{};$('#spi2Id').value=x.id||'';const sel=$('#spi2SupplierId');const tenderSuppliers=(state.countryWineries||[]).filter(s=>s&&(s.supplierLegalFullName||s.name)).slice().sort(compareProgramNewestFirst);sel.innerHTML='<option value="">Select supplier</option>'+tenderSuppliers.map(s=>`<option value="${s.id}">${escapeHtml(s.supplierLegalFullName||s.name||'—')}</option>`).join('');sel.value=x.supplierId||'';['PoNumber','SubmissionNumber','InvoiceNumber','InvoiceDate','InvoiceAmount','Currency','InvoiceNotes','PaidStatus','PaidStatusOther'].forEach(k=>{const e=$('#spi2'+k);if(e)e.value=x[k.charAt(0).toLowerCase()+k.slice(1)]??(k==='Currency'?'CAD':k==='PaidStatus'?'Not Paid':'')});for(let n=1;n<=4;n++){ $('#spi2Payment'+n+'Date').value=x['payment'+n+'Date']||'';$('#spi2Payment'+n+'Amount').value=x['payment'+n+'Amount']??'';$('#spi2Payment'+n+'Comment').value=x['payment'+n+'Comment']||'';}supplierPayment2PendingFiles=[1,2,3,4].map(n=>x['payment'+n+'File']||null);supplierInvoice2PendingFile=x.invoiceFile||null;renderSupplierPayment2FileStatuses();renderSupplierInvoice2FileStatus();syncSupplierPaidOther2();$('#spi2CadDate').value=x.paidCadDate||'';$('#spi2CadRate').value=x.paidCadRate??'';$('#spi2CadFetchStatus').textContent='';syncSpi2CadConverter();$('#supplierPayment2EditorTitle').textContent=id?'Edit Agency Fee Invoice for the Supplier':'Create Agency Fee Invoice for the Supplier';$('#deleteSupplierPayment2Invoice').style.visibility=id?'visible':'hidden';$('#supplierPayment2InvoiceList').classList.add('hidden');$('#supplierPayment2InvoiceEditor').classList.remove('hidden');loadInvoiceOtherFiles('spi2', 'supplierPaymentInvoices2', id);mountInvoicePoPicker('spi2',x);
  $('#spi2ItemRows').replaceChildren();
  const items=x.invoiceItems||[];
  (items.length?items:[{}]).forEach(addAgencyFeeInvoiceItemRow);
 }
 function closeSupplierPayment2InvoiceEditor(){$('#supplierPayment2InvoiceEditor').classList.add('hidden');$('#supplierPayment2InvoiceList').classList.remove('hidden');renderSupplierPayment2Invoices()}
-function saveSupplierPayment2Invoice(){const supplierId=$('#spi2SupplierId').value,invoiceNumber=$('#spi2InvoiceNumber').value.trim();if(!supplierId){alert('Supplier is required.');return}if(!invoiceNumber){alert('Invoice Number is required.');return}const paidStatus=$('#spi2PaidStatus').value,paidStatusOther=$('#spi2PaidStatusOther').value.trim();if(paidStatus==='Other'&&!paidStatusOther){alert('Please enter comments for Other paid status.');return}const x={invoiceItems:readAgencyFeeInvoiceItemRows(),otherFiles:invoiceOtherFiles.spi2||[null,null,null],id:$('#spi2Id').value||uid(),poNumber:$('#spi2PoNumber').value.trim(),poNumbers:invoicePoNumbers({poNumber:$('#spi2PoNumber').value}),submissionNumber:$('#spi2SubmissionNumber').value.trim(),supplierId,invoiceNumber,invoiceDate:$('#spi2InvoiceDate').value,invoiceAmount:num($('#spi2InvoiceAmount').value),currency:$('#spi2Currency').value,invoiceNotes:$('#spi2InvoiceNotes').value.trim(),paidStatus,paidStatusOther:paidStatus==='Other'?paidStatusOther:'',invoiceFile:supplierInvoice2PendingFile,invoiceFileName:supplierInvoice2PendingFile?.name||''};for(let n=1;n<=4;n++){x['payment'+n+'Date']=$('#spi2Payment'+n+'Date').value;x['payment'+n+'Amount']=num($('#spi2Payment'+n+'Amount').value);x['payment'+n+'Comment']=$('#spi2Payment'+n+'Comment').value.trim();x['payment'+n+'File']=supplierPayment2PendingFiles[n-1];x['payment'+n+'FileName']=supplierPayment2PendingFiles[n-1]?.name||''}const i=state.supplierPaymentInvoices2.findIndex(v=>v.id===x.id);if(i>=0)state.supplierPaymentInvoices2[i]=x;else state.supplierPaymentInvoices2.push(x);save();closeSupplierPayment2InvoiceEditor();alert('Supplier invoice saved.')}
+function saveSupplierPayment2Invoice(){const supplierId=$('#spi2SupplierId').value,invoiceNumber=$('#spi2InvoiceNumber').value.trim();if(!supplierId){alert('Supplier is required.');return}if(!invoiceNumber){alert('Invoice Number is required.');return}const paidStatus=$('#spi2PaidStatus').value,paidStatusOther=$('#spi2PaidStatusOther').value.trim();if(paidStatus==='Other'&&!paidStatusOther){alert('Please enter comments for Other paid status.');return}const x={invoiceItems:readAgencyFeeInvoiceItemRows(),otherFiles:invoiceOtherFiles.spi2||[null,null,null],id:$('#spi2Id').value||uid(),poNumber:$('#spi2PoNumber').value.trim(),poNumbers:invoicePoNumbers({poNumber:$('#spi2PoNumber').value}),submissionNumber:$('#spi2SubmissionNumber').value.trim(),supplierId,invoiceNumber,invoiceDate:$('#spi2InvoiceDate').value,invoiceAmount:num($('#spi2InvoiceAmount').value),currency:$('#spi2Currency').value,invoiceNotes:$('#spi2InvoiceNotes').value.trim(),paidStatus,paidStatusOther:paidStatus==='Other'?paidStatusOther:'',invoiceFile:supplierInvoice2PendingFile,invoiceFileName:supplierInvoice2PendingFile?.name||'',...readSpi2CadFields()};for(let n=1;n<=4;n++){x['payment'+n+'Date']=$('#spi2Payment'+n+'Date').value;x['payment'+n+'Amount']=num($('#spi2Payment'+n+'Amount').value);x['payment'+n+'Comment']=$('#spi2Payment'+n+'Comment').value.trim();x['payment'+n+'File']=supplierPayment2PendingFiles[n-1];x['payment'+n+'FileName']=supplierPayment2PendingFiles[n-1]?.name||''}const i=state.supplierPaymentInvoices2.findIndex(v=>v.id===x.id);if(i>=0)state.supplierPaymentInvoices2[i]=x;else state.supplierPaymentInvoices2.push(x);save();closeSupplierPayment2InvoiceEditor();alert('Supplier invoice saved.')}
 function deleteSupplierPayment2Invoice(id){const x=(state.supplierPaymentInvoices2||[]).find(v=>v.id===id);if(!x||!confirm(`Move agency fee invoice ${x.invoiceNumber||''} to Head's Recycling Bin?`))return;moveToHeadsRecycleBin('supplierPaymentInvoice2','Suppliers to Agent Fee Payment',x,{collection:'supplierPaymentInvoices2'});state.supplierPaymentInvoices2=state.supplierPaymentInvoices2.filter(v=>v.id!==id);save();if(!$('#supplierPayment2InvoiceEditor').classList.contains('hidden'))closeSupplierPayment2InvoiceEditor();}
 window.openSupplierPayment2InvoiceEditor=openSupplierPayment2InvoiceEditor;window.deleteSupplierPayment2Invoice=deleteSupplierPayment2Invoice;window.openSupplierPayment2File=openSupplierPayment2File;window.removeSupplierPayment2File=removeSupplierPayment2File;window.openSavedSupplierPayment2File=openSavedSupplierPayment2File;
 
@@ -6777,7 +6828,9 @@ function ierInvoiceLine(source,x){
   if(source==='agencyFee'||source==='supplierPay'){
    const currency=x.currency||'CAD',amount=num(x.invoiceAmount),paid=supplierInvoicePaidTotal(x);
    const fully=amount>0&&paid>=amount-0.005;
-   return {date:x.invoiceDate||'',number:x.invoiceNumber,name:supplierNameById(x.supplierId),currency,amount,cad:ierToCad(amount,currency),paidCad:ierToCad(Math.min(paid,amount||paid),currency),status:fully?'Fully Paid':(paid>0?'Partially Paid':(x.paidStatus||'Not Paid'))};
+   const paidRate=currency!=='CAD'&&num(x.paidCadRate)>0?num(x.paidCadRate):0;
+   const toCad=v=>paidRate?v*paidRate:ierToCad(v,currency);
+   return {date:x.invoiceDate||'',number:x.invoiceNumber,name:supplierNameById(x.supplierId),paidRate,paidRateDate:paidRate?(x.paidCadDate||''):'',currency,amount,cad:toCad(amount),paidCad:toCad(Math.min(paid,amount||paid)),status:fully?'Fully Paid':(paid>0?'Partially Paid':(x.paidStatus||'Not Paid'))};
   }
   if(source==='mixed'){
    const currency=x.currency||'CAD',amount=num(String(x.invoiceAmount||'').replace(/,/g,'')),cad=ierToCad(amount,currency);
@@ -6860,11 +6913,19 @@ function ierAutoTotals(p){
  const undated=p.mode==='all'?0:ierAutoCollect().filter(l=>!l.date&&cfg.countAs[l.source]!=='Ignore').length;
  return {cfg,lines,bySource,income,expense,undated,counted};
 }
+// Shows e.g. "EUR 1,000.00 = CAD 1,481.20" per currency for foreign-currency invoices.
+function ierCurrencyBreakdownHtml(lines){
+ const by=new Map();
+ lines.filter(l=>l.currency&&l.currency!=='CAD').forEach(l=>{const t=by.get(l.currency)||{orig:0,cad:0,unrated:0};t.orig+=num(l.amount);t.cad+=num(l.cad);if(!l.paidRate)t.unrated++;by.set(l.currency,t);});
+ if(!by.size)return '';
+ const f=v=>v.toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
+ return [...by].map(([c,t])=>`<div class="ier-fx">${escapeHtml(c)} ${f(t.orig)} = <b>CAD ${f(t.cad)}</b>${t.unrated?` <span class="note">(${t.unrated} without a paid rate — Currency Setting rate used)</span>`:''}</div>`).join('');
+}
 function renderIerAuto(p,auto){
  const editable=canEditIncomeExpenses(),cfg=auto.cfg;
  $('#ierAutoBasis').value=cfg.basis;$('#ierAutoArchived').checked=cfg.includeArchived;
  $('#ierAutoBasis').disabled=!editable;$('#ierAutoArchived').disabled=!editable;
- $('#ierAutoRows').innerHTML=auto.bySource.map(s=>`<tr data-auto-source="${s.key}"><td><strong>${escapeHtml(s.label)}</strong><div class="note">${escapeHtml(s.hint||'')}</div></td><td><select ${editable?'':'disabled'} aria-label="Count ${escapeHtml(s.label)} as">${['Income','Expense','Ignore'].map(v=>`<option value="${v}" ${v===s.countAs?'selected':''}>${v==='Ignore'?'Do not count':v}</option>`).join('')}</select></td><td class="num">${s.count}</td><td class="num">${money(s.invoiced)}</td><td class="num">${money(s.paid)}</td><td class="num ${s.countAs==='Income'?'ier-pos':s.countAs==='Expense'?'ier-neg':''}">${s.countAs==='Ignore'?'—':(s.countAs==='Expense'?'−':'')+money(s.counted)}</td></tr>`).join('');
+ $('#ierAutoRows').innerHTML=auto.bySource.map(s=>`<tr data-auto-source="${s.key}"><td><strong>${escapeHtml(s.label)}</strong><div class="note">${escapeHtml(s.hint||'')}</div>${ierCurrencyBreakdownHtml(auto.lines.filter(l=>l.source===s.key))}</td><td><select ${editable?'':'disabled'} aria-label="Count ${escapeHtml(s.label)} as">${['Income','Expense','Ignore'].map(v=>`<option value="${v}" ${v===s.countAs?'selected':''}>${v==='Ignore'?'Do not count':v}</option>`).join('')}</select></td><td class="num">${s.count}</td><td class="num">CAD ${escapeHtml(num(s.invoiced).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2}))}</td><td class="num">CAD ${escapeHtml(num(s.paid).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2}))}</td><td class="num ${s.countAs==='Income'?'ier-pos':s.countAs==='Expense'?'ier-neg':''}">${s.countAs==='Ignore'?'—':(s.countAs==='Expense'?'−':'')+'CAD '+num(s.counted).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`).join('');
  $('#ierAutoFoot').innerHTML=`<tr><th colspan="5">Business Income (Invoices + Inventory)</th><th class="num ier-pos">${money(auto.income)}</th></tr><tr><th colspan="5">Business Expenses from Invoices</th><th class="num ier-neg">−${money(auto.expense)}</th></tr>`;
  const tenderPageTotal=(state.financialInvoices||[]).reduce((t,x)=>{try{return t+Math.round(financialCalculations(x).netProfit*100);}catch(e){return t;}},0)/100;
  const tenderHere=(auto.bySource.find(s=>s.key==='tender')||{}).invoiced||0;
@@ -6875,7 +6936,7 @@ function renderIerAuto(p,auto){
  if(first){$('#ierInvStart').value=ierData().inventoryStartDate||first.date;$('#ierInvStart').disabled=!editable;}
  const label=Object.fromEntries(ierAutoSources.map(s=>[s.key,s.label]));
  const shown=auto.lines.filter(l=>cfg.countAs[l.source]!=='Ignore').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- $('#ierAutoInvoiceRows').innerHTML=shown.map(l=>`<tr><td style="white-space:nowrap">${escapeHtml(l.date||'—')}</td><td>${escapeHtml(label[l.source])}${l.archived?' <span class="note">(archived)</span>':''}</td><td>${escapeHtml(l.number||'—')}</td><td>${escapeHtml(l.name||'—')}</td><td class="num">${escapeHtml(l.currency)} ${num(l.amount).toFixed(2)}</td><td class="num">${money(l.cad)}</td><td>${escapeHtml(l.status)}${l.warn?' <span class="ier-badge out">check</span>':''}</td><td class="num ${cfg.countAs[l.source]==='Income'?'ier-pos':'ier-neg'}">${money(auto.counted(l))}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No invoices in this period.</td></tr>';
+ $('#ierAutoInvoiceRows').innerHTML=shown.map(l=>`<tr><td style="white-space:nowrap">${escapeHtml(l.date||'—')}</td><td>${escapeHtml(label[l.source])}${l.archived?' <span class="note">(archived)</span>':''}</td><td>${escapeHtml(l.number||'—')}</td><td>${escapeHtml(l.name||'—')}</td><td class="num">${escapeHtml(l.currency)} ${num(l.amount).toFixed(2)}${l.currency!=='CAD'?`<div class="note">${l.paidRate?`paid rate ${escapeHtml(String(l.paidRate))}${l.paidRateDate?' on '+escapeHtml(l.paidRateDate):''}`:'Currency Setting rate (no paid rate entered)'}</div>`:''}</td><td class="num"><b>CAD ${escapeHtml(num(l.cad).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b></td><td>${escapeHtml(l.status)}${l.warn?' <span class="ier-badge out">check</span>':''}</td><td class="num ${cfg.countAs[l.source]==='Income'?'ier-pos':'ier-neg'}">${money(auto.counted(l))}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No invoices in this period.</td></tr>';
 }
 $('#ierAutoRows').addEventListener('change',event=>{
  const sel=event.target;if(!sel.matches('select')||!canEditIncomeExpenses())return;
@@ -7560,7 +7621,9 @@ if($('#backToSupplierPayment2List'))$('#backToSupplierPayment2List').onclick=clo
 if($('#cancelSupplierPayment2Invoice'))$('#cancelSupplierPayment2Invoice').onclick=closeSupplierPayment2InvoiceEditor;
 if($('#saveSupplierPayment2Invoice'))$('#saveSupplierPayment2Invoice').onclick=saveSupplierPayment2Invoice;
 if($('#deleteSupplierPayment2Invoice'))$('#deleteSupplierPayment2Invoice').onclick=()=>deleteSupplierPayment2Invoice($('#spi2Id').value);
-if($('#spi2PaidStatus'))$('#spi2PaidStatus').onchange=syncSupplierPaidOther2;
+if($('#spi2PaidStatus'))$('#spi2PaidStatus').onchange=()=>{syncSupplierPaidOther2();syncSpi2CadConverter();};
+['spi2Currency','spi2InvoiceAmount','spi2CadRate','spi2CadDate','spi2Payment1Date','spi2Payment2Date','spi2Payment3Date','spi2Payment4Date'].forEach(id=>{const e=$('#'+id);if(e){e.addEventListener('input',syncSpi2CadConverter);e.addEventListener('change',syncSpi2CadConverter);}});
+if($('#spi2CadFetch'))$('#spi2CadFetch').onclick=fetchSpi2BankOfCanadaRate;
 for(let n=1;n<=4;n++){const e=$('#spi2Payment'+n+'File');if(e)e.onchange=ev=>{readSupplierPayment2File(ev.target.files[0],n);ev.target.value=''}}
 
 Object.values(financialFieldMap).forEach(id=>{const e=$('#'+id);if(e){e.addEventListener('input',updateFinancialCalculations);e.addEventListener('change',updateFinancialCalculations);}});
