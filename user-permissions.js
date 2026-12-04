@@ -5,6 +5,7 @@
  function canPage(profile,id){
   if(['tenders','tender-suppliers','tender-supplier-items'].includes(id)||String(id).startsWith('country-'))return false;
   if(id==='transportation-records')id='transportation';
+  if(id==='transportation-calculator')id='transportation';
   if(id==='price-list')id='po-page';
   if(!profile||profile.active===false)return false;
   if(profile.role==='admin')return true;
