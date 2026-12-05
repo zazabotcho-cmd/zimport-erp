@@ -1,0 +1,23 @@
+INVENTORY IN STORE SELLING CALCULATOR - HOW IT WAS SOLD + PRE-SOLD FROM LCBO TRILLIUM (2026-12-05)
+
+1. How was it sold?
+   The Current Sale box has a new choice: Sold to Restaurant/Hotels, Sold through Online Store,
+   Sold through In Store (default). SOLD records the sale under the chosen channel on
+   Inventory IN STOCK Office/Warehouse (Restaurant/Hotels takes Licensed stock first,
+   Online Store / In Store take Non-Licensed first - same rules as the "Sold to" buttons).
+   Sales History shows the channel; Refund returns it to the same channel.
+
+2. Wines in LCBO Trillium warehouse can be sold too
+   The item list now also shows wines in Inventory in stock LCBO Trillium warehouse, even when
+   they are not available for sale there. "In Stock" shows Office/Warehouse and LCBO Trillium
+   separately. Items with no Office/Warehouse price use the In Stock Transportation retail price.
+
+3. Office/Warehouse first, then LCBO Trillium (PRE-SOLD)
+   SOLD takes the stock from Office/Warehouse first. If there is not enough, the rest is taken
+   off LCBO Trillium stock and marked PRE-SOLD (example: "PRE-SOLD here: 2 cases + 8 bottles,
+   Receipt #12"). The note shows on Inventory in stock LCBO Trillium warehouse (under Cases in
+   Stock) and in the calculator until you click "Picked Up" (stock does not change then).
+   Part cases on LCBO Trillium show as "X cases + Y bottles".
+   A refund puts a pre-sold part that is not picked up yet back to LCBO Trillium first.
+
+Files changed: index.html only.

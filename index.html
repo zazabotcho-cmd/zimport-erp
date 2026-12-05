@@ -1670,7 +1670,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
- <div class="section-head in-store-head"><div><h2>&#128722; Inventory In Store Selling Calculator</h2><p class="note">Items and prices from Inventory IN STOCK Office/Warehouse. Prices are per bottle, TAX/HST included (without HST shown in grey). SOLD takes the items from Office/Warehouse as "Sold through In Store".</p></div>
+ <div class="section-head in-store-head"><div><h2>&#128722; Inventory In Store Selling Calculator</h2><p class="note">Items and prices from Inventory IN STOCK Office/Warehouse and Inventory in stock LCBO Trillium warehouse. Prices are per bottle, TAX/HST included (without HST shown in grey). Choose how it was sold (Restaurant/Hotels, Online Store or In Store). SOLD takes the items from Office/Warehouse first; if there is not enough, the rest is taken from LCBO Trillium (also when not available for sale) and shown there as PRE-SOLD.</p></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end"><button type="button" style="background:#7c2d12;font-size:16px;padding:12px 18px" onclick="openInStorePriceList()">&#128424; PRINT PRICE LIST</button><button type="button" class="secondary" onclick="document.getElementById('inStoreHistoryBox').scrollIntoView({behavior:'smooth'})">Sales History</button><button type="button" class="secondary" onclick="editInStoreReceiptSettings()">Receipt Settings</button></div>
  </div>
  <div class="in-store-layout"><div class="in-store-main">
@@ -13493,6 +13493,18 @@ const IN_STORE_HST_RATE=13;
 let inStoreCart=[];
 function inStoreRound(v){return Math.round((Number(v)+Number.EPSILON)*100)/100;}
 function inStoreExHst(incl,rate=IN_STORE_HST_RATE){return inStoreRound(num(incl)/(1+num(rate)/100));}
+// Pre-sold LCBO Trillium stock: state.inventoryPreSold[key]=[{id,saleId,receiptNo,date,channel,bottles,bpc,availTaken,pickedUp}]
+function inStorePreSoldOpen(key){return ((state.inventoryPreSold||{})[key]||[]).filter(p=>!p.pickedUp&&num(p.bottles)>0);}
+function inStorePreSoldBottles(key){return inStorePreSoldOpen(key).reduce((t,p)=>t+num(p.bottles),0);}
+function inStoreBottlesAsCasesText(bottles,bpc){return bpc>0?officeCasesBottlesText(bottles/bpc,bpc):bottles.toLocaleString()+' bottles';}
+function inStoreTrilliumMap(){
+ const m=new Map();let rows=[];
+ try{rows=trilliumStockRows();}catch(e){rows=[];}
+ for(const t of rows)if(!m.has(t.key))m.set(t.key,t);
+ return m;
+}
+// Items from Inventory IN STOCK Office/Warehouse and Inventory in stock LCBO Trillium warehouse.
+// "bottles" = what can be sold: Office/Warehouse first, then LCBO Trillium (also when not available for sale there).
 function inStoreItems(){
  const grouped=new Map();
  for(const record of state.officeInventory||[]){
@@ -13501,15 +13513,33 @@ function inStoreItems(){
   const g=grouped.get(key)||{key,record,cases:0};
   g.cases+=num(record.cases);grouped.set(key,g);
  }
- return [...grouped.values()].map(g=>{
-  const r=g.record,bpc=num(r.bpc);
-  const price=officeInventoryPricing(r).finalRetailBottle;
-  const priced=price!==''&&price!=null&&Number.isFinite(Number(price));
-  const poNumber=r.poNumber||inventoryProformaPo(String(r.poId||decodeURIComponent(String(g.key).split('::')[0])))?.number||'';
-  return {key:g.key,itemNo:r.itemNo||'',product:r.product||'',poNumber,vendor:r.vendor||'',bpc,
-   cases:officeRoundCases(g.cases),bottles:Math.round(g.cases*bpc),price:priced?Number(price):null};
+ const trillium=inStoreTrilliumMap();
+ const keys=new Set(grouped.keys());
+ for(const t of trillium.values())if(num(t.cases)>0)keys.add(t.key);
+ const validPrice=v=>v!==''&&v!=null&&Number.isFinite(Number(v));
+ return [...keys].map(key=>{
+  const g=grouped.get(key),t=trillium.get(key),r=g?.record;
+  const bpc=num(r?.bpc)||num(t?.meta?.bpc);
+  const officeCases=officeRoundCases(g?.cases||0);
+  const officeBottles=Math.round(officeCases*bpc);
+  let price=r?officeInventoryPricing(r).finalRetailBottle:'';
+  let priceFrom='office';
+  if(!validPrice(price)&&officeBottles<=0&&t){price=inventoryProformaPo(t.meta.poId)?.inventoryProformaPricing?.finalRetailBottle;priceFrom='transportation';}
+  const trilliumCases=t?Math.max(0,num(t.cases)):0;
+  const trilliumBottles=Math.round(trilliumCases*bpc);
+  const poNumber=r?.poNumber||t?.meta?.poNumber||inventoryProformaPo(String(r?.poId||decodeURIComponent(String(key).split('::')[0])))?.number||'';
+  return {key,itemNo:r?.itemNo||t?.meta?.itemNo||'',product:r?.product||t?.meta?.product||'',poNumber,vendor:r?.vendor||t?.meta?.vendor||'',bpc,
+   inOffice:!!g,cases:officeCases,officeBottles,trilliumCases,trilliumBottles,
+   trilliumAvailable:t?inventoryAvailableForSale(key,trilliumCases):0,transportation:t?.transportation||'',trilliumMeta:t?.meta||null,
+   preSoldBottles:inStorePreSoldBottles(key),
+   bottles:officeBottles+trilliumBottles,price:validPrice(price)?Number(price):null,priceFrom};
  }).sort((a,b)=>String(a.product).localeCompare(String(b.product))||String(a.itemNo).localeCompare(String(b.itemNo)));
 }
+// Channel chosen for the current sale (Restaurant/Hotels, Online Store, In Store).
+let inStoreChannelId='inStore';
+function inStoreChannel(id){return officeSaleChannels().find(c=>c.id===(id||'inStore'))||officeSaleChannels().find(c=>c.id==='inStore');}
+function inStoreChannelText(id){const c=inStoreChannel(id);return (c.sold||'Sold to')+' '+c.label;}
+window.setInStoreChannel=v=>{inStoreChannelId=inStoreChannel(v).id;renderInStoreCart();};
 function inStoreLineTotals(line){
  const bottles=num(line.cases)*num(line.bpc)+num(line.bottles);
  const incl=inStoreRound(num(line.price)*bottles);
@@ -13535,19 +13565,21 @@ window.renderInStoreItems=()=>{
   const keyArg=encodeURIComponent(i.key);
   const left=i.bottles-(inCart.get(i.key)||0);
   const priceCell=i.price===null?'<small style="color:#b91c1c">No Final Retail Price</small>'
-   :`<b>${inventoryPriceMoney(i.price)}</b><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price))} no HST</small>`;
+   :`<b>${inventoryPriceMoney(i.price)}</b><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price))} no HST</small>${i.priceFrom==='transportation'?'<br><small style="color:#64748b">price from In Stock Transportation</small>':''}`;
   const caseCell=i.price===null||!i.bpc?'—'
    :`<b>${inventoryPriceMoney(inStoreRound(i.price*i.bpc))}</b><br><small style="color:#64748b">${inventoryPriceMoney(inStoreExHst(i.price*i.bpc))} no HST</small>`;
   return `<tr data-in-store-row="${escapeHtml(i.key)}">
    <td><b>${escapeHtml(i.product||'—')}</b><br><small style="color:#64748b"><b style="color:#334155">${escapeHtml(i.itemNo||'—')}</b> · PO # ${escapeHtml(i.poNumber||'—')}</small></td>
-   <td style="white-space:nowrap"><b>${officeCasesBottlesText(i.cases,i.bpc)}</b><br><small>${i.bottles.toLocaleString()} btl · ${i.bpc}/case${inCart.get(i.key)?`<br><span style="color:#15803d">${left.toLocaleString()} left after sale</span>`:''}</small></td>
+   <td style="white-space:nowrap"><div><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;background:#dcfce7;color:#14532d">Office/Warehouse</span> <b>${officeCasesBottlesText(i.cases,i.bpc)}</b></div>
+    ${i.trilliumCases>0||i.preSoldBottles>0?`<div style="margin-top:3px"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;background:#dbeafe;color:#1e3a8a">LCBO Trillium</span> <b>${officeCasesBottlesText(i.trilliumCases,i.bpc)}</b><br><small style="color:${i.trilliumAvailable>0?'#15803d':'#b45309'}">${i.trilliumAvailable>0?'Available for sale: '+officeCasesBottlesText(i.trilliumAvailable,i.bpc):'Not available for sale — can be pre-sold'}</small>${i.preSoldBottles>0?`<br><small style="color:#7c2d12;font-weight:700">Pre-sold there: ${inStoreBottlesAsCasesText(i.preSoldBottles,i.bpc)}</small>`:''}</div>`:''}
+    <small>${i.bottles.toLocaleString()} btl can be sold · ${i.bpc}/case${inCart.get(i.key)?`<br><span style="color:#15803d">${left.toLocaleString()} left after sale</span>${(inCart.get(i.key)||0)>i.officeBottles?`<br><span style="color:#7c2d12;font-weight:700">${inStoreBottlesAsCasesText((inCart.get(i.key)||0)-i.officeBottles,i.bpc)} pre-sold from LCBO Trillium</span>`:''}`:''}</small></td>
    <td>${priceCell}</td><td>${caseCell}</td>
    <td style="white-space:nowrap"><div style="display:flex;gap:6px;align-items:center">
     <label class="in-store-qty-label"><input type="text" inputmode="numeric" autocomplete="off" placeholder="cases" class="in-store-qty" style="display:block;width:70px;padding:7px 4px;margin-top:0" data-in-store-cases aria-label="Cases" onkeydown="if(event.key==='Enter')this.closest('tr').querySelector('[data-in-store-add]').click()"></label>
     <label class="in-store-qty-label"><input type="text" inputmode="numeric" autocomplete="off" placeholder="bottles" class="in-store-qty" style="display:block;width:70px;padding:7px 4px;margin-top:0" data-in-store-bottles aria-label="Bottles" onkeydown="if(event.key==='Enter')this.closest('tr').querySelector('[data-in-store-add]').click()"></label>
     <button type="button" data-in-store-add style="padding:9px 14px" onclick="addInStoreCartItem('${keyArg}',this)" ${i.bottles>0?'':'disabled'}>+ Add</button></div></td>
   </tr>`;
- }).join('')||'<tr><td colspan="5">No items found in Inventory IN STOCK Office/Warehouse.</td></tr>';
+ }).join('')||'<tr><td colspan="5">No items found in Inventory IN STOCK Office/Warehouse or LCBO Trillium warehouse.</td></tr>';
 };
 window.addInStoreCartItem=(encodedKey,button)=>{
  const key=decodeURIComponent(encodedKey);
@@ -13558,7 +13590,7 @@ window.addInStoreCartItem=(encodedKey,button)=>{
  const item=inStoreItems().find(i=>i.key===key);if(!item)return;
  const wanted=cases*item.bpc+bottles;
  const already=inStoreCart.filter(l=>l.key===key).reduce((t,l)=>t+num(l.cases)*num(l.bpc)+num(l.bottles),0);
- if(wanted+already>item.bottles){alert('Not enough stock. In stock: '+officeCasesBottlesText(item.cases,item.bpc)+' ('+item.bottles+' bottles)'+(already?', already in this sale: '+already+' bottles':'')+'.');return;}
+ if(wanted+already>item.bottles){alert('Not enough stock. Office/Warehouse: '+officeCasesBottlesText(item.cases,item.bpc)+', LCBO Trillium: '+officeCasesBottlesText(item.trilliumCases,item.bpc)+' ('+item.bottles+' bottles in total)'+(already?', already in this sale: '+already+' bottles':'')+'.');return;}
  const same=inStoreCart.find(l=>l.key===key&&l.price===item.price);
  if(same){same.cases+=cases;same.bottles+=bottles;}
  else inStoreCart.push({key,itemNo:item.itemNo,product:item.product,poNumber:item.poNumber,bpc:item.bpc,cases,bottles,price:item.price,listPrice:item.price});
@@ -13599,6 +13631,8 @@ window.renderInStoreCart=()=>{
  </table></div>
  <div class="in-store-bottom" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
   <div style="display:flex;flex-wrap:wrap;gap:8px">
+   <label style="flex:1 1 100%;font-weight:700">How was it sold?<select id="inStoreChannel" style="display:block;width:100%;font-weight:700" onchange="setInStoreChannel(this.value)">${officeSaleChannels().map(c=>`<option value="${c.id}" ${c.id===inStoreChannelId?'selected':''}>${escapeHtml((c.sold||'Sold to')+' '+c.label)}</option>`).join('')}</select>
+    <small style="font-weight:400;color:#64748b">${inStoreChannel(inStoreChannelId).licensed?'Takes Licensed stock first, then Non-Licensed.':'Takes Non-Licensed stock first, then Licensed.'} Office/Warehouse first, then LCBO Trillium (pre-sold).</small></label>
    <label>Payment<select id="inStorePayment" style="display:block"><option>Cash</option><option>Debit</option><option>Credit Card</option><option>E-Transfer</option><option>Other</option></select></label>
    <label style="flex:1">Customer (optional)<input id="inStoreCustomer" type="text" style="display:block;width:100%"></label>
    <label style="flex:1 1 100%">Note (optional)<input id="inStoreNote" type="text" style="display:block;width:100%"></label>
@@ -13608,7 +13642,7 @@ window.renderInStoreCart=()=>{
    <div style="display:flex;justify-content:space-between;gap:12px"><span>Subtotal (without HST)</span><b>${inventoryPriceMoney(t.subtotal)}</b></div>
    <div style="display:flex;justify-content:space-between;gap:12px"><span>HST ${IN_STORE_HST_RATE}%</span><b>${inventoryPriceMoney(t.hst)}</b></div>
    <div style="display:flex;justify-content:space-between;gap:12px;border-top:2px solid #cbd5e1;margin-top:6px;padding-top:6px;font-size:18px"><span>TOTAL (HST incl.)</span><b>${inventoryPriceMoney(t.total)}</b></div>
-   <small style="color:#64748b">${t.bottles.toLocaleString()} bottles in total · ${inStoreCart.length} item line${inStoreCart.length===1?'':'s'}</small>
+   <small style="color:#64748b">${t.bottles.toLocaleString()} bottles in total · ${inStoreCart.length} item line${inStoreCart.length===1?'':'s'}</small>${(()=>{const items=new Map(inStoreItems().map(i=>[i.key,i]));const w=new Map();for(const l of inStoreCart)w.set(l.key,(w.get(l.key)||0)+num(l.cases)*num(l.bpc)+num(l.bottles));const pre=[...w].map(([k,b])=>{const i=items.get(k);return i&&b>i.officeBottles?`<div>${escapeHtml(i.product||i.itemNo)}: <b>${inStoreBottlesAsCasesText(b-i.officeBottles,i.bpc)}</b></div>`:'';}).join('');return pre?`<div style="margin-top:8px;padding:6px 8px;background:#fff7ed;border-left:3px solid #c2410c;border-radius:4px;font-size:13px"><b style="color:#7c2d12">Pre-sold from LCBO Trillium warehouse</b> (not enough in Office/Warehouse):${pre}</div>`:'';})()}
    <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="secondary" onclick="clearInStoreCart()">Clear</button><button type="button" style="flex:1;background:#2e7d32;font-size:16px" onclick="completeInStoreSale()">SOLD</button></div>
   </div>
  </div>`;
@@ -13618,30 +13652,91 @@ window.completeInStoreSale=()=>{
  if(inStoreCart.some(l=>l.price==null||!Number.isFinite(Number(l.price)))){alert('Every item needs a price per bottle.');return;}
  const lines=inStoreCart.filter(l=>num(l.cases)*num(l.bpc)+num(l.bottles)>0);
  if(!lines.length){alert('Enter cases or bottles.');return;}
- // Check stock again for every item before taking anything.
+ const channel=inStoreChannel(document.getElementById('inStoreChannel')?.value||inStoreChannelId);
+ // Check stock again for every item before taking anything (Office/Warehouse + LCBO Trillium).
  const items=new Map(inStoreItems().map(i=>[i.key,i]));
  const wanted=new Map();for(const l of lines)wanted.set(l.key,(wanted.get(l.key)||0)+num(l.cases)*num(l.bpc)+num(l.bottles));
- for(const [key,bottles] of wanted){const i=items.get(key);if(!i||bottles>i.bottles){alert('Not enough stock for '+(i?.product||key)+' (in stock: '+(i?.bottles||0)+' bottles).');renderInStoreCalculator();return;}}
+ for(const [key,bottles] of wanted){const i=items.get(key);if(!i||bottles>i.bottles){alert('Not enough stock for '+(i?.product||key)+' (Office/Warehouse + LCBO Trillium: '+(i?.bottles||0)+' bottles).');renderInStoreCalculator();return;}}
+ const preSoldText=[...wanted].map(([key,bottles])=>{const i=items.get(key);const pre=bottles-i.officeBottles;return pre>0?'\n  '+(i.product||i.itemNo)+': '+inStoreBottlesAsCasesText(pre,i.bpc):'';}).join('');
  const t=inStoreSaleTotals(lines);
- if(!confirm('Mark this sale as SOLD?\n\nSubtotal (without HST): '+inventoryPriceMoney(t.subtotal)+'\nHST '+IN_STORE_HST_RATE+'%: '+inventoryPriceMoney(t.hst)+'\nTOTAL: '+inventoryPriceMoney(t.total)+'\n\nThe items are taken from Inventory IN STOCK Office/Warehouse (Sold through In Store).'))return;
- const channel=officeSaleChannels().find(c=>c.id==='inStore');
+ if(!confirm('Mark this sale as SOLD?\n\n'+inStoreChannelText(channel.id)+'\nSubtotal (without HST): '+inventoryPriceMoney(t.subtotal)+'\nHST '+IN_STORE_HST_RATE+'%: '+inventoryPriceMoney(t.hst)+'\nTOTAL: '+inventoryPriceMoney(t.total)+'\n\nThe items are taken from Inventory IN STOCK Office/Warehouse first ('+inStoreChannelText(channel.id)+').'+(preSoldText?'\n\nNot enough in Office/Warehouse — PRE-SOLD from LCBO Trillium warehouse:'+preSoldText:'')))return;
+ const sales=state.inStoreSales??=[];
+ const receiptNo=sales.reduce((m,s)=>Math.max(m,num(s.receiptNo)),0)+1;
+ const saleId=uid(),date=new Date().toISOString();
+ const preSoldByLine=[];
  for(const l of lines){
-  const qty=officeRoundCases(l.bpc>0?(num(l.cases)*l.bpc+num(l.bottles))/l.bpc:num(l.cases));
+  const lineBottles=num(l.cases)*num(l.bpc)+num(l.bottles);
+  const officeNow=Math.round(officeInventoryRecords(l.key).reduce((s,r)=>s+num(r.cases),0)*num(l.bpc));
+  const fromTrillium=Math.max(0,lineBottles-officeNow);
+  preSoldByLine.push(fromTrillium);
+  if(fromTrillium>0){
+   // Not enough in Office/Warehouse: take the rest from LCBO Trillium (even when not available for sale there) and note it as pre-sold.
+   const item=items.get(l.key);
+   const tNow=inStoreTrilliumMap().get(l.key);
+   const trilliumCases=Math.max(0,num(state.inventoryCaseOverrides?.[l.key]??tNow?.cases));
+   const q=officeRoundCases(num(l.bpc)>0?fromTrillium/num(l.bpc):fromTrillium);
+   const availBefore=inventoryAvailableForSale(l.key,trilliumCases);
+   applyInventoryPurchase(l.key,trilliumCases,channel.licensed?0:q,channel.licensed?q:0,{...(tNow?.meta||item?.trilliumMeta||{})});
+   const availAfter=num(state.inventorySaleAvailability?.[l.key]);
+   ((state.inventoryPreSold??={})[l.key]??=[]).push({id:uid(),saleId,receiptNo,date,channel:channel.id,bottles:fromTrillium,bpc:num(l.bpc),availTaken:officeRoundCases(Math.max(0,availBefore-availAfter)),pickedUp:false,customer:(document.getElementById('inStoreCustomer')?.value||'').trim()});
+  }
+  const qty=officeRoundCases(l.bpc>0?lineBottles/l.bpc:num(l.cases));
   const error=applyOfficeChannelSale(l.key,channel,qty,Number(l.price));
   if(error){alert(error);break;}
  }
- const sales=state.inStoreSales??=[];
- const receiptNo=sales.reduce((m,s)=>Math.max(m,num(s.receiptNo)),0)+1;
- const sale={id:uid(),receiptNo,date:new Date().toISOString(),hstRate:IN_STORE_HST_RATE,
+ const sale={id:saleId,receiptNo,date,hstRate:IN_STORE_HST_RATE,channel:channel.id,
   payment:document.getElementById('inStorePayment')?.value||'',customer:(document.getElementById('inStoreCustomer')?.value||'').trim(),note:(document.getElementById('inStoreNote')?.value||'').trim(),
-  lines:lines.map(l=>{const x=inStoreLineTotals(l);return {inventoryKey:l.key,itemNo:l.itemNo,product:l.product,poNumber:l.poNumber,bpc:l.bpc,cases:num(l.cases),bottles:num(l.bottles),totalBottles:x.bottles,price:Number(l.price),priceExHst:inStoreExHst(l.price),amountExHst:x.excl,hst:x.hst,amount:x.incl};}),
+  lines:lines.map((l,idx)=>{const x=inStoreLineTotals(l);return {inventoryKey:l.key,itemNo:l.itemNo,product:l.product,poNumber:l.poNumber,bpc:l.bpc,cases:num(l.cases),bottles:num(l.bottles),totalBottles:x.bottles,preSoldTrilliumBottles:preSoldByLine[idx]||0,price:Number(l.price),priceExHst:inStoreExHst(l.price),amountExHst:x.excl,hst:x.hst,amount:x.incl};}),
   subtotal:t.subtotal,hst:t.hst,total:t.total,createdBy:window.ZimportOnline?.profile?.full_name||window.ZimportOnline?.user?.email||''};
  sales.push(sale);
  inStoreCart=[];
  save();
  renderOfficeInventory();renderHeadInventory();renderInStoreCalculator();
- if(confirm('Sale saved — Receipt #'+receiptNo+'.\nTotal: '+inventoryPriceMoney(t.total)+'\n\nPrint the receipt now?'))printInStoreReceipt(sale.id);
+ if(confirm('Sale saved — Receipt #'+receiptNo+' ('+inStoreChannelText(channel.id)+').\nTotal: '+inventoryPriceMoney(t.total)+(preSoldText?'\n\nPre-sold from LCBO Trillium warehouse:'+preSoldText+'\n(shown on Inventory in stock LCBO Trillium warehouse until you mark it Picked Up)':'')+'\n\nPrint the receipt now?'))printInStoreReceipt(sale.id);
 };
+// Refund of a pre-sold line: the pre-sold LCBO Trillium part (not picked up yet) goes back to LCBO Trillium first.
+function returnInStorePreSoldToTrillium(sale,key,channel,bottles){
+ const open=((state.inventoryPreSold||{})[key]||[]).filter(p=>p.saleId===sale.id&&!p.pickedUp&&num(p.bottles)>0);
+ let left=bottles,back=0,avail=0,bpc=0;
+ for(const p of open){
+  if(left<=0)break;
+  const take=Math.min(left,num(p.bottles));
+  avail+=num(p.bottles)>0?num(p.availTaken)*take/num(p.bottles):0;
+  p.availTaken=officeRoundCases(Math.max(0,num(p.availTaken)-(num(p.bottles)>0?num(p.availTaken)*take/num(p.bottles):0)));
+  p.bottles=num(p.bottles)-take;bpc=num(p.bpc)||bpc;
+  left-=take;back+=take;
+ }
+ if(back<=0)return 0;
+ const qty=officeRoundCases(bpc>0?back/bpc:back);
+ const records=officeInventoryRecords(key);
+ const inGroup=officeCasesForCustomer(records,channel.licensed);
+ const first=Math.min(qty,inGroup);
+ deductOfficeInventoryCases(records,first,channel.licensed);
+ if(qty-first>1e-9)deductOfficeInventoryCases(records,officeRoundCases(qty-first));
+ const tNow=inStoreTrilliumMap().get(key);
+ const before=Math.max(0,num(state.inventoryCaseOverrides?.[key]??tNow?.cases));
+ (state.inventoryCaseOverrides??={})[key]=officeRoundCases(before+qty);
+ inventoryCasesChanged(key,before,before+qty);
+ (state.inventorySaleAvailability??={})[key]=officeRoundCases(num(state.inventorySaleAvailability[key])+avail);
+ state.inventoryPreSold[key]=state.inventoryPreSold[key].filter(p=>num(p.bottles)>0||p.pickedUp);
+ return back;
+}
+// "Picked Up" on LCBO Trillium: the pre-sold wine has left the warehouse; only the note is removed (stock was already taken off).
+window.markInventoryPreSoldPickedUp=encodedKey=>{
+ const key=decodeURIComponent(String(encodedKey||''));
+ const open=inStorePreSoldOpen(key);if(!open.length)return;
+ const bpc=num(open[0].bpc);
+ if(!confirm('Mark the pre-sold wine as picked up from LCBO Trillium warehouse?\n\n'+open.map(p=>'Receipt #'+p.receiptNo+' — '+inStoreBottlesAsCasesText(num(p.bottles),num(p.bpc)||bpc)).join('\n')+'\n\nThe note is removed. Stock does not change (it was already taken off when sold).'))return;
+ const now=new Date().toISOString();
+ for(const p of open){p.pickedUp=true;p.pickedUpAt=now;}
+ save();renderHeadInventory();window.renderInStoreCalculator?.();
+};
+function inventoryPreSoldNote(key,keyArg){
+ const open=inStorePreSoldOpen(key);if(!open.length)return '';
+ const bpc=num(open[0].bpc);
+ const total=open.reduce((t,p)=>t+num(p.bottles),0);
+ return `<div style="margin:8px 0;padding:6px 8px;background:#fff7ed;border-left:3px solid #c2410c;border-radius:4px;white-space:normal;min-width:180px"><b style="color:#7c2d12">PRE-SOLD here: ${inStoreBottlesAsCasesText(total,bpc)}</b><br><small style="color:#7c2d12">Still in LCBO Trillium, already taken off the stock above.</small>${open.map(p=>`<br><small>Receipt #${escapeHtml(String(p.receiptNo))} · ${escapeHtml(inStoreChannelText(p.channel))} · ${inStoreBottlesAsCasesText(num(p.bottles),num(p.bpc)||bpc)}${p.customer?' · '+escapeHtml(p.customer):''} · ${escapeHtml(new Date(p.date).toLocaleDateString('en-CA'))}</small>`).join('')}<br><button type="button" class="secondary small" style="margin-top:4px" onclick="markInventoryPreSoldPickedUp('${keyArg}')">Picked Up</button></div>`;
+}
 // Core of "Sold through <channel>": takes stock from Office/Warehouse and records the sale. Returns an error text or ''.
 function applyOfficeChannelSale(key,channel,qty,price){
   const records=officeInventoryRecords(key);
@@ -13680,7 +13775,7 @@ window.renderInStoreHistory=()=>{
   const day=localDay(s.date);
   if(from&&day<from)return false;if(to&&day>to)return false;
   if(!q)return true;
-  return [s.receiptNo,s.customer,s.payment,s.note,...(s.refunds||[]).map(r=>'R-'+r.refundNo),...(s.lines||[]).flatMap(l=>[l.itemNo,l.product])].join(' ').toLowerCase().includes(q);
+  return [s.receiptNo,s.customer,s.payment,s.note,inStoreChannelText(s.channel),...(s.refunds||[]).map(r=>'R-'+r.refundNo),...(s.lines||[]).flatMap(l=>[l.itemNo,l.product])].join(' ').toLowerCase().includes(q);
  }).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const sum=list.reduce((t,s)=>{const r=inStoreRefundTotals(s);return {subtotal:t.subtotal+num(s.subtotal)-r.subtotal,hst:t.hst+num(s.hst)-r.hst,total:t.total+num(s.total)-r.total,refunds:t.refunds+r.total};},{subtotal:0,hst:0,total:0,refunds:0});
  const summary=document.getElementById('inStoreHistorySummary');
@@ -13688,7 +13783,7 @@ window.renderInStoreHistory=()=>{
  body.innerHTML=list.map(s=>`<tr>
   <td><b>#${escapeHtml(String(s.receiptNo))}</b></td>
   <td>${escapeHtml(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</td>
-  <td>${(s.lines||[]).map(l=>`<div><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))} × ${inventoryPriceMoney(l.price)}</div>`).join('')}
+  <td><div style="margin-bottom:3px"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;background:${inStoreChannel(s.channel).licensed?'#ede9fe;color:#4c1d95':'#dcfce7;color:#14532d'}">${escapeHtml(inStoreChannelText(s.channel))}</span></div>${(s.lines||[]).map(l=>`<div><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))} × ${inventoryPriceMoney(l.price)}${num(l.preSoldTrilliumBottles)>0?`<br><small style="color:#7c2d12;font-weight:700">of which ${inStoreBottlesAsCasesText(num(l.preSoldTrilliumBottles),num(l.bpc))} pre-sold from LCBO Trillium</small>`:''}</div>`).join('')}
    ${(s.refunds||[]).map(r=>`<div style="margin-top:6px;padding:5px 8px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:4px"><b style="color:#b91c1c">Refund R-${escapeHtml(String(r.refundNo))}</b> <small>${escapeHtml(new Date(r.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</small>${(r.lines||[]).map(l=>`<div><small>${escapeHtml(l.itemNo||'')} ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))}</small></div>`).join('')}${r.reason?`<small style="color:#64748b">Reason: ${escapeHtml(r.reason)}</small>`:''}<div><b style="color:#b91c1c">-${inventoryPriceMoney(r.total)}</b> <small>(HST -${inventoryPriceMoney(r.hst)})</small> <button type="button" class="secondary small" onclick="printInStoreReceipt('${encodeURIComponent(s.id)}','${encodeURIComponent(r.id)}')">&#128424; Refund Receipt</button></div></div>`).join('')}</td>
   <td>${escapeHtml(s.payment||'—')}${s.customer?`<br><small>${escapeHtml(s.customer)}</small>`:''}${s.note?`<br><small style="color:#64748b">${escapeHtml(s.note)}</small>`:''}</td>
   <td>${inventoryPriceMoney(s.subtotal)}</td><td>${inventoryPriceMoney(s.hst)}</td><td><b>${inventoryPriceMoney(s.total)}</b></td>
@@ -13740,7 +13835,7 @@ window.refundInStoreSale=encodedId=>{
  dialog.style.maxWidth='980px';dialog.style.width='94vw';
  dialog.innerHTML=`<form method="dialog">
   <h3 style="margin-top:0;color:#b91c1c">Refund — Receipt #${escapeHtml(String(sale.receiptNo))} <small style="color:#64748b;font-weight:400">${escapeHtml(new Date(sale.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</small></h3>
-  <p style="margin:0 0 10px"><small>Enter the cases and/or bottles the customer brings back. They go back to Inventory IN STOCK Office/Warehouse and are taken off "Sold through In Store".</small></p>
+  <p style="margin:0 0 10px"><small>Enter the cases and/or bottles the customer brings back. They go back to Inventory IN STOCK Office/Warehouse and are taken off "${escapeHtml(inStoreChannelText(sale.channel))}". A pre-sold part that is still in LCBO Trillium goes back to LCBO Trillium first.</small></p>
   <div class="table-wrap"><table style="min-width:0"><thead><tr><th>Item</th><th>Sold</th><th>Can refund</th><th>Price / bottle (HST incl.)</th><th>Refund</th></tr></thead><tbody>
   ${lines.map(l=>`<tr><td><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')}<br><small style="color:#64748b">${num(l.bpc)} per case</small></td>
    <td>${escapeHtml(inStoreQtyText(l.cases,l.bottles))}<br><small>${num(l.totalBottles)} bottles</small></td>
@@ -13786,21 +13881,24 @@ window.refundInStoreSale=encodedId=>{
   // Every item must still have this many bottles recorded as Sold through In Store.
   for(const l of r.lines){
    const metrics=state.inventorySalesMetrics?.[l.inventoryKey];
-   const soldBottles=Math.round(officeChannelSoldCases(metrics,'inStore')*num(l.bpc));
+   const soldBottles=Math.round(officeChannelSoldCases(metrics,inStoreChannel(sale.channel).id)*num(l.bpc));
    const record=(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey&&!x.inventoryArchived)||(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey);
-   if(!record||!metrics||soldBottles<l.totalBottles){e.preventDefault();error.textContent=(l.product||l.itemNo)+': '+(!record?'the item is no longer on Inventory IN STOCK Office/Warehouse.':'only '+soldBottles+' bottles are recorded as Sold through In Store (maybe already returned with "Return").');error.hidden=false;return;}
+   if(!record||!metrics||soldBottles<l.totalBottles){e.preventDefault();error.textContent=(l.product||l.itemNo)+': '+(!record?'the item is no longer on Inventory IN STOCK Office/Warehouse.':'only '+soldBottles+' bottles are recorded as '+inStoreChannelText(sale.channel)+' (maybe already returned with "Return").');error.hidden=false;return;}
   }
   result={lines:r.lines,reason:form.elements.reason.value.trim()};
  });
  dialog.addEventListener('close',()=>{
   dialog.remove();
   if(dialog.returnValue!=='ok'||!result)return;
-  const channel=officeSaleChannels().find(c=>c.id==='inStore');
+  const channel=inStoreChannel(sale.channel);
+  let toTrillium=0;
   for(const l of result.lines){
    const record=(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey&&!x.inventoryArchived)||(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey);
    const metrics=state.inventorySalesMetrics[l.inventoryKey];
    const qty=officeRoundCases(num(l.bpc)>0?l.totalBottles/num(l.bpc):l.totalBottles);
    applyOfficeChannelReturn(l.inventoryKey,record,metrics,channel,qty,l.amount);
+   const back=returnInStorePreSoldToTrillium(sale,l.inventoryKey,channel,l.totalBottles);
+   if(back){l.toTrilliumBottles=back;toTrillium+=back;}
   }
   const t=result.lines.reduce((s,l)=>({subtotal:inStoreRound(s.subtotal+l.amountExHst),hst:inStoreRound(s.hst+l.hst),total:inStoreRound(s.total+l.amount)}),{subtotal:0,hst:0,total:0});
   const refundNo=(state.inStoreSales||[]).reduce((m,s)=>m+(s.refunds||[]).length,0)+1;
@@ -13808,7 +13906,7 @@ window.refundInStoreSale=encodedId=>{
   (sale.refunds??=[]).push(refund);
   save();
   renderOfficeInventory();renderHeadInventory();renderInStoreCalculator();
-  if(confirm('Refund R-'+refundNo+' saved: '+inventoryPriceMoney(t.total)+' (HST '+inventoryPriceMoney(t.hst)+').\nThe items are back in Inventory IN STOCK Office/Warehouse.\n\nPrint the refund receipt now?'))printInStoreReceipt(encodeURIComponent(sale.id),encodeURIComponent(refund.id));
+  if(confirm('Refund R-'+refundNo+' saved: '+inventoryPriceMoney(t.total)+' (HST '+inventoryPriceMoney(t.hst)+').\nThe items are back in Inventory IN STOCK Office/Warehouse'+(toTrillium?' ('+toTrillium+' pre-sold bottles back to LCBO Trillium warehouse)':'')+'.\n\nPrint the refund receipt now?'))printInStoreReceipt(encodeURIComponent(sale.id),encodeURIComponent(refund.id));
  });
  document.body.appendChild(dialog);dialog.showModal();
 };
@@ -13845,15 +13943,16 @@ window.openInStorePriceList=()=>{
  for(const i of inStoreItems()){
   const r=entry(i.product,i.bpc);
   if(r.price==null&&i.price!=null)r.price=i.price;
-  r.stock+=i.bottles;
-  if(i.bottles>0)r.where.push({place:'Office/Warehouse',text:officeCasesBottlesText(i.cases,i.bpc)});
+  if(!i.inOffice)continue;
+  r.stock+=i.officeBottles;
+  if(i.officeBottles>0)r.where.push({place:'Office/Warehouse',text:officeCasesBottlesText(i.cases,i.bpc)});
  }
  let trillium=[];try{trillium=trilliumStockRows().filter(t=>t.cases>0);}catch(e){trillium=[];}
  for(const t of trillium){
   const r=entry(t.meta.product,t.meta.bpc);
   if(r.price==null){const pr=inventoryProformaPo(t.meta.poId)?.inventoryProformaPricing?.finalRetailBottle;if(pr!==''&&pr!=null&&Number.isFinite(Number(pr)))r.price=Number(pr);}
-  r.stock+=t.cases*num(t.meta.bpc);
-  r.where.push({place:'LCBO Trillium',text:t.cases.toLocaleString()+' case'+(t.cases===1?'':'s')+' · '+t.transportation});
+  r.stock+=Math.round(t.cases*num(t.meta.bpc));
+  r.where.push({place:'LCBO Trillium',text:officeCasesBottlesText(t.cases,num(t.meta.bpc))+' · '+t.transportation});
  }
  const rows=[...seen.values()].sort((a,b)=>String(a.product).localeCompare(String(b.product)));
  const whereCell=r=>r.where.length?r.where.map(w=>`<div style="white-space:nowrap"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;${w.place==='Office/Warehouse'?'background:#dcfce7;color:#14532d':'background:#dbeafe;color:#1e3a8a'}">${w.place}</span> <small>${escapeHtml(w.text)}</small></div>`).join(''):'<small style="color:#94a3b8">No stock</small>';
@@ -14144,7 +14243,7 @@ function renderTransportationInventory(statisticsCards){
     <td><b>${r.bottles.toLocaleString()} Btls${r.bottleSize?'/'+escapeHtml(r.bottleSize):''}</b></td>
     <td>${escapeHtml(r.shipment)}</td>
     <td class="inventory-transport-status-cell" data-global-status-cell="1"><div class="inventory-transport-status"><span class="global-status-badge inventory-transport-status-label">${escapeHtml(r.transportStatus)}</span><div class="inventory-transport-status-date"><small>Updated</small><time datetime="${escapeHtml(r.statusDate||'')}">${escapeHtml(r.statusDate?formatTransportationDate(r.statusDate):'Date not recorded')}</time></div></div></td>
-    <td><b>${r.cases.toLocaleString()}</b> <button type="button" class="secondary small" onclick="updateInventoryCases('${keyArg}',${r.cases})">Update</button><div style="margin:8px 0"><b>Available for Sale: ${saleAvailable.toLocaleString()}</b><br><small>${saleAvailable>0?'Available for sale':'Not available for sale'}</small> <button type="button" class="secondary small" onclick="markInventoryAvailableForSale('${keyArg}',${r.cases})">Set Available for Sale</button></div>${zeroControls}</td>
+    <td><b>${Number.isInteger(r.cases)?r.cases.toLocaleString():officeCasesBottlesText(r.cases,r.bpc)}</b> <button type="button" class="secondary small" onclick="updateInventoryCases('${keyArg}',${r.cases})">Update</button>${inventoryPreSoldNote(String(r.inventoryKey),keyArg)}<div style="margin:8px 0"><b>Available for Sale: ${saleAvailable.toLocaleString()}</b><br><small>${saleAvailable>0?'Available for sale':'Not available for sale'}</small> <button type="button" class="secondary small" onclick="markInventoryAvailableForSale('${keyArg}',${r.cases})">Set Available for Sale</button></div>${zeroControls}</td>
     <td>${inventoryProformaPriceCell(r.poId,inventoryProformaPo(r.poId)?.inventoryProformaPricing||r.proformaPricing)}</td>
     <td><b>${inventoryPriceMoney(inventoryProformaTotal(r.cases,inventoryProformaPo(r.poId)?.inventoryProformaPricing||r.proformaPricing,r.bpc))}</b></td>
     <td><div style="display:flex;align-items:center;gap:5px;min-width:110px"><input type="number" min="0" step="0.01" inputmode="decimal" style="width:85px" aria-label="TAX/HST percentage" value="${escapeHtml(String((inventoryProformaPo(r.poId)?.inventoryProformaPricing||r.proformaPricing)?.hstPercent??13))}" data-inventory-price-po="${escapeHtml(poIdArg)}" data-inventory-price-field="hstPercent" onchange="updateInventoryProformaPrice('${poIdArg}','hstPercent',this)"><span>%</span></div>
