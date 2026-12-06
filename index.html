@@ -3367,7 +3367,9 @@ function winnerTenderAgencyFee(item,bottlesPerCase){
  if(!valid(item.quotePerCase)||!valid(supplier)||!valid(transport)||units<=0)return null;
  const currency=item.quotationCurrency||'CAD';
  const transportCurrency=item.supplierConsolidationTransportCurrency||currency;
- const offeredCaseCad=num(item.quotePerCase)*currencyToCadRate(currency);
+ // The LCBO offered quote has its own currency (Offered Currency); the supplier price uses the Quotation Currency.
+ const offeredCurrency=item.offeredQuoteCurrency||currency;
+ const offeredCaseCad=num(item.quotePerCase)*currencyToCadRate(offeredCurrency);
  const supplierCaseCad=num(supplier)*currencyToCadRate(currency);
  const transportationCaseCad=num(transport)*units*currencyToCadRate(transportCurrency);
  return (offeredCaseCad-supplierCaseCad-transportationCaseCad)/units;
