@@ -17376,21 +17376,76 @@ function shippingCaseLabelItemData(po){
  });
  return {names:names.join(' / ')||'—',itemNos:itemNos.join(' / ')||'—',sizes:sizes.join(' / ')||'—',caseQty:caseQty.join(' / ')||'—'};
 }
+const SHIPPING_LABEL_EMAIL_FROM='imports@zimportglobal.com';
+function shippingCaseLabelPoScc(po,line){
+ // Case SCC / GTIN-14 exactly as saved on the PO (PO item line first, then the single-item PO value).
+ const pick=v=>String(v??'').replace(/\s+/g,'').trim();
+ return pick(line?.sccCode)||pick(line?.sccNumber)||pick(line?.caseSccCode)||pick(line?.gtin14)||((po?.lines||[]).length===1?pick(po?.shippingCaseSccCode):'')||'';
+}
+function unlockShippingCaseLabelScc(btn){const input=btn.parentElement.querySelector('input[data-field="gtin"]');if(!input)return;input.readOnly=false;input.style.background='';input.removeAttribute('data-imported');btn.remove();input.focus();input.select();}
+function shippingCaseLabelVendorEmails(pos){
+ const out=[];
+ pos.forEach(po=>{const ids=[...(po.vendorSupplierIds||[]),...(po.supplierIds||[])];const names=(typeof poVendorNameList==='function'?poVendorNameList(po):(po.supplierNames||[])).map(n=>n.toLowerCase());
+  (state.suppliers||[]).filter(s=>ids.includes(s.id)||names.includes(String(s.name||'').trim().toLowerCase())).forEach(s=>{const e=String(s.supplierEmail||s.email1||s.email||'').trim();if(e)out.push(e);});});
+ return [...new Set(out.map(e=>e.toLowerCase()))];
+}
+function shippingCaseLabelPrepareEmail(pos){
+ const box=document.getElementById('caseLabelEmailSend');if(!box)return;
+ box.checked=false;document.getElementById('caseLabelEmailFields').style.display='none';
+ const nums=[...new Set(pos.map(p=>String(p.number||'').trim()).filter(Boolean))];
+ document.getElementById('caseLabelEmailTo').value=shippingCaseLabelVendorEmails(pos).join(', ');
+ document.getElementById('caseLabelEmailCc').value='';
+ document.getElementById('caseLabelEmailSubject').value='Shipping Case Labels — PO # '+(nums.join(', ')||'');
+ document.getElementById('caseLabelEmailBody').value='Hello,\n\nPlease find attached the shipping case labels for PO # '+(nums.join(', ')||'')+'.\nPlease print and apply one label to each shipping case.\n\nThank you,\nZimport Global Corporation\n'+SHIPPING_LABEL_EMAIL_FROM;
+}
+function toggleShippingCaseLabelEmail(box){document.getElementById('caseLabelEmailFields').style.display=box.checked?'':'none';if(box.checked)document.getElementById('caseLabelEmailTo').focus();}
+function shippingCaseLabelEmailList(v){return [...new Set(String(v||'').split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean))];}
+function shippingCaseLabelEmailValid(e){return /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[A-Za-z]{2,}$/.test(e);}
+function bytesToBase64(bytes){let bin='';const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));return btoa(bin);}
+let shippingCaseLabelLastEmail=null;
+async function sendShippingCaseLabelEmail(files,msg){
+ const status=document.getElementById('caseLabelEmailStatus');
+ const show=(html,color)=>{status.innerHTML=html;status.style.color=color||'';status.style.display='';};
+ shippingCaseLabelLastEmail={files,msg};
+ show('Sending email from '+SHIPPING_LABEL_EMAIL_FROM+' to '+escapeHtml(msg.to.join(', '))+'…');
+ ensureEmailNotificationState();
+ try{
+  const client=window.ZimportOnline?.client;
+  if(!client?.functions?.invoke)throw new Error('The cloud connection is not active. Sign in to the online program to send email.');
+  const attachments=files.map(f=>({filename:f.name,contentType:'application/pdf',content:bytesToBase64(f.bytes)}));
+  const {data,error}=await client.functions.invoke('send-label-email',{body:{to:msg.to,cc:msg.cc,subject:msg.subject,text:msg.text,attachments}});
+  if(error){let m=error.message;try{m=(await error.context.json()).error||m;}catch{}throw new Error(m);}
+  if(data?.error)throw new Error(data.error);
+  state.emailNotificationLog.push({id:uid(),from:SHIPPING_LABEL_EMAIL_FROM,to:msg.to,cc:msg.cc,subject:msg.subject,type:'shipping-case-labels',referenceId:msg.poIds.join(','),attachments:files.map(f=>f.name),status:'Sent',createdAt:new Date().toISOString()});save();
+  show('✓ Email sent from '+SHIPPING_LABEL_EMAIL_FROM+' to '+escapeHtml(msg.to.join(', '))+(msg.cc.length?' (CC: '+escapeHtml(msg.cc.join(', '))+')':'')+' with '+files.length+' PDF label'+(files.length>1?'s':'')+' attached.','#1a7f37');
+ }catch(err){
+  const reason=String(err?.message||err);
+  state.emailNotificationLog.push({id:uid(),from:SHIPPING_LABEL_EMAIL_FROM,to:msg.to,cc:msg.cc,subject:msg.subject,type:'shipping-case-labels',referenceId:msg.poIds.join(','),attachments:files.map(f=>f.name),status:'Failed',error:reason,createdAt:new Date().toISOString()});save();
+  show('✗ Email was not sent: '+escapeHtml(reason)+'<br><span style="color:#333">The PDF labels were still downloaded.</span><div class="action-buttons" style="margin-top:8px"><button type="button" class="secondary small" style="width:auto" onclick="retryShippingCaseLabelEmail()">Try Sending Again</button><button type="button" class="secondary small" style="width:auto" onclick="openShippingCaseLabelMailApp()">Open in My Email App Instead</button></div>','#b42318');
+ }
+}
+function retryShippingCaseLabelEmail(){if(shippingCaseLabelLastEmail)sendShippingCaseLabelEmail(shippingCaseLabelLastEmail.files,shippingCaseLabelLastEmail.msg);}
+function openShippingCaseLabelMailApp(){const m=shippingCaseLabelLastEmail?.msg;if(!m)return;const q=new URLSearchParams();if(m.cc.length)q.set('cc',m.cc.join(','));q.set('subject',m.subject);q.set('body',m.text+'\n\n(Attach the downloaded Shipping Case Label PDF files before sending.)');location.href='mailto:'+m.to.map(encodeURIComponent).join(',')+'?'+q.toString().replace(/\+/g,'%20');}
 function openShippingCaseLabelGenerator(poId){
  const ids=Array.isArray(poId)?poId:[poId];
  const pos=ids.map(id=>(state.purchaseOrders||[]).find(p=>String(p.id)===String(id))).filter(Boolean);
  if(!pos.length){alert('Mark at least one PO for shipping case labels.');return;}
  shippingCaseLabelDownloads.forEach(url=>URL.revokeObjectURL(url));shippingCaseLabelDownloads=[];
  document.getElementById('caseLabelResults').innerHTML='';
+ {const st=document.getElementById('caseLabelEmailStatus');if(st){st.innerHTML='';st.style.display='none';}}
  const cards=pos.flatMap(po=>(po.lines||[]).map((line,index)=>({po,line,index})));
  if(!cards.length){alert('The selected POs have no items to label.');return;}
  document.getElementById('caseLabelForms').innerHTML=cards.map(({po,line,index})=>{
   const d=shippingCaseLabelItemData({...po,lines:[line]}),vendor=(typeof poVendorNameList==='function'?poVendorNameList(po).join(', '):(po.supplierNames||[]).join(', '));
   const field=(name,title,value,extra='readonly')=>`<label>${title}<input data-field="${name}" value="${escapeHtml(String(value??''))}" ${extra}></label>`;
   const weight=line.shippingCaseWeightKg||line.caseWeightKg||(po.lines.length===1?po.shippingCaseWeightKg:'')||'';
-  const scc=line.sccCode||line.sccNumber||(po.lines.length===1?po.shippingCaseSccCode:'')||'';
-  return `<fieldset class="case-label-form" data-po-id="${escapeHtml(String(po.id))}" data-line-index="${index}" data-line-id="${escapeHtml(String(line.id||''))}" style="margin:16px 0;padding:16px;border:1px solid #ccc;border-radius:8px"><legend>PO # ${escapeHtml(po.number||'—')} — Item ${index+1}: ${escapeHtml(d.itemNos)}</legend><div class="form-grid two">${field('po','PO #',po.number)}${field('vendor','Vendor Name',vendor)}${field('itemName','Item Name',d.names)}${field('itemNo','Item #',d.itemNos)}${field('size','Item Size',d.sizes)}${field('caseQty','Item QTY in the Case',d.caseQty)}${field('upc','Item UPC Code',line.upcCode||line.upcNumber||'')}${field('weight','Case Weight (KG)',weight,'type="number" min="0.01" step="0.01" placeholder="Enter case weight in KG"')}${field('gtin','Shipping Case SCC / GTIN-14',scc,'inputmode="numeric" maxlength="14" placeholder="13-digit base or 14-digit GTIN"')}</div></fieldset>`;
+  const scc=shippingCaseLabelPoScc(po,line);
+  const sccField=scc
+   ?`<label>Shipping Case SCC / GTIN-14 <small style="color:#1a7f37;font-weight:600">✓ Imported from PO</small><span style="display:flex;gap:6px;align-items:center"><input data-field="gtin" data-imported="1" value="${escapeHtml(scc)}" inputmode="numeric" maxlength="14" readonly style="flex:1;background:#f3f6f4"><button type="button" class="secondary small" style="width:auto" onclick="unlockShippingCaseLabelScc(this)">Change</button></span></label>`
+   :`<label>Shipping Case SCC / GTIN-14 <small style="color:#9a6700">Not filled in PO — type it here</small><input data-field="gtin" value="" inputmode="numeric" maxlength="14" placeholder="13-digit base or 14-digit GTIN"></label>`;
+  return `<fieldset class="case-label-form" data-po-id="${escapeHtml(String(po.id))}" data-line-index="${index}" data-line-id="${escapeHtml(String(line.id||''))}" style="margin:16px 0;padding:16px;border:1px solid #ccc;border-radius:8px"><legend>PO # ${escapeHtml(po.number||'—')} — Item ${index+1}: ${escapeHtml(d.itemNos)}</legend><div class="form-grid two">${field('po','PO #',po.number)}${field('vendor','Vendor Name',vendor)}${field('itemName','Item Name',d.names)}${field('itemNo','Item #',d.itemNos)}${field('size','Item Size',d.sizes)}${field('caseQty','Item QTY in the Case',d.caseQty)}${field('upc','Item UPC Code',line.upcCode||line.upcNumber||'')}${field('weight','Case Weight (KG)',weight,'type="number" min="0.01" step="0.01" placeholder="Enter case weight in KG"')}${sccField}</div></fieldset>`;
  }).join('');
+ shippingCaseLabelPrepareEmail(pos);
  document.getElementById('shippingCaseLabelOverlay').classList.remove('hidden');
  document.querySelector('#caseLabelForms [data-field="weight"]').focus();
 }
@@ -17442,6 +17497,16 @@ function caseLabelZip(files){
 }
 async function generateShippingCaseLabelPdf(){
  const forms=Array.from(document.querySelectorAll('#caseLabelForms .case-label-form')),records=[];
+ let emailMsg=null;
+ if(document.getElementById('caseLabelEmailSend')?.checked){
+  const to=shippingCaseLabelEmailList(document.getElementById('caseLabelEmailTo').value),cc=shippingCaseLabelEmailList(document.getElementById('caseLabelEmailCc').value);
+  if(!to.length){alert('Enter at least one email address in "To", or untick "Also send by email".');document.getElementById('caseLabelEmailTo').focus();return;}
+  const bad=[...to,...cc].filter(e=>!shippingCaseLabelEmailValid(e));
+  if(bad.length){alert('Check these email addresses: '+bad.join(', '));document.getElementById('caseLabelEmailTo').focus();return;}
+  const subject=document.getElementById('caseLabelEmailSubject').value.trim();
+  if(!subject){alert('Enter an email subject.');document.getElementById('caseLabelEmailSubject').focus();return;}
+  emailMsg={to,cc,subject,text:document.getElementById('caseLabelEmailBody').value,poIds:[...new Set(forms.map(f=>f.dataset.poId))]};
+ }
  for(const form of forms){const data={};form.querySelectorAll('[data-field]').forEach(input=>data[input.dataset.field]=input.value.trim());
  const gtin=normalizeGtin14(data.gtin);if(!gtin){alert('PO '+data.po+' / Item '+data.itemNo+': Enter a valid 13-digit SCC base or 14-digit GTIN with the correct check digit.');form.querySelector('[data-field="gtin"]').focus();return;}
  if(!data.weight||!Number.isFinite(Number(data.weight))||Number(data.weight)<=0){alert('PO '+data.po+' / Item '+data.itemNo+': Enter a positive Case Weight in KG.');form.querySelector('[data-field="weight"]').focus();return;}
@@ -17456,16 +17521,32 @@ async function generateShippingCaseLabelPdf(){
  let download;if(files.length>1)download=addLink(caseLabelZip(files),'Shipping_Case_Labels.zip','Download all '+files.length+' PDF files (ZIP)');
  files.forEach(file=>{const a=addLink(file.blob,file.name,'Download '+file.name);if(files.length===1)download=a;});
  download.click();result.scrollIntoView({block:'nearest'});
+ if(emailMsg)await sendShippingCaseLabelEmail(files,emailMsg);
 }
-window.openShippingCaseLabelGenerator=openShippingCaseLabelGenerator;window.closeShippingCaseLabelGenerator=closeShippingCaseLabelGenerator;window.generateShippingCaseLabelPdf=generateShippingCaseLabelPdf;
+window.openShippingCaseLabelGenerator=openShippingCaseLabelGenerator;window.closeShippingCaseLabelGenerator=closeShippingCaseLabelGenerator;window.generateShippingCaseLabelPdf=generateShippingCaseLabelPdf;window.unlockShippingCaseLabelScc=unlockShippingCaseLabelScc;window.toggleShippingCaseLabelEmail=toggleShippingCaseLabelEmail;window.retryShippingCaseLabelEmail=retryShippingCaseLabelEmail;window.openShippingCaseLabelMailApp=openShippingCaseLabelMailApp;
 </script>
 
 
 <div id="shippingCaseLabelOverlay" class="hidden" style="position:fixed;inset:0;z-index:2600;background:#0009;overflow:auto;padding:22px">
  <div style="max-width:720px;margin:35px auto;background:#fff;border-radius:12px;padding:24px;box-shadow:0 12px 35px #0005">
-  <div class="section-head"><div><h2>Generate Shipping Case Label</h2><p class="note">Each PO item generates a separate PDF. Item UPC and SCC/GTIN are imported from the PO. Enter or confirm each item’s Case Weight and SCC/GTIN. The PDF prints a centered shipping label with a scannable GTIN-14 ITF-14 barcode.</p></div><button type="button" class="secondary" onclick="closeShippingCaseLabelGenerator()">Close</button></div>
+  <div class="section-head"><div><h2>Generate Shipping Case Label</h2><p class="note">Each PO item generates a separate PDF. Item UPC and Case SCC / GTIN-14 are imported automatically from the PO. If the SCC is not filled in the PO, type it here. Enter each item’s Case Weight. The PDF prints a centered shipping label with a scannable GTIN-14 ITF-14 barcode.</p></div><button type="button" class="secondary" onclick="closeShippingCaseLabelGenerator()">Close</button></div>
   <div id="caseLabelForms"></div>
   <div id="caseLabelResults" aria-live="polite"></div>
+  <fieldset style="margin:16px 0 0;padding:14px 16px;border:1px solid #ccc;border-radius:8px">
+   <legend>Email</legend>
+   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="caseLabelEmailSend" onchange="toggleShippingCaseLabelEmail(this)" style="width:auto"> Also send the labels by email from imports@zimportglobal.com</label>
+   <div id="caseLabelEmailFields" style="display:none;margin-top:10px">
+    <div class="form-grid two">
+     <label>From<input value="imports@zimportglobal.com" readonly style="background:#f3f6f4"></label>
+     <label>To * <small>(separate with commas)</small><input id="caseLabelEmailTo" type="text" placeholder="name@company.com, other@company.com"></label>
+     <label>CC<input id="caseLabelEmailCc" type="text" placeholder="optional"></label>
+     <label>Subject *<input id="caseLabelEmailSubject" type="text"></label>
+    </div>
+    <label>Message<textarea id="caseLabelEmailBody" rows="6" style="width:100%"></textarea></label>
+    <p class="note" style="margin:6px 0 0">The generated PDF label files are attached automatically.</p>
+   </div>
+   <div id="caseLabelEmailStatus" aria-live="polite" style="display:none;margin-top:10px;font-weight:600"></div>
+  </fieldset>
   <div class="action-buttons" style="margin-top:18px"><button type="button" class="success" onclick="generateShippingCaseLabelPdf()">Generate PDF Files</button><button type="button" class="secondary" onclick="closeShippingCaseLabelGenerator()">Cancel</button></div>
  </div>
 </div>

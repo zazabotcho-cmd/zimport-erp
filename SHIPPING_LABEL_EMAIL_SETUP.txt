@@ -1,0 +1,34 @@
+SHIPPING CASE LABELS — SCC AUTO-IMPORT + EMAIL (v43)
+
+WHAT CHANGED (Order Forms > Generate Shipping Case Labels, and PO list > Generate Shipping Case Label)
+1. Case SCC / GTIN-14 is imported automatically from the PO item line.
+   - If it is filled in the PO: it is shown with "Imported from PO" and locked. Click "Change" if you need to edit it.
+   - If it is not filled in the PO: the field is empty and you type it, as before.
+   - After generating, the SCC and case weight are saved back to the PO, as before.
+2. New "Email" section: tick "Also send the labels by email from imports@zimportglobal.com".
+   - To is pre-filled with the vendor's Supplier Email when one is saved on the supplier record.
+   - CC, Subject and Message can be edited. The PDF labels are attached automatically.
+   - The PDFs still download as usual. If sending fails, you get "Try Sending Again" or
+     "Open in My Email App Instead" (then attach the downloaded PDFs yourself).
+   - Every send (or failure) is recorded in the program's email log.
+
+ONE-TIME SETUP — the email service (needed before email can send)
+Upload index.html to your hosting as usual. Then deploy the new Supabase function:
+
+  supabase functions deploy send-label-email
+
+Then add ONE of these sets of secrets in Supabase (Project > Edge Functions > Secrets):
+
+  Option A — Resend (recommended, most reliable):
+    RESEND_API_KEY = your Resend API key
+    (zimportglobal.com must be added and verified as a domain in Resend.)
+
+  Option B — your own imports@zimportglobal.com mailbox (SMTP):
+    SMTP_HOST = your mail provider's SMTP server (e.g. smtp.office365.com / smtp.gmail.com / your host)
+    SMTP_PORT = 465
+    SMTP_USER = imports@zimportglobal.com
+    SMTP_PASS = the mailbox password or app password
+    Note: Supabase blocks ports 25 and 587, so the provider must support SSL on port 465.
+
+Until one of these is set, the program shows "Email delivery is not set up yet" and the labels still download.
+Only active staff accounts can send (Read Only and Partner Supplier accounts cannot).
