@@ -1,0 +1,9 @@
+INVENTORY IN STORE SELLING CALCULATOR - DELIVERY COST (2026-12-15)
+
+1. Current Sale has a new box under "Note (optional)": Delivery cost ($, HST incl.) (optional).
+   The amount is added to Subtotal, HST 13% and TOTAL. Leave it empty if there is no delivery.
+2. Delivery is shown on the receipt and in Sales History. Older sales are not changed.
+3. Refund has a new choice "Also refund the delivery cost" (off by default).
+4. Delivery is not counted as wine revenue in the inventory statistics.
+
+Files changed: index.html only.

@@ -14008,9 +14008,11 @@ window.manageInventoryDebitMemos=transportationId=>{
 };
 // ---- Inventory In Store Selling Calculator ----
 // Sells Office/Warehouse stock through the "In Store" channel (same as "Sold through In Store").
-// Sales: state.inStoreSales = [{id,receiptNo,date,lines:[...],subtotal,hst,total,hstRate,payment,customer,note}]
+// Sales: state.inStoreSales = [{id,receiptNo,date,lines:[...],subtotal,hst,total,hstRate,payment,customer,note,delivery}]
+// delivery (optional) = {amount,amountExHst,hst}; amount is HST included and is already part of subtotal/hst/total.
 const IN_STORE_HST_RATE=13;
 let inStoreCart=[];
+let inStoreDelivery='';
 function inStoreRound(v){return Math.round((Number(v)+Number.EPSILON)*100)/100;}
 function inStoreExHst(incl,rate=IN_STORE_HST_RATE){return inStoreRound(num(incl)/(1+num(rate)/100));}
 // Pre-sold LCBO Trillium stock: state.inventoryPreSold[key]=[{id,saleId,receiptNo,date,channel,bottles,bpc,availTaken,pickedUp}]
@@ -14069,6 +14071,31 @@ function inStoreLineTotals(line){
 function inStoreSaleTotals(lines){
  return lines.reduce((t,l)=>{const x=inStoreLineTotals(l);return {subtotal:inStoreRound(t.subtotal+x.excl),hst:inStoreRound(t.hst+x.hst),total:inStoreRound(t.total+x.incl),bottles:t.bottles+x.bottles};},{subtotal:0,hst:0,total:0,bottles:0});
 }
+// Delivery cost charged on a sale (HST included, like the bottle prices).
+function inStoreDeliveryParts(value,rate=IN_STORE_HST_RATE){
+ const amount=inStoreRound(Math.max(0,num(value))),amountExHst=inStoreExHst(amount,rate);
+ return {amount,amountExHst,hst:inStoreRound(amount-amountExHst)};
+}
+function inStoreAddDelivery(t,d){
+ return d&&num(d.amount)>0?{...t,subtotal:inStoreRound(t.subtotal+num(d.amountExHst)),hst:inStoreRound(t.hst+num(d.hst)),total:inStoreRound(t.total+num(d.amount))}:t;
+}
+function inStoreDeliveryRefunded(sale){return (sale.refunds||[]).some(r=>num(r.delivery?.amount)>0);}
+function inStoreDeliveryToRefund(sale){return num(sale.delivery?.amount)>0&&!inStoreDeliveryRefunded(sale)?sale.delivery:null;}
+function inStoreTotalsHtml(){
+ const items=inStoreSaleTotals(inStoreCart),d=inStoreDeliveryParts(inStoreDelivery),t=inStoreAddDelivery(items,d);
+ const row=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${a}</span><b>${inventoryPriceMoney(b)}</b></div>`;
+ return (d.amount>0?row('Items (without HST)',items.subtotal)+row('Delivery (without HST)',d.amountExHst):'')
+  +row('Subtotal (without HST)',t.subtotal)+row('HST '+IN_STORE_HST_RATE+'%',t.hst)
+  +`<div style="display:flex;justify-content:space-between;gap:12px;border-top:2px solid #cbd5e1;margin-top:6px;padding-top:6px;font-size:18px"><span>TOTAL (HST incl.)</span><b>${inventoryPriceMoney(t.total)}</b></div>`;
+}
+function inStoreDeliveryHint(){const d=inStoreDeliveryParts(inStoreDelivery);return d.amount>0?inventoryPriceMoney(d.amountExHst)+' + HST '+inventoryPriceMoney(d.hst):'Added to the total. Leave empty if there is no delivery.';}
+// Only the totals are redrawn while typing, so Payment, Customer and Note keep what was entered.
+window.setInStoreDelivery=input=>{
+ inStoreDelivery=input.value;
+ const totals=document.getElementById('inStoreTotals'),hint=document.getElementById('inStoreDeliveryHint');
+ if(totals)totals.innerHTML=inStoreTotalsHtml();
+ if(hint)hint.textContent=inStoreDeliveryHint();
+};
 function inStoreCasesBottlesLabel(cases,bottles){return cases.toLocaleString()+' case'+(cases===1?'':'s')+' + '+bottles.toLocaleString()+' bottle'+(bottles===1?'':'s');}
 function inStoreQtyText(cases,bottles){
  const parts=[];if(num(cases))parts.push(num(cases)+' case'+(num(cases)===1?'':'s'));if(num(bottles))parts.push(num(bottles)+' bottle'+(num(bottles)===1?'':'s'));
@@ -14135,7 +14162,7 @@ window.renderInStoreCart=()=>{
  const box=document.getElementById('inStoreCart');if(!box)return;
  const count=document.getElementById('inStoreCartCount');
  if(count)count.textContent=inStoreCart.length?'— '+inStoreCasesBottlesLabel(inStoreCart.reduce((s,l)=>s+num(l.cases),0),inStoreCart.reduce((s,l)=>s+num(l.bottles),0))+' ('+inStoreCart.reduce((s,l)=>s+num(l.cases)*num(l.bpc)+num(l.bottles),0)+' bottles in total)':'';
- if(!inStoreCart.length){box.innerHTML='<p class="note" style="margin:0">No items in this sale yet. Enter cases or bottles above and click <b>+ Add</b>.</p>';return;}
+ if(!inStoreCart.length){inStoreDelivery='';box.innerHTML='<p class="note" style="margin:0">No items in this sale yet. Enter cases or bottles above and click <b>+ Add</b>.</p>';return;}
  const t=inStoreSaleTotals(inStoreCart);
  box.innerHTML=`<div class="table-wrap"><table>
   <thead><tr><th>Item</th><th>Cases / Bottles</th><th>Price / btl</th><th>Amount</th><th></th></tr></thead>
@@ -14156,12 +14183,12 @@ window.renderInStoreCart=()=>{
    <label>Payment<select id="inStorePayment" style="display:block"><option>Cash</option><option>Debit</option><option>Credit Card</option><option>E-Transfer</option><option>Other</option></select></label>
    <label style="flex:1">Customer (optional)<input id="inStoreCustomer" type="text" style="display:block;width:100%"></label>
    <label style="flex:1 1 100%">Note (optional)<input id="inStoreNote" type="text" style="display:block;width:100%"></label>
+   <label style="flex:1 1 100%;font-weight:700">Delivery cost ($, HST incl.) (optional)<input id="inStoreDelivery" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${escapeHtml(String(inStoreDelivery))}" style="display:block;width:100%;font-weight:700" oninput="setInStoreDelivery(this)">
+    <small id="inStoreDeliveryHint" style="font-weight:400;color:#64748b">${inStoreDeliveryHint()}</small></label>
   </div>
   <div style="border:2px solid #16a34a;border-radius:8px;padding:12px 14px;background:#f8fafc">
    <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #cbd5e1"><span>Total cases / bottles</span><b style="font-size:16px">${inStoreCasesBottlesLabel(inStoreCart.reduce((s,l)=>s+num(l.cases),0),inStoreCart.reduce((s,l)=>s+num(l.bottles),0))}</b></div>
-   <div style="display:flex;justify-content:space-between;gap:12px"><span>Subtotal (without HST)</span><b>${inventoryPriceMoney(t.subtotal)}</b></div>
-   <div style="display:flex;justify-content:space-between;gap:12px"><span>HST ${IN_STORE_HST_RATE}%</span><b>${inventoryPriceMoney(t.hst)}</b></div>
-   <div style="display:flex;justify-content:space-between;gap:12px;border-top:2px solid #cbd5e1;margin-top:6px;padding-top:6px;font-size:18px"><span>TOTAL (HST incl.)</span><b>${inventoryPriceMoney(t.total)}</b></div>
+   <div id="inStoreTotals">${inStoreTotalsHtml()}</div>
    <small style="color:#64748b">${t.bottles.toLocaleString()} bottles in total · ${inStoreCart.length} item line${inStoreCart.length===1?'':'s'}</small>${(()=>{const items=new Map(inStoreItems().map(i=>[i.key,i]));const w=new Map();for(const l of inStoreCart)w.set(l.key,(w.get(l.key)||0)+num(l.cases)*num(l.bpc)+num(l.bottles));const pre=[...w].map(([k,b])=>{const i=items.get(k);return i&&b>i.officeBottles?`<div>${escapeHtml(i.product||i.itemNo)}: <b>${inStoreBottlesAsCasesText(b-i.officeBottles,i.bpc)}</b></div>`:'';}).join('');return pre?`<div style="margin-top:8px;padding:6px 8px;background:#fff7ed;border-left:3px solid #c2410c;border-radius:4px;font-size:13px"><b style="color:#7c2d12">Pre-sold from LCBO Trillium warehouse</b> (not enough in Office/Warehouse):${pre}</div>`:'';})()}
    <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="secondary" onclick="clearInStoreCart()">Clear</button><button type="button" style="flex:1;background:#2e7d32;font-size:16px" onclick="completeInStoreSale()">SOLD</button></div>
   </div>
@@ -14172,14 +14199,17 @@ window.completeInStoreSale=()=>{
  if(inStoreCart.some(l=>l.price==null||!Number.isFinite(Number(l.price)))){alert('Every item needs a price per bottle.');return;}
  const lines=inStoreCart.filter(l=>num(l.cases)*num(l.bpc)+num(l.bottles)>0);
  if(!lines.length){alert('Enter cases or bottles.');return;}
+ const deliveryInput=document.getElementById('inStoreDelivery');
+ if(deliveryInput?.validity?.badInput||!Number.isFinite(Number(inStoreDelivery||0))||Number(inStoreDelivery||0)<0){alert('Enter a valid delivery cost, or leave it empty.');deliveryInput?.focus();return;}
+ const delivery=inStoreDeliveryParts(inStoreDelivery);
  const channel=inStoreChannel(document.getElementById('inStoreChannel')?.value||inStoreChannelId);
  // Check stock again for every item before taking anything (Office/Warehouse + LCBO Trillium).
  const items=new Map(inStoreItems().map(i=>[i.key,i]));
  const wanted=new Map();for(const l of lines)wanted.set(l.key,(wanted.get(l.key)||0)+num(l.cases)*num(l.bpc)+num(l.bottles));
  for(const [key,bottles] of wanted){const i=items.get(key);if(!i||bottles>i.bottles){alert('Not enough stock for '+(i?.product||key)+' (Office/Warehouse + LCBO Trillium: '+(i?.bottles||0)+' bottles).');renderInStoreCalculator();return;}}
  const preSoldText=[...wanted].map(([key,bottles])=>{const i=items.get(key);const pre=bottles-i.officeBottles;return pre>0?'\n  '+(i.product||i.itemNo)+': '+inStoreBottlesAsCasesText(pre,i.bpc):'';}).join('');
- const t=inStoreSaleTotals(lines);
- if(!confirm('Mark this sale as SOLD?\n\n'+inStoreChannelText(channel.id)+'\nSubtotal (without HST): '+inventoryPriceMoney(t.subtotal)+'\nHST '+IN_STORE_HST_RATE+'%: '+inventoryPriceMoney(t.hst)+'\nTOTAL: '+inventoryPriceMoney(t.total)+'\n\nThe items are taken from Inventory IN STOCK Office/Warehouse first ('+inStoreChannelText(channel.id)+').'+(preSoldText?'\n\nNot enough in Office/Warehouse — PRE-SOLD from LCBO Trillium warehouse:'+preSoldText:'')))return;
+ const t=inStoreAddDelivery(inStoreSaleTotals(lines),delivery);
+ if(!confirm('Mark this sale as SOLD?\n\n'+inStoreChannelText(channel.id)+(delivery.amount>0?'\nDelivery (HST incl.): '+inventoryPriceMoney(delivery.amount):'')+'\nSubtotal (without HST): '+inventoryPriceMoney(t.subtotal)+'\nHST '+IN_STORE_HST_RATE+'%: '+inventoryPriceMoney(t.hst)+'\nTOTAL: '+inventoryPriceMoney(t.total)+'\n\nThe items are taken from Inventory IN STOCK Office/Warehouse first ('+inStoreChannelText(channel.id)+').'+(preSoldText?'\n\nNot enough in Office/Warehouse — PRE-SOLD from LCBO Trillium warehouse:'+preSoldText:'')))return;
  const sales=state.inStoreSales??=[];
  const receiptNo=sales.reduce((m,s)=>Math.max(m,num(s.receiptNo)),0)+1;
  const saleId=uid(),date=new Date().toISOString();
@@ -14207,6 +14237,7 @@ window.completeInStoreSale=()=>{
  const sale={id:saleId,receiptNo,date,hstRate:IN_STORE_HST_RATE,channel:channel.id,
   payment:document.getElementById('inStorePayment')?.value||'',customer:(document.getElementById('inStoreCustomer')?.value||'').trim(),note:(document.getElementById('inStoreNote')?.value||'').trim(),
   lines:lines.map((l,idx)=>{const x=inStoreLineTotals(l);return {inventoryKey:l.key,itemNo:l.itemNo,product:l.product,poNumber:l.poNumber,bpc:l.bpc,cases:num(l.cases),bottles:num(l.bottles),totalBottles:x.bottles,preSoldTrilliumBottles:preSoldByLine[idx]||0,price:Number(l.price),priceExHst:inStoreExHst(l.price),amountExHst:x.excl,hst:x.hst,amount:x.incl};}),
+  ...(delivery.amount>0?{delivery}:{}),
   subtotal:t.subtotal,hst:t.hst,total:t.total,createdBy:window.ZimportOnline?.profile?.full_name||window.ZimportOnline?.user?.email||''};
  sales.push(sale);
  inStoreCart=[];
@@ -14303,12 +14334,12 @@ window.renderInStoreHistory=()=>{
  body.innerHTML=list.map(s=>`<tr>
   <td><b>#${escapeHtml(String(s.receiptNo))}</b></td>
   <td>${escapeHtml(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</td>
-  <td><div style="margin-bottom:3px"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;background:${inStoreChannel(s.channel).licensed?'#ede9fe;color:#4c1d95':'#dcfce7;color:#14532d'}">${escapeHtml(inStoreChannelText(s.channel))}</span></div>${(s.lines||[]).map(l=>`<div><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))} × ${inventoryPriceMoney(l.price)}${num(l.preSoldTrilliumBottles)>0?`<br><small style="color:#7c2d12;font-weight:700">of which ${inStoreBottlesAsCasesText(num(l.preSoldTrilliumBottles),num(l.bpc))} pre-sold from LCBO Trillium</small>`:''}</div>`).join('')}
-   ${(s.refunds||[]).map(r=>`<div style="margin-top:6px;padding:5px 8px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:4px"><b style="color:#b91c1c">Refund R-${escapeHtml(String(r.refundNo))}</b> <small>${escapeHtml(new Date(r.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</small>${(r.lines||[]).map(l=>`<div><small>${escapeHtml(l.itemNo||'')} ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))}</small></div>`).join('')}${r.reason?`<small style="color:#64748b">Reason: ${escapeHtml(r.reason)}</small>`:''}<div><b style="color:#b91c1c">-${inventoryPriceMoney(r.total)}</b> <small>(HST -${inventoryPriceMoney(r.hst)})</small> <button type="button" class="secondary small" onclick="printInStoreReceipt('${encodeURIComponent(s.id)}','${encodeURIComponent(r.id)}')">&#128424; Refund Receipt</button></div></div>`).join('')}</td>
+  <td><div style="margin-bottom:3px"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;background:${inStoreChannel(s.channel).licensed?'#ede9fe;color:#4c1d95':'#dcfce7;color:#14532d'}">${escapeHtml(inStoreChannelText(s.channel))}</span></div>${(s.lines||[]).map(l=>`<div><b>${escapeHtml(l.itemNo||'—')}</b> ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))} × ${inventoryPriceMoney(l.price)}${num(l.preSoldTrilliumBottles)>0?`<br><small style="color:#7c2d12;font-weight:700">of which ${inStoreBottlesAsCasesText(num(l.preSoldTrilliumBottles),num(l.bpc))} pre-sold from LCBO Trillium</small>`:''}</div>`).join('')}${num(s.delivery?.amount)>0?`<div><b>Delivery</b> — ${inventoryPriceMoney(s.delivery.amount)}</div>`:''}
+   ${(s.refunds||[]).map(r=>`<div style="margin-top:6px;padding:5px 8px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:4px"><b style="color:#b91c1c">Refund R-${escapeHtml(String(r.refundNo))}</b> <small>${escapeHtml(new Date(r.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))}</small>${(r.lines||[]).map(l=>`<div><small>${escapeHtml(l.itemNo||'')} ${escapeHtml(l.product||'')} — ${escapeHtml(inStoreQtyText(l.cases,l.bottles))}</small></div>`).join('')}${num(r.delivery?.amount)>0?`<div><small>Delivery — ${inventoryPriceMoney(r.delivery.amount)}</small></div>`:''}${r.reason?`<small style="color:#64748b">Reason: ${escapeHtml(r.reason)}</small>`:''}<div><b style="color:#b91c1c">-${inventoryPriceMoney(r.total)}</b> <small>(HST -${inventoryPriceMoney(r.hst)})</small> <button type="button" class="secondary small" onclick="printInStoreReceipt('${encodeURIComponent(s.id)}','${encodeURIComponent(r.id)}')">&#128424; Refund Receipt</button></div></div>`).join('')}</td>
   <td>${escapeHtml(s.payment||'—')}${s.customer?`<br><small>${escapeHtml(s.customer)}</small>`:''}${s.note?`<br><small style="color:#64748b">${escapeHtml(s.note)}</small>`:''}</td>
   <td>${inventoryPriceMoney(s.subtotal)}</td><td>${inventoryPriceMoney(s.hst)}</td><td><b>${inventoryPriceMoney(s.total)}</b></td>
   <td style="white-space:nowrap"><div style="display:flex;flex-direction:column;gap:6px"><button type="button" class="secondary small" onclick="printInStoreReceipt('${encodeURIComponent(s.id)}')">&#128424; Receipt</button>
-   <button type="button" class="danger small" onclick="refundInStoreSale('${encodeURIComponent(s.id)}')" ${(s.lines||[]).every((l,i)=>num(l.totalBottles)-inStoreRefundedBottles(s,i)<=0)?'disabled title="Fully refunded"':''}>&#8617; Refund</button></div></td>
+   <button type="button" class="danger small" onclick="refundInStoreSale('${encodeURIComponent(s.id)}')" ${!inStoreDeliveryToRefund(s)&&(s.lines||[]).every((l,i)=>num(l.totalBottles)-inStoreRefundedBottles(s,i)<=0)?'disabled title="Fully refunded"':''}>&#8617; Refund</button></div></td>
  </tr>`).join('')||'<tr><td colspan="8">No sales found.</td></tr>';
 };
 function inStoreReceiptSettings(){
@@ -14350,7 +14381,8 @@ function inStoreRefundTotals(sale){
 window.refundInStoreSale=encodedId=>{
  const sale=(state.inStoreSales||[]).find(s=>s.id===decodeURIComponent(encodedId));if(!sale)return;
  const lines=(sale.lines||[]).map((l,index)=>({...l,index,left:num(l.totalBottles)-inStoreRefundedBottles(sale,index)}));
- if(!lines.some(l=>l.left>0)){alert('Everything in Receipt #'+sale.receiptNo+' is already refunded.');return;}
+ const deliveryLeft=inStoreDeliveryToRefund(sale);
+ if(!deliveryLeft&&!lines.some(l=>l.left>0)){alert('Everything in Receipt #'+sale.receiptNo+' is already refunded.');return;}
  const dialog=document.createElement('dialog');
  dialog.style.maxWidth='980px';dialog.style.width='94vw';
  dialog.innerHTML=`<form method="dialog">
@@ -14365,6 +14397,7 @@ window.refundInStoreSale=encodedId=>{
     <label class="in-store-qty-label">BOTTLES<input type="text" inputmode="numeric" autocomplete="off" class="in-store-qty" style="display:block" placeholder="0" data-refund-bottles="${l.index}"></label>
     <button type="button" class="secondary small" data-refund-all="${l.index}">All</button></div>`:'<small>Already refunded</small>'}</td></tr>`).join('')}
   </tbody></table></div>
+  ${deliveryLeft?`<label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-weight:700"><input type="checkbox" name="refundDelivery" style="width:auto"> Also refund the delivery cost (${inventoryPriceMoney(deliveryLeft.amount)}, HST incl.)</label>`:''}
   <label style="display:block;margin:10px 0">Reason (optional)<input name="reason" type="text" style="display:block;width:100%"></label>
   <div data-refund-total style="text-align:right;font-size:15px;margin-bottom:10px"></div>
   <p data-refund-error style="color:#b91c1c;margin:0 0 10px" hidden></p>
@@ -14385,10 +14418,12 @@ window.refundInStoreSale=encodedId=>{
   }
   return {lines:out};
  };
+ const chosenDelivery=()=>deliveryLeft&&form.elements.refundDelivery?.checked?{...deliveryLeft}:null;
  const showTotal=()=>{const r=read();const box=dialog.querySelector('[data-refund-total]');
   if(r.error){box.textContent='';return;}
-  const t=r.lines.reduce((s,l)=>({ex:s.ex+l.amountExHst,hst:s.hst+l.hst,tot:s.tot+l.amount}),{ex:0,hst:0,tot:0});
-  box.innerHTML=r.lines.length?`Refund without HST ${inventoryPriceMoney(t.ex)} + HST ${inventoryPriceMoney(t.hst)} = <b style="color:#b91c1c">${inventoryPriceMoney(t.tot)}</b>`:'';};
+  const d=chosenDelivery();
+  const t=r.lines.reduce((s,l)=>({ex:s.ex+l.amountExHst,hst:s.hst+l.hst,tot:s.tot+l.amount}),{ex:num(d?.amountExHst),hst:num(d?.hst),tot:num(d?.amount)});
+  box.innerHTML=r.lines.length||d?`Refund without HST ${inventoryPriceMoney(t.ex)} + HST ${inventoryPriceMoney(t.hst)} = <b style="color:#b91c1c">${inventoryPriceMoney(t.tot)}</b>`:'';};
  form.addEventListener('input',showTotal);
  form.addEventListener('click',e=>{const b=e.target.closest('[data-refund-all]');if(!b)return;const l=lines.find(x=>x.index===Number(b.dataset.refundAll));
   form.querySelector(`[data-refund-cases="${l.index}"]`).value=num(l.bpc)>0?Math.floor(l.left/num(l.bpc)):0;
@@ -14397,7 +14432,7 @@ window.refundInStoreSale=encodedId=>{
  form.addEventListener('submit',e=>{
   if(e.submitter?.value!=='ok')return;
   const r=read();
-  if(r.error||!r.lines.length){e.preventDefault();error.textContent=r.error||'Enter the cases or bottles to refund.';error.hidden=false;return;}
+  if(r.error||(!r.lines.length&&!chosenDelivery())){e.preventDefault();error.textContent=r.error||'Enter the cases or bottles to refund.';error.hidden=false;return;}
   // Every item must still have this many bottles recorded as Sold through In Store.
   for(const l of r.lines){
    const metrics=state.inventorySalesMetrics?.[l.inventoryKey];
@@ -14405,7 +14440,7 @@ window.refundInStoreSale=encodedId=>{
    const record=(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey&&!x.inventoryArchived)||(state.officeInventory||[]).find(x=>x.inventoryKey===l.inventoryKey);
    if(!record||!metrics||soldBottles<l.totalBottles){e.preventDefault();error.textContent=(l.product||l.itemNo)+': '+(!record?'the item is no longer on Inventory IN STOCK Office/Warehouse.':'only '+soldBottles+' bottles are recorded as '+inStoreChannelText(sale.channel)+' (maybe already returned with "Return").');error.hidden=false;return;}
   }
-  result={lines:r.lines,reason:form.elements.reason.value.trim()};
+  result={lines:r.lines,delivery:chosenDelivery(),reason:form.elements.reason.value.trim()};
  });
  dialog.addEventListener('close',()=>{
   dialog.remove();
@@ -14420,13 +14455,13 @@ window.refundInStoreSale=encodedId=>{
    const back=returnInStorePreSoldToTrillium(sale,l.inventoryKey,channel,l.totalBottles);
    if(back){l.toTrilliumBottles=back;toTrillium+=back;}
   }
-  const t=result.lines.reduce((s,l)=>({subtotal:inStoreRound(s.subtotal+l.amountExHst),hst:inStoreRound(s.hst+l.hst),total:inStoreRound(s.total+l.amount)}),{subtotal:0,hst:0,total:0});
+  const t=inStoreAddDelivery(result.lines.reduce((s,l)=>({subtotal:inStoreRound(s.subtotal+l.amountExHst),hst:inStoreRound(s.hst+l.hst),total:inStoreRound(s.total+l.amount)}),{subtotal:0,hst:0,total:0}),result.delivery);
   const refundNo=(state.inStoreSales||[]).reduce((m,s)=>m+(s.refunds||[]).length,0)+1;
-  const refund={id:uid(),refundNo,date:new Date().toISOString(),reason:result.reason,lines:result.lines,...t};
+  const refund={id:uid(),refundNo,date:new Date().toISOString(),reason:result.reason,lines:result.lines,...(result.delivery?{delivery:result.delivery}:{}),...t};
   (sale.refunds??=[]).push(refund);
   save();
   renderOfficeInventory();renderHeadInventory();renderInStoreCalculator();
-  if(confirm('Refund R-'+refundNo+' saved: '+inventoryPriceMoney(t.total)+' (HST '+inventoryPriceMoney(t.hst)+').\nThe items are back in Inventory IN STOCK Office/Warehouse'+(toTrillium?' ('+toTrillium+' pre-sold bottles back to LCBO Trillium warehouse)':'')+'.\n\nPrint the refund receipt now?'))printInStoreReceipt(encodeURIComponent(sale.id),encodeURIComponent(refund.id));
+  if(confirm('Refund R-'+refundNo+' saved: '+inventoryPriceMoney(t.total)+' (HST '+inventoryPriceMoney(t.hst)+').'+(result.lines.length?'\nThe items are back in Inventory IN STOCK Office/Warehouse'+(toTrillium?' ('+toTrillium+' pre-sold bottles back to LCBO Trillium warehouse)':'')+'.':'')+'\n\nPrint the refund receipt now?'))printInStoreReceipt(encodeURIComponent(sale.id),encodeURIComponent(refund.id));
  });
  document.body.appendChild(dialog);dialog.showModal();
 };
@@ -14573,6 +14608,7 @@ window.printInStoreReceipt=(encodedId,encodedRefundId)=>{
  const sale=(state.inStoreSales||[]).find(x=>x.id===id);if(!sale){alert('Sale not found.');return;}
  const refund=encodedRefundId?(sale.refunds||[]).find(r=>r.id===decodeURIComponent(encodedRefundId)):null;
  const s=refund?{...sale,...refund,receiptNo:sale.receiptNo}:sale;
+ const delivery=refund?refund.delivery:sale.delivery;
  const neg=v=>refund?'-'+inventoryPriceMoney(v):inventoryPriceMoney(v);
  const r=inStoreReceiptSettings();
  const e=v=>escapeHtml(String(v??''));
@@ -14590,7 +14626,7 @@ window.printInStoreReceipt=(encodedId,encodedRefundId)=>{
   <hr>${refund?row('Refund R-'+e(refund.refundNo),e(new Date(refund.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))+row('Original receipt','#'+e(sale.receiptNo)+' · '+e(new Date(sale.date).toLocaleDateString('en-CA'))):row('Receipt #'+e(s.receiptNo),e(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))}${sale.customer?row('Customer',e(sale.customer)):''}<hr>
   ${(s.lines||[]).map(l=>`<div class="item"><div class="b">${e(l.product)}</div><small>Item # ${e(l.itemNo)}</small>
    ${row(e(inStoreQtyText(l.cases,l.bottles))+(l.cases?' ('+e(l.totalBottles)+' btl)':'')+' × '+inventoryPriceMoney(l.price),neg(l.amount))}
-   <small>${inventoryPriceMoney(l.priceExHst??inStoreExHst(l.price))} / btl without HST</small></div>`).join('')}
+   <small>${inventoryPriceMoney(l.priceExHst??inStoreExHst(l.price))} / btl without HST</small></div>`).join('')}${num(delivery?.amount)>0?`<div class="item">${row('<b>Delivery</b>',neg(delivery.amount))}<small>${inventoryPriceMoney(delivery.amountExHst)} without HST</small></div>`:''}
   <hr>${row('Total cases / bottles',e((s.lines||[]).reduce((t,l)=>t+num(l.cases),0))+' cs + '+e((s.lines||[]).reduce((t,l)=>t+num(l.bottles),0))+' btl')}
   ${row('Subtotal (without HST)',neg(s.subtotal))}${row('HST '+e(sale.hstRate??13)+'%',neg(s.hst))}<hr>
   ${row(refund?'TOTAL REFUND':'TOTAL',neg(s.total),true).replace('class="r b"','class="r b t"')}
