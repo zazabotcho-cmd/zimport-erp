@@ -1,0 +1,16 @@
+v45 - Ordered case quantity under PO #
+
+In Stock Transportation (every transportation page, e.g. KTL26083598)
+ - PO # column: "Ordered: 20 cases" under the PO number.
+ - Product description column: "Ordered: 20 cases" under PO#.
+
+Inventory IN STOCK Office/Warehouse
+ - Item Description / Item # / PO # / Supplier column: "Ordered: 20 cases" under PO #.
+
+The number is the original case quantity on the PO line (Total Quantity),
+so it does not change when cases are sold, purchased to the office or returned.
+Items added by hand (no PO line) show no "Ordered" line.
+
+Low in stock (Inventory IN STOCK Office/Warehouse)
+ - When an item has 5 cases or fewer (and more than 0), the Cases in Stock
+   cell turns yellow and shows a "LOW IN STOCK" badge.

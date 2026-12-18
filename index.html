@@ -13109,8 +13109,8 @@ function renderOfficeInventory(statisticsCards){
     const groupHeader=rowVisible&&groupName!==lastOfficeGroup?`<tr class="office-group-header"><td colspan="10" style="background:${groupBg};border-left:6px solid ${groupLine};border-top:2px solid ${groupLine};font-weight:700;color:#1f2937;font-size:14px">${escapeHtml(groupName)}</td></tr>`:'';
     if(rowVisible){lastOfficeGroup=groupName;officeVisibleRows++;}
     return (rowVisible?groupHeader:'')+`<tr class="office-group-row" ${rowVisible?'':'hidden'} style="--office-group-bg:${groupBg};--office-group-line:${groupLine}">
-      <td><b>${escapeHtml(record.product||'—')}</b><br><small>Item # ${escapeHtml(record.itemNo||'—')}</small><br><small>PO # ${escapeHtml(record.poNumber||inventoryProformaPo(String(record.poId||decodeURIComponent(String(key).split('::')[0])))?.number||'—')}</small><br><small>Supplier: ${escapeHtml(record.vendor||'—')}</small></td>
-      <td><b style="font-size:17px">${officeCasesBottlesText(cases,bpc)}</b> / ${bpc.toLocaleString()}<br><small>${bottles.toLocaleString()} bottles in stock</small>
+      <td><b>${escapeHtml(record.product||'—')}</b><br><small>Item # ${escapeHtml(record.itemNo||'—')}</small><br><small>PO # ${escapeHtml(record.poNumber||inventoryProformaPo(String(record.poId||decodeURIComponent(String(key).split('::')[0])))?.number||'—')}</small>${inventoryOrderedCasesText(inventoryOriginalOrderedCases(key,record))}<br><small>Supplier: ${escapeHtml(record.vendor||'—')}</small></td>
+      <td${cases>0&&cases<=5?' style="background:#fff3bf;box-shadow:inset 4px 0 0 #e0a800"':''}>${cases>0&&cases<=5?'<div style="display:inline-block;margin-bottom:6px;padding:3px 9px;border-radius:999px;background:#ffd43b;border:1px solid #e0a800;color:#5c4400;font-weight:800;font-size:12px">&#9888; LOW IN STOCK</div><br>':''}<b style="font-size:17px">${officeCasesBottlesText(cases,bpc)}</b> / ${bpc.toLocaleString()}<br><small>${bottles.toLocaleString()} bottles in stock</small>
         <div style="margin-top:6px;font-size:12px;line-height:1.5;color:#94a3b8">
           <div>Non-Licensed: ${officeCasesBottlesText(nonLicensedCases,bpc)}</div>
           <div>Licensed: ${officeCasesBottlesText(licensedCases,bpc)}</div>
@@ -13679,6 +13679,18 @@ function inventoryPoTransportPerBottle(po,shipment){
  const statusShipment=shipment?.recordKind==='transportation'?shipment:(shipment?cargoDateSourceTransportation(shipment):null)||shipment;
  const transportCosts=statusShipment?.recordKind==='transportation'?shipmentTotals(statusShipment):(shipment?cargoTransportationCostTotals(shipment):null);
  return transportCosts?.costPerBottleCad??0;
+}
+// Original ordered cases on the PO line (shown under PO # on In Stock Transportation and Office/Warehouse).
+function inventoryOrderedCasesText(n){
+ const v=num(n);
+ return v>0?`<br><small style="color:#1d4ed8;font-weight:700">Ordered: ${v.toLocaleString()} case${v===1?'':'s'}</small>`:'';
+}
+function inventoryOriginalOrderedCases(key,record){
+ const poId=String(record?.poId||decodeURIComponent(String(key).split('::')[0]));
+ const po=inventoryProformaPo(poId);
+ const lines=po?.lines||[];
+ for(let i=0;i<lines.length;i++){if(inventoryLineKey(po,lines[i],i)===key)return num(lines[i].totalQuantity);}
+ return num(record?.originalCases||record?.orderedCases);
 }
 function inventoryPoOriginalBottles(po){
  return (po?.lines||[]).reduce((total,line)=>total+num(line.totalQuantity)*num(line.unitsPerCase),0);
@@ -14790,9 +14802,9 @@ function renderTransportationInventory(statisticsCards){
      : '';
 
    return `<tr>
-    <td><b>${escapeHtml(r.poNumber||'—')}</b><br><small>${escapeHtml(r.program)}</small>${r.deletedFromPoPage?'<br><small>PO deleted from PO page — retained in inventory</small>':''}</td>
+    <td><b>${escapeHtml(r.poNumber||'—')}</b>${inventoryOrderedCasesText(r.originalCases)}<br><small>${escapeHtml(r.program)}</small>${r.deletedFromPoPage?'<br><small>PO deleted from PO page — retained in inventory</small>':''}</td>
     <td>${escapeHtml(r.vendor)}</td>
-    <td class="inventory-pinned-product"><b>${escapeHtml(r.product)}</b><br><small><b>LCBO Item #</b> ${escapeHtml(r.itemNo)}</small><br><small><b>PO#</b> ${escapeHtml(r.poNumber||'—')}</small></td>
+    <td class="inventory-pinned-product"><b>${escapeHtml(r.product)}</b><br><small><b>LCBO Item #</b> ${escapeHtml(r.itemNo)}</small><br><small><b>PO#</b> ${escapeHtml(r.poNumber||'—')}</small>${inventoryOrderedCasesText(r.originalCases)}</td>
     <td><b>${r.totalQuotedValue?escapeHtml((r.quoteCurrency?r.quoteCurrency+' ':'')+'$'+r.totalQuotedValue.toFixed(2)):'—'}</b></td>
 
     <td>${r.bpc.toLocaleString()}</td>
