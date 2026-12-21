@@ -1,0 +1,17 @@
+INVENTORY IN STORE SELLING CALCULATOR - MONTHLY NET PROFIT (2026-12-21)
+
+1. New section "Monthly Net Profit" above Sales History (green button "Monthly Net Profit" at the top goes to it).
+   It shows this month's net profit, for example "$3,520.00 + HST", and a table with every month and the year total.
+   "Show items" opens the profit of each wine in that month.
+2. Net profit (without HST) = sales without HST - Prime Cost without HST of the bottles sold.
+   HST on profit = HST collected from customers - HST inside the Prime Cost.
+   Prime Cost is the same as on Inventory IN STOCK Office/Warehouse:
+   net price + TAX/HST + other fees + transportation + lab cost (Licensed / Non-Licensed).
+   Other fees, transportation and lab cost are counted as entered, with no HST taken out.
+   Items added by hand have one Prime Cost with HST included: HST 13% is taken out of it.
+3. Refunds are taken off in the month of the refund. Delivery charged to customers is not profit.
+4. Bottles without a Prime Cost are not counted and are shown in orange.
+5. Sales made with the "Sold to" buttons on Office/Warehouse have no date, so they are not in any month.
+6. If a Prime Cost is changed later, the profit of earlier months is recalculated with the new cost.
+
+Files changed: index.html only.
