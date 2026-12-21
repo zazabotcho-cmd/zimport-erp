@@ -11299,7 +11299,24 @@ function officePurchasedSplit(metrics,currentNonLicensed,currentLicensed){
 function officeChannelSoldCases(metrics,channel){
   return Math.max(0,num(metrics?.officeChannelCasesSold?.[channel]));
 }
-function askOfficeCasesAndBottles({title,note,bpc,channels,sellingPrice}){
+function officeLocalToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// Dated log of sales / returns made with the "Sold to" buttons, used by Monthly Net Profit:
+// state.inventorySalesMetrics[key].officeSalesLog={id:{date,channel,bottles,licensedBottles,amount,unpricedBottles,primeCostAtSale}}
+// Returns have negative numbers. amount = HST included; unpricedBottles are valued at the Final Retail Price.
+function officeSaleLogStart(key,channel){
+  const m=state.inventorySalesMetrics?.[key],r=m?.officeChannelRevenue?.[channel.id];
+  return {sold:officeChannelSoldCases(m,channel.id),l:officeChannelStockSplit(m,channel).l,amount:num(r?.amount),priced:num(r?.cases)};
+}
+function officeSaleLogEnd(key,channel,bpc,before,date){
+  const after=officeSaleLogStart(key,channel),size=bpc>0?bpc:1;
+  const bottles=Math.round((after.sold-before.sold)*size);if(!bottles)return;
+  const m=state.inventorySalesMetrics[key];
+  let cost=null;try{cost=window.inStoreUnitCost(key);}catch(e){}
+  (m.officeSalesLog??={})[uid()]={date,channel:channel.id,bottles,licensedBottles:Math.round((after.l-before.l)*size),
+    amount:Math.round((after.amount-before.amount)*100)/100,unpricedBottles:bottles-Math.round((after.priced-before.priced)*size),...(cost?{primeCostAtSale:cost}:{})};
+}
+function askOfficeCasesAndBottles({title,note,bpc,channels,sellingPrice,dateLabel}){
+  const today=officeLocalToday();
   const dialog=document.createElement('dialog');
   dialog.innerHTML=`<form method="dialog" style="min-width:300px">
     <h3 style="margin-top:0">${escapeHtml(title)}</h3>
@@ -11314,6 +11331,8 @@ function askOfficeCasesAndBottles({title,note,bpc,channels,sellingPrice}){
       <input name="cases" type="number" min="0" step="1" value="0" style="display:block;width:100%"></label>
     ${bpc>0?`<label style="display:block;margin-bottom:10px">Bottles <small>(${bpc} bottles per case)</small>
       <input name="bottles" type="number" min="0" step="1" value="0" style="display:block;width:100%"></label>`:''}
+    ${dateLabel?`<label style="display:block;margin-bottom:10px">${escapeHtml(dateLabel)}
+      <input name="date" type="date" value="${today}" style="display:block;width:100%"><small style="font-weight:400;color:#607080">Used for Monthly Net Profit.</small></label>`:''}
     <p data-office-qty-error style="color:#b91c1c;margin:0 0 10px" hidden></p>
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button value="cancel" class="secondary" formnovalidate>Cancel</button>
@@ -11334,6 +11353,12 @@ function askOfficeCasesAndBottles({title,note,bpc,channels,sellingPrice}){
         error.hidden=false;
         return;
       }
+      if(form.elements.date&&(!form.elements.date.value||form.elements.date.value>today)){
+        event.preventDefault();
+        error.textContent='Enter the date (today or earlier).';
+        error.hidden=false;
+        return;
+      }
       let price=null;
       if(form.elements.price){
         const raw=form.elements.price.value.trim();
@@ -11345,7 +11370,7 @@ function askOfficeCasesAndBottles({title,note,bpc,channels,sellingPrice}){
           return;
         }
       }
-      result={cases,bottles,price,channel:form.elements.channel?.value||null};
+      result={cases,bottles,price,channel:form.elements.channel?.value||null,date:form.elements.date?.value||today};
     });
     dialog.addEventListener('close',()=>{dialog.remove();resolve(result);},{once:true});
     document.body.append(dialog);
@@ -11367,14 +11392,16 @@ window.sellOfficeInventoryToChannel=async(encodedKey,channelId)=>{
   const retail=officeInventoryPricing(records[0]).finalRetailBottle;
   const sellingPrice=retail===''||retail==null||!Number.isFinite(Number(retail))?null:Number(retail);
   const answer=await askOfficeCasesAndBottles({title:(channel.sold||'Sold to')+' '+channel.label,
-    note:'Available: '+officeCasesBottlesText(available,bpc),bpc,sellingPrice});
+    note:'Available: '+officeCasesBottlesText(available,bpc),bpc,sellingPrice,dateLabel:'Date sold'});
   if(!answer)return;
   records=officeInventoryRecords(key);
   const now=totalStock(records);
   const qty=officeRoundCases(bpc>0?(answer.cases*bpc+answer.bottles)/bpc:answer.cases);
   if(qty>now+1e-6){alert('Quantity cannot exceed the available stock ('+officeCasesBottlesText(now,bpc)+').');return;}
+  const logBefore=officeSaleLogStart(key,channel);
   const error=applyOfficeChannelSale(key,channel,qty,answer.price);
   if(error){alert(error);return;}
+  officeSaleLogEnd(key,channel,bpc,logBefore,answer.date);
   save();
   renderOfficeInventory();
   renderHeadInventory();
@@ -11414,13 +11441,15 @@ window.returnOfficeChannelSale=async(encodedKey)=>{
   if(!record){alert('No office/warehouse stock record is available for this item.');return;}
   const bpc=num(record.bpc);
   const answer=await askOfficeCasesAndBottles({title:'Return',
-    note:channels.map(c=>c.label+': '+officeCasesBottlesText(officeChannelSoldCases(metrics,c.id),bpc)+' sold').join(' · '),bpc,channels});
+    note:channels.map(c=>c.label+': '+officeCasesBottlesText(officeChannelSoldCases(metrics,c.id),bpc)+' sold').join(' · '),bpc,channels,dateLabel:'Date returned'});
   if(!answer||state.inventorySalesMetrics?.[key]!==metrics)return;
   const channel=officeSaleChannels().find(c=>c.id===answer.channel);if(!channel)return;
   const sold=officeChannelSoldCases(metrics,channel.id);
   const qty=officeRoundCases(bpc>0?(answer.cases*bpc+answer.bottles)/bpc:answer.cases);
   if(qty>sold+1e-6){alert('The return cannot exceed '+officeCasesBottlesText(sold,bpc)+' '+(channel.sold||'Sold to').toLowerCase()+' '+channel.label+'.');return;}
+  const logBefore=officeSaleLogStart(key,channel);
   applyOfficeChannelReturn(key,record,metrics,channel,qty);
+  officeSaleLogEnd(key,channel,bpc,logBefore,answer.date);
   save();
   renderOfficeInventory();
   renderHeadInventory();
@@ -14372,16 +14401,18 @@ function inStoreUnitCostFinder(){
   cache.set(key,result);return result;
  };
 }
+window.inStoreUnitCost=key=>inStoreUnitCostFinder()(key);
 // Every sale counts in the month it was sold; every refund is taken off in the month of the refund.
 function inStoreMonthlyProfit(){
  const months=new Map(),unitCosts=inStoreUnitCostFinder();
- const empty=()=>({sales:0,refunds:0,bottles:0,revenue:0,revenueHst:0,cost:0,costHst:0,delivery:0,missingBottles:0,missingRevenue:0});
- const monthOf=iso=>{const d=new Date(iso);if(isNaN(d))return null;const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(!months.has(k))months.set(k,{...empty(),items:new Map()});return months.get(k);};
+ const empty=()=>({sales:0,officeSales:0,refunds:0,bottles:0,revenue:0,revenueHst:0,cost:0,costHst:0,delivery:0,missingBottles:0,missingRevenue:0});
+ const monthOf=iso=>{const d=new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso+'T12:00:00':iso);if(isNaN(d))return null;const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(!months.has(k))months.set(k,{...empty(),items:new Map()});return months.get(k);};
  const recorded=new Map();
  for(const sale of state.inStoreSales||[]){
   const add=(l,sign)=>{if(l.licensedBottles==null)return;const k=l.inventoryKey+'|'+inStoreChannel(sale.channel).id,r=recorded.get(k)||{all:0,l:0};r.all+=sign*num(l.totalBottles);r.l+=sign*num(l.licensedBottles);recorded.set(k,r);};
   (sale.lines||[]).forEach(l=>add(l,1));(sale.refunds||[]).forEach(r=>(r.lines||[]).forEach(l=>add(l,-1)));
  }
+ for(const {key,entry} of officeSalesLogEntries()){const k=key+'|'+entry.channel,r=recorded.get(k)||{all:0,l:0};r.all+=num(entry.bottles);r.l+=num(entry.licensedBottles);recorded.set(k,r);}
  const addLine=(m,channel,line,saleLine,sign)=>{
   const key=line.inventoryKey,bottles=num(line.totalBottles);if(!(bottles>0))return;
   let licensed=line.licensedBottles;
@@ -14399,7 +14430,7 @@ function inStoreMonthlyProfit(){
   if(!m.items.has(key))m.items.set(key,{...empty(),product:line.product,itemNo:line.itemNo});
   for(const t of [m,m.items.get(key)]){
    t.bottles+=sign*bottles;
-   if(missing){t.missingBottles+=sign*bottles;t.missingRevenue+=sign*num(line.amountExHst);continue;}
+   if(missing||line.noPrice){t.missingBottles+=sign*bottles;t.missingRevenue+=sign*num(line.amountExHst);continue;}
    t.revenue+=sign*num(line.amountExHst);t.revenueHst+=sign*num(line.hst);
    t.cost+=sign*(nonLicensed*num(nl?.exHst)+licensed*num(l?.exHst));
    t.costHst+=sign*(nonLicensed*num(nl?.hst)+licensed*num(l?.hst));
@@ -14414,31 +14445,106 @@ function inStoreMonthlyProfit(){
    for(const l of r.lines||[])addLine(rm,channel,l,sale.lines?.[l.lineIndex],-1);
   }
  }
- return {months,empty};
+ // Sales and returns made with the "Sold to" buttons on Inventory IN STOCK Office/Warehouse.
+ const addOffice=(key,entry)=>{
+  const m=monthOf(entry.date),bottles=num(entry.bottles);if(!m||!bottles)return;
+  const record=officeRecordForKey(key),sign=bottles<0?-1:1,value=officeEntryValue(record,entry);
+  if(sign>0)m.officeSales++;else m.refunds++;
+  const amount=sign*num(value),ex=amount/(1+IN_STORE_HST_RATE/100);
+  addLine(m,inStoreChannel(entry.channel),{inventoryKey:key,itemNo:record?.itemNo,product:record?.product,bpc:record?.bpc,totalBottles:Math.abs(bottles),
+   ...(entry.licensedBottles==null?{}:{licensedBottles:Math.min(Math.abs(bottles),Math.max(0,sign*num(entry.licensedBottles)))}),amountExHst:ex,hst:amount-ex,noPrice:value===null},{primeCostAtSale:entry.primeCostAtSale},sign);
+ };
+ for(const {key,entry} of officeSalesLogEntries())addOffice(key,entry);
+ const undated=inStoreUndatedOfficeSales();
+ for(const u of undated)addOffice(u.key,u);
+ return {months,empty,undated};
 }
 function inStoreProfitAmounts(t){
  const net=inStoreRound(t.revenue-t.cost),hst=inStoreRound(t.revenueHst-t.costHst);
  return {net,hst,total:inStoreRound(net+hst)};
 }
-// Bottles sold with the "Sold to" buttons on Office/Warehouse: the program saves no date for them, so they cannot be put in a month.
-function inStoreUndatedSoldBottles(){
+function officeRecordForKey(key){
+ const rows=(state.officeInventory||[]).filter(r=>r.inventoryKey===key);
+ return rows.find(r=>!r.inventoryArchived)||rows[0]||(state.headsRecycleBin||[]).find(x=>x.type==='officeInventory'&&x.record?.inventoryKey===key)?.record||null;
+}
+function officeSalesLogEntries(){
+ return Object.entries(state.inventorySalesMetrics||{}).flatMap(([key,m])=>Object.entries(m?.officeSalesLog||{}).filter(([,e])=>e).map(([id,entry])=>({key,id,entry})));
+}
+// Money of a "Sold to" sale, HST included. Bottles sold without a price use the Final Retail Price; null = no price at all.
+function officeEntryValue(record,entry){
+ const unpriced=num(entry.unpricedBottles);if(!unpriced)return num(entry.amount);
+ const retail=record?officeInventoryPricing(record).finalRetailBottle:'';
+ return retail===''||retail==null||!Number.isFinite(Number(retail))?null:num(entry.amount)+unpriced*Number(retail);
+}
+// "Sold to" sales made before the program saved their date = total sold - calculator sales - dated "Sold to" sales.
+// Until a date is entered they count on the Sold out on date, or on the day dates were added to the program.
+const OFFICE_SALES_DATED_SINCE='2026-12-21';
+function inStoreUndatedOfficeSales(){
  const dated=new Map();
+ const add=(key,channel,bottles,amount,unpriced)=>{const k=key+'|'+channel,d=dated.get(k)||{bottles:0,amount:0,unpriced:0};d.bottles+=bottles;d.amount+=amount;d.unpriced+=unpriced;dated.set(k,d);};
  for(const s of state.inStoreSales||[]){
-  const add=(l,sign)=>{const k=l.inventoryKey+'|'+inStoreChannel(s.channel).id;dated.set(k,(dated.get(k)||0)+sign*num(l.totalBottles));};
-  (s.lines||[]).forEach(l=>add(l,1));(s.refunds||[]).forEach(r=>(r.lines||[]).forEach(l=>add(l,-1)));
+  const channel=inStoreChannel(s.channel).id;
+  (s.lines||[]).forEach(l=>add(l.inventoryKey,channel,num(l.totalBottles),num(l.amount),0));
+  (s.refunds||[]).forEach(r=>(r.lines||[]).forEach(l=>add(l.inventoryKey,channel,-num(l.totalBottles),-num(l.amount),0)));
  }
- let total=0;const seen=new Set();
- for(const r of state.officeInventory||[]){
-  if(r.inventoryArchived||seen.has(r.inventoryKey))continue;seen.add(r.inventoryKey);
-  for(const c of officeSaleChannels())total+=Math.max(0,Math.round(officeChannelSoldCases(state.inventorySalesMetrics?.[r.inventoryKey],c.id)*num(r.bpc))-(dated.get(r.inventoryKey+'|'+c.id)||0));
+ for(const {key,entry} of officeSalesLogEntries())add(key,entry.channel,num(entry.bottles),num(entry.amount),num(entry.unpricedBottles));
+ const out=[];
+ for(const [key,m] of Object.entries(state.inventorySalesMetrics||{})){
+  const record=(state.officeInventory||[]).find(r=>r.inventoryKey===key);if(!record)continue;
+  const bpc=num(record.bpc)||1;
+  for(const c of officeSaleChannels()){
+   const d=dated.get(key+'|'+c.id)||{bottles:0,amount:0,unpriced:0},soldCases=officeChannelSoldCases(m,c.id),rev=m?.officeChannelRevenue?.[c.id];
+   const bottles=Math.round(soldCases*bpc)-d.bottles;if(!bottles)continue;
+   const unpriced=Math.round(Math.max(0,soldCases-num(rev?.cases))*bpc)-d.unpriced;
+   out.push({key,channel:c.id,bottles,amount:inStoreRound(num(rev?.amount)-d.amount),unpricedBottles:unpriced,date:m.soldOutOn&&m.soldOutOn<OFFICE_SALES_DATED_SINCE?m.soldOutOn:OFFICE_SALES_DATED_SINCE});
+  }
  }
- return total;
+ return out;
+}
+window.saveOfficeSaleDate=button=>{
+ const row=button.closest('[data-undated-sale]');
+ const u=inStoreUndatedOfficeSales().find(x=>x.key+'|'+x.channel===row.dataset.undatedSale);if(!u){renderInStoreProfit();return;}
+ const date=row.querySelector('[type=date]').value,all=Math.abs(u.bottles),n=Number(row.querySelector('[data-undated-bottles]').value);
+ if(!date||date>officeLocalToday()){alert('Enter the date it was sold (today or earlier).');return;}
+ if(!Number.isInteger(n)||n<1||n>all){alert('Enter the bottles sold on that date (1 to '+all+').');return;}
+ const part=n/all,m=state.inventorySalesMetrics[u.key];
+ // licensedBottles stays empty: the item's own Licensed / Non-Licensed split is used.
+ (m.officeSalesLog??={})[uid()]={date,channel:u.channel,bottles:Math.sign(u.bottles)*n,licensedBottles:Math.round(officeUndatedLicensedShare(u)*n)*Math.sign(u.bottles),amount:inStoreRound(u.amount*part),unpricedBottles:Math.round(u.unpricedBottles*part),dateAddedLater:true};
+ save();renderInStoreProfit();
+};
+// Licensed share of the undated bottles: item split minus what is already recorded.
+function officeUndatedLicensedShare(u){
+ const c=inStoreChannel(u.channel),m=state.inventorySalesMetrics?.[u.key],bpc=num(officeRecordForKey(u.key)?.bpc)||1;
+ let all=officeChannelSoldCases(m,c.id)*bpc,l=officeChannelStockSplit(m,c).l*bpc;
+ const take=(x,sign)=>{if(x.licensedBottles==null)return;all-=sign*num(x.totalBottles??x.bottles);l-=sign*num(x.licensedBottles);};
+ for(const s of state.inStoreSales||[]){if(inStoreChannel(s.channel).id!==c.id)continue;(s.lines||[]).filter(x=>x.inventoryKey===u.key).forEach(x=>take(x,1));(s.refunds||[]).forEach(r=>(r.lines||[]).filter(x=>x.inventoryKey===u.key).forEach(x=>take(x,-1)));}
+ for(const e of Object.values(m?.officeSalesLog||{}))if(e?.channel===c.id)take({licensedBottles:e.licensedBottles,totalBottles:e.bottles},1);
+ return Math.abs(all)>0.01?Math.min(1,Math.max(0,l/all)):(c.licensed?1:0);
+}
+window.changeOfficeSaleDate=(input,encodedKey,id)=>{
+ const entry=state.inventorySalesMetrics?.[decodeURIComponent(encodedKey)]?.officeSalesLog?.[id];
+ if(!entry||!input.value||input.value>officeLocalToday()){alert('Enter a date (today or earlier).');renderInStoreProfit();return;}
+ entry.date=input.value;save();renderInStoreProfit();
+};
+let officeSaleDatesOpen=false;
+window.setOfficeSaleDatesOpen=open=>{officeSaleDatesOpen=open;};
+function officeSaleDatesHtml(undated){
+ const today=officeLocalToday(),log=officeSalesLogEntries().sort((a,b)=>String(b.entry.date).localeCompare(String(a.entry.date)));
+ if(!undated.length&&!log.length)return '';
+ const item=(key,e)=>{const r=officeRecordForKey(key),v=officeEntryValue(r,e);return `<td><b>${escapeHtml(r?.product||'—')}</b><br><small style="color:#64748b">Item # ${escapeHtml(r?.itemNo||'—')}</small></td><td>${escapeHtml(inStoreChannelText(e.channel))}${e.bottles<0?'<br><b style="color:#b91c1c">Return</b>':''}</td><td>${e.bottles.toLocaleString()}</td><td>${v===null?'No price':inventoryPriceMoney(v)}</td>`;};
+ const waiting=undated.reduce((t,u)=>t+Math.abs(u.bottles),0);
+ return `${waiting?`<p style="margin:12px 0 6px;padding:8px 12px;background:#fff7ed;border-left:4px solid #c2410c;border-radius:4px"><b style="color:#7c2d12">${waiting.toLocaleString()} bottles from Office/Warehouse have no sale date.</b> They are counted in the month of the date below. If that is not right, enter the correct date and click Save date.</p>`:''}
+ <details ${officeSaleDatesOpen||waiting?'open':''} ontoggle="setOfficeSaleDatesOpen(this.open)" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Office/Warehouse sales and their dates</summary>
+ <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>Item</th><th>Sold to / through</th><th>Bottles</th><th>Amount<br>(HST incl.)</th><th>Date sold</th></tr></thead><tbody>
+ ${undated.map(u=>`<tr data-undated-sale="${escapeHtml(u.key+'|'+u.channel)}" style="background:#fff7ed">${item(u.key,u)}<td><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label>Bottles<input type="number" min="1" step="1" max="${Math.abs(u.bottles)}" value="${Math.abs(u.bottles)}" data-undated-bottles style="display:block;width:90px"></label><label>Date<input type="date" max="${today}" value="${u.date}" style="display:block;width:auto"></label><button type="button" class="small" onclick="saveOfficeSaleDate(this)">Save date</button></div></td></tr>`).join('')}
+ ${log.map(({key,id,entry})=>`<tr>${item(key,entry)}<td><input type="date" max="${today}" value="${escapeHtml(entry.date)}" aria-label="Date sold" style="width:auto" onchange="changeOfficeSaleDate(this,'${encodeURIComponent(key).replace(/'/g,'%27')}','${escapeHtml(id)}')"></td></tr>`).join('')}
+ </tbody></table></div></details>`;
 }
 let inStoreProfitOpenMonth='';
 window.toggleInStoreProfitMonth=key=>{inStoreProfitOpenMonth=inStoreProfitOpenMonth===key?'':key;renderInStoreProfit();};
 window.renderInStoreProfit=()=>{
  const box=document.getElementById('inStoreProfitContent'),select=document.getElementById('inStoreProfitYear');if(!box||!select)return;
- const {months,empty}=inStoreMonthlyProfit();
+ const {months,empty,undated}=inStoreMonthlyProfit();
  const now=new Date(),thisYear=now.getFullYear(),thisKey=thisYear+'-'+String(now.getMonth()+1).padStart(2,'0');
  const keys=[...months.keys(),thisKey].sort(),first=keys[0],last=keys[keys.length-1];
  const years=[];for(let y=Number(last.slice(0,4));y>=Number(first.slice(0,4));y--)years.push(y);
@@ -14446,7 +14552,7 @@ window.renderInStoreProfit=()=>{
  select.innerHTML=years.map(y=>`<option ${y===year?'selected':''}>${y}</option>`).join('');
  const name=key=>new Date(Number(key.slice(0,4)),Number(key.slice(5))-1,1).toLocaleDateString('en-CA',{month:'long',year:'numeric'});
  const color=v=>v<0?'#b91c1c':'#15803d';
- const missingNote=t=>Math.abs(t.missingBottles)>0?`<br><small style="color:#b45309;font-weight:700">${t.missingBottles.toLocaleString()} bottles have no Prime Cost: not counted</small>`:'';
+ const missingNote=t=>Math.abs(t.missingBottles)>0?`<br><small style="color:#b45309;font-weight:700">${t.missingBottles.toLocaleString()} bottles have no Prime Cost or price: not counted</small>`:'';
  const shown=[];for(let m=12;m>=1;m--){const k=year+'-'+String(m).padStart(2,'0');if(k>=first&&k<=last)shown.push(k);}
  const total=empty();
  const cells=t=>{const p=inStoreProfitAmounts(t);return `<td>${t.bottles.toLocaleString()}</td><td>${inventoryPriceMoney(inStoreRound(t.revenue))}</td><td>${inventoryPriceMoney(inStoreRound(t.cost))}</td>
@@ -14455,12 +14561,13 @@ window.renderInStoreProfit=()=>{
   const t=months.get(k)||{...empty(),items:new Map()};
   for(const f of Object.keys(total))total[f]+=t[f];
   const open=inStoreProfitOpenMonth===k&&t.items.size;
-  const extra=[t.sales+' sale'+(t.sales===1?'':'s'),t.refunds?t.refunds+' refund'+(t.refunds===1?'':'s'):'',Math.abs(t.delivery)>0.004?'delivery '+inventoryPriceMoney(inStoreRound(t.delivery))+' not in profit':''].filter(Boolean).join(' · ');
+  const allSales=t.sales+t.officeSales;
+  const extra=[allSales+' sale'+(allSales===1?'':'s')+(t.officeSales?' ('+t.sales+' calculator, '+t.officeSales+' Office/Warehouse)':''),t.refunds?t.refunds+' refund'+(t.refunds===1?'':'s')+'/return'+(t.refunds===1?'':'s'):'',Math.abs(t.delivery)>0.004?'delivery '+inventoryPriceMoney(inStoreRound(t.delivery))+' not in profit':''].filter(Boolean).join(' · ');
   return `<tr data-in-store-profit-month="${k}"><td><b>${name(k)}</b><br><small style="color:#64748b">${extra}</small>${missingNote(t)}</td>${cells(t)}
    <td>${t.items.size?`<button type="button" class="secondary small" aria-expanded="${open?'true':'false'}" onclick="toggleInStoreProfitMonth('${k}')">${open?'Hide items':'Show items'}</button>`:''}</td></tr>`
    +(open?[...t.items.values()].sort((a,b)=>(b.revenue-b.cost)-(a.revenue-a.cost)).map(i=>`<tr style="background:#f8fafc"><td style="padding-left:22px">${escapeHtml(i.product||'—')}<br><small style="color:#64748b">Item # ${escapeHtml(i.itemNo||'—')}${i.bottles-i.missingBottles>0?` · prime cost ${inventoryPriceMoney(inStoreRound(i.cost/(i.bottles-i.missingBottles)))} / btl without HST`:''}</small>${missingNote(i)}</td>${cells(i)}<td></td></tr>`).join(''):'');
  }).join('');
- const current=inStoreProfitAmounts(months.get(thisKey)||empty()),undated=inStoreUndatedSoldBottles();
+ const current=inStoreProfitAmounts(months.get(thisKey)||empty());
  box.innerHTML=`<div style="border:2px solid #16a34a;border-radius:10px;padding:12px 16px;margin-bottom:12px;background:#f0fdf4">
    <div style="font-weight:700;color:#14532d">${name(thisKey)} net profit</div>
    <div data-in-store-profit-now style="font-size:26px;font-weight:800;color:${color(current.net)}">${inventoryPriceMoney(current.net)} <span style="font-size:17px">${current.hst<0?'−':'+'} HST ${inventoryPriceMoney(Math.abs(current.hst))}</span></div></div>
@@ -14469,8 +14576,8 @@ window.renderInStoreProfit=()=>{
    <tbody>${rows}</tbody>
    <tfoot><tr style="border-top:2px solid #16a34a;font-weight:700"><td><b>Total ${year}</b>${missingNote(total)}</td>${cells(total)}<td></td></tr></tfoot>
   </table></div>
-  <p class="note" style="margin:6px 0">Net profit = sales − Prime Cost of the bottles sold. HST on profit = HST collected − HST inside the Prime Cost. Refunds are taken off in the month of the refund. Delivery charged to customers is not profit.</p>
-  ${undated>0?`<p class="note" style="margin:6px 0;color:#b45309">${undated.toLocaleString()} bottles were sold with the "Sold to" buttons on Inventory IN STOCK Office/Warehouse. Those sales have no date, so they are not in any month here.</p>`:''}`;
+  <p class="note" style="margin:6px 0">Includes sales from this calculator and from the "Sold to / through" buttons on Inventory IN STOCK Office/Warehouse. Net profit = sales − Prime Cost of the bottles sold. HST on profit = HST collected − HST inside the Prime Cost. Refunds are taken off in the month of the refund. Delivery charged to customers is not profit.</p>
+  ${officeSaleDatesHtml(undated)}`;
 };
 window.renderInStoreHistory=()=>{
  const body=document.getElementById('inStoreHistoryRows');if(!body)return;

@@ -11,7 +11,12 @@ INVENTORY IN STORE SELLING CALCULATOR - MONTHLY NET PROFIT (2026-12-21)
    Items added by hand have one Prime Cost with HST included: HST 13% is taken out of it.
 3. Refunds are taken off in the month of the refund. Delivery charged to customers is not profit.
 4. Bottles without a Prime Cost are not counted and are shown in orange.
-5. Sales made with the "Sold to" buttons on Office/Warehouse have no date, so they are not in any month.
+5. Sales and returns made with the "Sold to / through" buttons on Inventory IN STOCK Office/Warehouse are included.
+   Their box now asks "Date sold" / "Date returned" (today is filled in).
+   Sales made there before this version have no saved date. They count on the item's "Sold out on" date, or in
+   December 2026 if it has none, until the real date is entered under "Office/Warehouse sales and their dates"
+   (enter fewer bottles to put one part in one month and the rest in another). Saved dates can be changed there.
+   Use this version on every computer, so every new sale gets its date.
 6. If a Prime Cost is changed later, the profit of earlier months is recalculated with the new cost.
 
 Files changed: index.html only.
