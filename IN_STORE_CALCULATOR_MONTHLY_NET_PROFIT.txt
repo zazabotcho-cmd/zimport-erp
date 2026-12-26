@@ -20,3 +20,9 @@ INVENTORY IN STORE SELLING CALCULATOR - MONTHLY NET PROFIT (2026-12-21)
 6. If a Prime Cost is changed later, the profit of earlier months is recalculated with the new cost.
 
 Files changed: index.html only.
+
+UPDATE v48:
+7. Next to this month's net profit: a box for each Sold to / through (Restaurant/Hotels, Online Store, In Store)
+   with its net profit + HST, bottles sold and sales (HST incl.).
+8. "Show items" now shows: the month split by Sold to / through, then each item with one line per Sold to / through
+   (bottles, sales, prime cost, net profit, HST).
