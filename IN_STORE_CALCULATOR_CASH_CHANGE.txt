@@ -1,0 +1,11 @@
+INVENTORY IN STORE SELLING CALCULATOR - CASH AND CHANGE (2026-12-28)
+
+1. Current Sale has a new blue box under the final sale total and the SOLD button: "Cash from customer".
+2. Type the amount the customer gave. "Clear cash" starts again.
+3. GIVE BACK TO CUSTOMER is calculated right away and shows which bills and coins to give.
+   If the money is not enough, it shows in red how much is still to pay.
+4. Cash is rounded to the nearest 5 cents (no pennies in Canada). The sale total, HST and receipt are not changed.
+5. After SOLD the change stays on screen until the next sale is started.
+6. It is only a calculator: the cash amounts are not saved with the sale or printed on the receipt.
+
+Files changed: index.html only.

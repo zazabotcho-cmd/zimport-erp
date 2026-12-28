@@ -6482,7 +6482,7 @@ function syncSpi2CadConverter(){
  if(!$('#spi2CadDate').value)$('#spi2CadDate').value=spi2LatestPaymentDate()||new Date().toISOString().slice(0,10);
  if(!$('#spi2CadRate').value){const r=cadToForeignRate(cur);if(r>0)$('#spi2CadRate').value=(1/r).toFixed(4);}
  const rate=num($('#spi2CadRate').value),amount=num($('#spi2InvoiceAmount').value);
- $('#spi2CadAmount').textContent=rate>0?'CAD '+(Math.round(amount*rate*100)/100).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+'  ('+cur+' '+amount.toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+' × '+rate+')':'—';
+ $('#spi2CadAmount').textContent=rate>0?'CAD '+(Math.round(amount*rate*100)/100).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+'  ('+cur+' '+amount.toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})+' \u00d7 '+rate+')':'—';
 }
 async function fetchSpi2BankOfCanadaRate(){
  const cur=$('#spi2Currency').value,date=$('#spi2CadDate').value,status=$('#spi2CadFetchStatus');
@@ -14120,6 +14120,8 @@ window.manageInventoryDebitMemos=transportationId=>{
 const IN_STORE_HST_RATE=13;
 let inStoreCart=[];
 let inStoreDelivery='';
+let inStoreCash='';
+let inStoreLastCash=null;
 function inStoreRound(v){return Math.round((Number(v)+Number.EPSILON)*100)/100;}
 function inStoreExHst(incl,rate=IN_STORE_HST_RATE){return inStoreRound(num(incl)/(1+num(rate)/100));}
 // Pre-sold LCBO Trillium stock: state.inventoryPreSold[key]=[{id,saleId,receiptNo,date,channel,bottles,bpc,availTaken,pickedUp}]
@@ -14202,7 +14204,55 @@ window.setInStoreDelivery=input=>{
  const totals=document.getElementById('inStoreTotals'),hint=document.getElementById('inStoreDeliveryHint');
  if(totals)totals.innerHTML=inStoreTotalsHtml();
  if(hint)hint.textContent=inStoreDeliveryHint();
+ refreshInStoreCash();
 };
+// ---- Cash: bills from the customer and the change to give back (calculator only, stock and sale amounts are not touched) ----
+// Canada has no pennies: a cash total is rounded to the nearest 5 cents.
+const IN_STORE_CASH_UNITS=[[10000,'$100'],[5000,'$50'],[2000,'$20'],[1000,'$10'],[500,'$5'],[200,'$2'],[100,'$1'],[25,'25\u00a2'],[10,'10\u00a2'],[5,'5\u00a2']];
+function inStoreCashRound(v){return Math.round(Math.round(num(v)*100)/5)*5/100;}
+function inStoreCashTotal(){return inStoreAddDelivery(inStoreSaleTotals(inStoreCart),inStoreDeliveryParts(inStoreDelivery)).total;}
+function inStoreCashParts(total,value){
+ const due=inStoreCashRound(total),given=inStoreRound(Math.max(0,num(value)));
+ const short=given>=inStoreRound(total)?0:Math.max(0,inStoreRound(due-given)),change=short>0?0:Math.max(0,inStoreCashRound(given-total));
+ return {due,given,short,change};
+}
+function inStoreChangePieces(change){
+ let left=Math.round(change*100);const out=[];
+ for(const [cents,label] of IN_STORE_CASH_UNITS){const n=Math.floor(left/cents);if(n){out.push(n+' \u00d7 '+label);left-=n*cents;}}
+ return out;
+}
+function inStoreCashResultHtml(c){
+ if(!(c.given>0))return '<div style="padding:10px 12px;border-radius:8px;background:#fff;color:#64748b">Type the amount the customer gave. The change is shown here.</div>';
+ const box=(look,label,amount,extra)=>`<div style="padding:10px 12px;border-radius:8px;${look}"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:15px;font-weight:700">${label}</span><b style="font-size:30px;line-height:1.1">${inventoryPriceMoney(amount)}</b></div>${extra}</div>`;
+ if(c.short>0)return box('background:#b91c1c;color:#fff','NOT ENOUGH, STILL TO PAY',c.short,'');
+ return box('background:#fde047;color:#1f2937;border:1px solid #eab308;box-shadow:0 4px 12px rgba(161,98,7,.45)','GIVE BACK TO CUSTOMER',c.change,`<div style="margin-top:4px;font-size:15px;font-weight:600">${c.change>0?inStoreChangePieces(c.change).join(' &nbsp;+&nbsp; '):'Exact amount, no change'}</div>`);
+}
+function inStoreCashDueHtml(total){const due=inStoreCashRound(total);return `<span>To pay in cash${due!==total?' <small style="font-weight:400;color:#64748b">(rounded to 5&cent;)</small>':''}</span><b>${inventoryPriceMoney(due)}</b>`;}
+function inStoreCashHtml(){
+ const total=inStoreCashTotal();
+ return `<div id="inStoreCashBox" style="border:2px solid #1d4ed8;border-radius:8px;padding:12px 14px;background:#eff6ff">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px"><b style="font-size:16px;color:#1e3a8a">&#128181; Cash from customer</b><button type="button" class="secondary small" onclick="setInStoreCash('')">Clear cash</button></div>
+  <div id="inStoreCashDue" style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-weight:700">${inStoreCashDueHtml(total)}</div>
+  <label style="display:block;font-weight:700;margin-bottom:8px">Customer gave ($)<input id="inStoreCash" type="number" inputmode="decimal" min="0" step="0.01" autocomplete="off" placeholder="0.00" value="${escapeHtml(String(inStoreCash))}" style="display:block;width:100%;font-size:22px;font-weight:700" oninput="setInStoreCash(this.value,true)"></label>
+  <div id="inStoreCashResult" aria-live="polite">${inStoreCashResultHtml(inStoreCashParts(total,inStoreCash))}</div>
+ </div>`;
+}
+function refreshInStoreCash(){
+ const total=inStoreCashTotal(),due=document.getElementById('inStoreCashDue'),result=document.getElementById('inStoreCashResult');
+ if(due)due.innerHTML=inStoreCashDueHtml(total);
+ if(result)result.innerHTML=inStoreCashResultHtml(inStoreCashParts(total,inStoreCash));
+}
+window.setInStoreCash=(value,typing)=>{
+ inStoreCash=value;
+ const input=document.getElementById('inStoreCash');if(input&&!typing)input.value=value;
+ refreshInStoreCash();
+};
+// After SOLD the change stays on screen until the next sale is started.
+function inStoreLastCashHtml(){
+ const c=inStoreLastCash;if(!c)return '';
+ return `<div id="inStoreLastCash" style="border:2px solid #1d4ed8;border-radius:8px;padding:12px 14px;background:#eff6ff;margin-top:12px"><b style="color:#1e3a8a">&#128181; Last sale: Receipt #${escapeHtml(String(c.receiptNo))}</b>
+  <div style="display:flex;justify-content:space-between;gap:12px;margin:8px 0"><span>To pay ${inventoryPriceMoney(c.due)}</span><span>Customer gave <b>${inventoryPriceMoney(c.given)}</b></span></div>${inStoreCashResultHtml(c)}</div>`;
+}
 function inStoreCasesBottlesLabel(cases,bottles){return cases.toLocaleString()+' case'+(cases===1?'':'s')+' + '+bottles.toLocaleString()+' bottle'+(bottles===1?'':'s');}
 function inStoreQtyText(cases,bottles){
  const parts=[];if(num(cases))parts.push(num(cases)+' case'+(num(cases)===1?'':'s'));if(num(bottles))parts.push(num(bottles)+' bottle'+(num(bottles)===1?'':'s'));
@@ -14269,7 +14319,8 @@ window.renderInStoreCart=()=>{
  const box=document.getElementById('inStoreCart');if(!box)return;
  const count=document.getElementById('inStoreCartCount');
  if(count)count.textContent=inStoreCart.length?'— '+inStoreCasesBottlesLabel(inStoreCart.reduce((s,l)=>s+num(l.cases),0),inStoreCart.reduce((s,l)=>s+num(l.bottles),0))+' ('+inStoreCart.reduce((s,l)=>s+num(l.cases)*num(l.bpc)+num(l.bottles),0)+' bottles in total)':'';
- if(!inStoreCart.length){inStoreDelivery='';box.innerHTML='<p class="note" style="margin:0">No items in this sale yet. Enter cases or bottles above and click <b>+ Add</b>.</p>';return;}
+ if(!inStoreCart.length){inStoreDelivery='';inStoreCash='';box.innerHTML='<p class="note" style="margin:0">No items in this sale yet. Enter cases or bottles above and click <b>+ Add</b>.</p>'+inStoreLastCashHtml();return;}
+ inStoreLastCash=null;
  const t=inStoreSaleTotals(inStoreCart);
  box.innerHTML=`<div class="table-wrap"><table>
   <thead><tr><th>Item</th><th>Cases / Bottles</th><th>Price / btl</th><th>Amount</th><th></th></tr></thead>
@@ -14299,6 +14350,7 @@ window.renderInStoreCart=()=>{
    <small style="color:#64748b">${t.bottles.toLocaleString()} bottles in total · ${inStoreCart.length} item line${inStoreCart.length===1?'':'s'}</small>${(()=>{const items=new Map(inStoreItems().map(i=>[i.key,i]));const w=new Map();for(const l of inStoreCart)w.set(l.key,(w.get(l.key)||0)+num(l.cases)*num(l.bpc)+num(l.bottles));const pre=[...w].map(([k,b])=>{const i=items.get(k);return i&&b>i.officeBottles?`<div>${escapeHtml(i.product||i.itemNo)}: <b>${inStoreBottlesAsCasesText(b-i.officeBottles,i.bpc)}</b></div>`:'';}).join('');return pre?`<div style="margin-top:8px;padding:6px 8px;background:#fff7ed;border-left:3px solid #c2410c;border-radius:4px;font-size:13px"><b style="color:#7c2d12">Pre-sold from LCBO Trillium warehouse</b> (not enough in Office/Warehouse):${pre}</div>`:'';})()}
    <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="secondary" onclick="clearInStoreCart()">Clear</button><button type="button" style="flex:1;background:#2e7d32;font-size:16px" onclick="completeInStoreSale()">SOLD</button></div>
   </div>
+  ${inStoreCashHtml()}
  </div>`;
 };
 window.completeInStoreSale=()=>{
@@ -14316,7 +14368,9 @@ window.completeInStoreSale=()=>{
  for(const [key,bottles] of wanted){const i=items.get(key);if(!i||bottles>i.bottles){alert('Not enough stock for '+(i?.product||key)+' (Office/Warehouse + LCBO Trillium: '+(i?.bottles||0)+' bottles).');renderInStoreCalculator();return;}}
  const preSoldText=[...wanted].map(([key,bottles])=>{const i=items.get(key);const pre=bottles-i.officeBottles;return pre>0?'\n  '+(i.product||i.itemNo)+': '+inStoreBottlesAsCasesText(pre,i.bpc):'';}).join('');
  const t=inStoreAddDelivery(inStoreSaleTotals(lines),delivery);
- if(!confirm('Mark this sale as SOLD?\n\n'+inStoreChannelText(channel.id)+(delivery.amount>0?'\nDelivery (HST incl.): '+inventoryPriceMoney(delivery.amount):'')+'\nSubtotal (without HST): '+inventoryPriceMoney(t.subtotal)+'\nHST '+IN_STORE_HST_RATE+'%: '+inventoryPriceMoney(t.hst)+'\nTOTAL: '+inventoryPriceMoney(t.total)+'\n\nThe items are taken from Inventory IN STOCK Office/Warehouse first ('+inStoreChannelText(channel.id)+').'+(preSoldText?'\n\nNot enough in Office/Warehouse — PRE-SOLD from LCBO Trillium warehouse:'+preSoldText:'')))return;
+ const cash=inStoreCashParts(t.total,inStoreCash);
+ const cashText=cash.given>0?'\n\nCustomer gave: '+inventoryPriceMoney(cash.given)+(cash.short>0?'\nNOT ENOUGH, STILL TO PAY: '+inventoryPriceMoney(cash.short):'\nGIVE BACK: '+inventoryPriceMoney(cash.change)):'';
+ if(!confirm('Mark this sale as SOLD?\n\n'+inStoreChannelText(channel.id)+(delivery.amount>0?'\nDelivery (HST incl.): '+inventoryPriceMoney(delivery.amount):'')+'\nSubtotal (without HST): '+inventoryPriceMoney(t.subtotal)+'\nHST '+IN_STORE_HST_RATE+'%: '+inventoryPriceMoney(t.hst)+'\nTOTAL: '+inventoryPriceMoney(t.total)+cashText+'\n\nThe items are taken from Inventory IN STOCK Office/Warehouse first ('+inStoreChannelText(channel.id)+').'+(preSoldText?'\n\nNot enough in Office/Warehouse — PRE-SOLD from LCBO Trillium warehouse:'+preSoldText:'')))return;
  const sales=state.inStoreSales??=[];
  const receiptNo=sales.reduce((m,s)=>Math.max(m,num(s.receiptNo)),0)+1;
  const saleId=uid(),date=new Date().toISOString();
@@ -14352,9 +14406,10 @@ window.completeInStoreSale=()=>{
   subtotal:t.subtotal,hst:t.hst,total:t.total,createdBy:window.ZimportOnline?.profile?.full_name||window.ZimportOnline?.user?.email||''};
  sales.push(sale);
  inStoreCart=[];
+ inStoreLastCash=cash.given>0?{...cash,receiptNo}:null;
  save();
  renderOfficeInventory();renderHeadInventory();renderInStoreCalculator();
- if(confirm('Sale saved — Receipt #'+receiptNo+' ('+inStoreChannelText(channel.id)+').\nTotal: '+inventoryPriceMoney(t.total)+(preSoldText?'\n\nPre-sold from LCBO Trillium warehouse:'+preSoldText+'\n(shown on Inventory in stock LCBO Trillium warehouse until you mark it Picked Up)':'')+'\n\nPrint the receipt now?'))printInStoreReceipt(sale.id);
+ if(confirm('Sale saved — Receipt #'+receiptNo+' ('+inStoreChannelText(channel.id)+').\nTotal: '+inventoryPriceMoney(t.total)+cashText+(preSoldText?'\n\nPre-sold from LCBO Trillium warehouse:'+preSoldText+'\n(shown on Inventory in stock LCBO Trillium warehouse until you mark it Picked Up)':'')+'\n\nPrint the receipt now?'))printInStoreReceipt(sale.id);
 };
 // Refund of a pre-sold line: the pre-sold LCBO Trillium part (not picked up yet) goes back to LCBO Trillium first.
 function returnInStorePreSoldToTrillium(sale,key,channel,bottles){
@@ -14965,7 +15020,7 @@ window.printInStoreReceipt=(encodedId,encodedRefundId)=>{
   ${refund?'<div class="refund">REFUND</div>':''}
   <hr>${refund?row('Refund R-'+e(refund.refundNo),e(new Date(refund.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))+row('Original receipt','#'+e(sale.receiptNo)+' · '+e(new Date(sale.date).toLocaleDateString('en-CA'))):row('Receipt #'+e(s.receiptNo),e(new Date(s.date).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'})))}${sale.customer?row('Customer',e(sale.customer)):''}<hr>
   ${(s.lines||[]).map(l=>`<div class="item"><div class="b">${e(l.product)}</div><small>Item # ${e(l.itemNo)}</small>
-   ${row(e(inStoreQtyText(l.cases,l.bottles))+(l.cases?' ('+e(l.totalBottles)+' btl)':'')+' × '+inventoryPriceMoney(l.price),neg(l.amount))}
+   ${row(e(inStoreQtyText(l.cases,l.bottles))+(l.cases?' ('+e(l.totalBottles)+' btl)':'')+' \u00d7 '+inventoryPriceMoney(l.price),neg(l.amount))}
    <small>${inventoryPriceMoney(l.priceExHst??inStoreExHst(l.price))} / btl without HST</small></div>`).join('')}${num(delivery?.amount)>0?`<div class="item">${row('<b>Delivery</b>',neg(delivery.amount))}<small>${inventoryPriceMoney(delivery.amountExHst)} without HST</small></div>`:''}
   <hr>${row('Total cases / bottles',e((s.lines||[]).reduce((t,l)=>t+num(l.cases),0))+' cs + '+e((s.lines||[]).reduce((t,l)=>t+num(l.bottles),0))+' btl')}
   ${row('Subtotal (without HST)',neg(s.subtotal))}${row('HST '+e(sale.hstRate??13)+'%',neg(s.hst))}<hr>
