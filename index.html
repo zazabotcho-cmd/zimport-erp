@@ -1639,11 +1639,12 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
  </div>
  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px"><label for="restockMonthsInput" style="font-weight:700">Restock time: months from placing an order until it is in stock</label><input id="restockMonthsInput" type="number" min="1" max="24" step="1" style="width:80px;text-align:center;font-weight:700" onchange="setRestockMonths(this)"></div>
  <div id="restockAlert"></div>
+ <div id="sameWineBox"></div>
  <div class="cards" id="availableInventoryKpis"></div>
  <div class="table-wrap"><table><thead><tr>
   <th style="width:70px">ORDER<br><input type="checkbox" id="nextOrderAll" class="recycle-row-check" aria-label="Mark all listed items for the next order" onchange="markAllNextOrderItems(this.checked)"></th><th>Item Description / Item # / Supplier</th><th>AVAILABLE CASES / BOTTLES</th><th>Where it is</th><th>Cases sold</th><th>Average cases sold per month</th><th>WHEN TO ORDER</th><th>Sold out in / Sale in progress</th><th>ACTIONS</th>
  </tr></thead><tbody id="availableInventoryRows"></tbody></table></div>
- <div id="restockNotCounted"></div>
+ <div id="sameWineAgain"></div>
 </div></section>
 <section id="total-inventory" class="panel"><div class="box">
  <div class="invoice-page-row invoice-subnav">
@@ -2412,7 +2413,7 @@ const money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).
 const uid=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(16).slice(2);
 let settings=JSON.parse(safeStorage.getItem(SETTINGS_KEY)||'null')||{usd:0.7042253521126761,gbp:0.54,eur:0.6451612903225806,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:'CAD',company:'WINGLOBAL PROGRAM'};
 if(settings.rateDirection!=='CAD_TO_FOREIGN'){settings.usd=settings.usd?1/num(settings.usd):0.70;settings.gbp=settings.gbp?1/num(settings.gbp):0.54;settings.eur=settings.eur?1/num(settings.eur):0.65;}
-settings={restockMonths:settings.restockMonths,sameWine:settings.sameWine,businessStrategyGoals:settings.businessStrategyGoals,incomeExpenses:settings.incomeExpenses,transportTariffs:Array.isArray(settings.transportTariffs)?settings.transportTariffs:[],usd:settings.usd??0.70,gbp:settings.gbp??0.54,eur:settings.eur??0.65,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:['CAD','USD','GBP','EUR'].includes(settings.defaultCurrency)?settings.defaultCurrency:'CAD',company:settings.company||'WINGLOBAL PROGRAM',recycleBinClearOnce20260926:settings.recycleBinClearOnce20260926===true,targetShipmentRemovalComplete20260926:settings.targetShipmentRemovalComplete20260926===true};
+settings={restockMonths:settings.restockMonths,sameWine:settings.sameWine,sameWineNo:settings.sameWineNo,separateWine:settings.separateWine,businessStrategyGoals:settings.businessStrategyGoals,incomeExpenses:settings.incomeExpenses,transportTariffs:Array.isArray(settings.transportTariffs)?settings.transportTariffs:[],usd:settings.usd??0.70,gbp:settings.gbp??0.54,eur:settings.eur??0.65,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:['CAD','USD','GBP','EUR'].includes(settings.defaultCurrency)?settings.defaultCurrency:'CAD',company:settings.company||'WINGLOBAL PROGRAM',recycleBinClearOnce20260926:settings.recycleBinClearOnce20260926===true,targetShipmentRemovalComplete20260926:settings.targetShipmentRemovalComplete20260926===true};
 const defaultAgencies=[{id:'agency-zimport',name:'Zimport Global Corporation',short:'142858',notes:'Primary agency'},{id:'agency-golden',name:'Golden Maple Marketing Inc.',short:'',notes:'Additional agency'}];
 const seedRecord={id:'seed-old-marani',productNeeds:'VINTAGES',tenderId:'1001',tenderName:'Emerging Europe Tender',tenderDate:'2026-07-30',agencyId:'agency-zimport',supplier:'OLD MARANI',brand:'GURJAANI',itemName:'OLD MARANI KINDZMARAULI',registered:'Yes',year:2024,award1:'87 WA',link1:'',award2:'',link2:'',award3:'',link3:'',extraAwards:[],productType:'Wine',productSubtype:'Wine',caseKg:18.9,currency:'USD',exchangeRate:1.42,supplierPrice:2.88,bottles:12,offeredQuoteCurrency:settings.defaultCurrency||'CAD',offeredQuote:88.80,erpManual:18.60,transportExpense:.75,potentialCases:715,sampleProvideDate:'',stage1Decision:'Accepted',sampleStatus:'Requested to Supplier',documentsToProvideStatus:'Not Ready',finalDecision:'Declined',finalOrderedQty:0,comments:'Tenderistvis om kindzmaraulis fasi dasvi 18.5 rom iyos daxlebze'};
 window.getProgramSaveSnapshot=()=>({state,settings});
@@ -13598,6 +13599,7 @@ window.renderAvailableInventory=()=>{
   if(alertBox)alertBox.innerHTML=orderNow.length?`<div role="status" style="border:2px solid #b91c1c;border-radius:10px;background:#fef2f2;padding:12px 16px;margin-bottom:14px">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><b style="font-size:17px;color:#991b1b">&#9888; Place an order now: ${orderNow.length} item${orderNow.length===1?'':'s'}</b><button type="button" style="background:#b91c1c" onclick="addRestockToNextOrder('')">Add all to Next Order Wine List</button></div>
     ${orderNow.map(x=>{const p=plans.get(x.id),i=p.wine.stock;return `<div style="margin-top:8px"><b>${escapeHtml(i.names[0]||'—')}</b> (${escapeHtml(i.itemNo)}): ${i.cases>0?availableInventoryQty(i.cases,i.bpc)+' left, stock ends about '+availableInventoryDate(p.stockEnds):'no available stock left'}${i.archivedCases>0?' ('+availableInventoryQty(i.archivedCases,i.bpc)+' in Archived Inventory Stock)':''}. You sell about ${restockCases(p.need)} in ${p.lead} month${p.lead===1?'':'s'}.${p.way.cases?' On the way: '+restockCases(p.way.cases)+' (not enough).':''}</div>`;}).join('')}</div>`:'';
+  const sameBox=document.getElementById('sameWineBox');if(sameBox)sameBox.innerHTML=sameWineQuestionsHtml(sameWineQuestions(wines,incoming));
   updateRestockBadges(orderNow.length);
   const rows=all.filter(i=>(!status||(status==='order'?plans.get(i.id).level==='now':status==='way'?plans.get(i.id).way.cases>0:status==='archived'?i.archived:status==='progress'?i.cases>0:status==='soldout'?i.soldOut:status==='trillium'?i.trilliumCases>0:i.officeCases>0))
     &&(!supplier||i.vendors.includes(supplier))&&inventorySearchMatch(i.search,q));
@@ -13622,8 +13624,8 @@ window.renderAvailableInventory=()=>{
   }).join('')+newWines.map(x=>{const r=x.rows[0];return `<tr style="background:#f8fbff">
       <td></td><td><b>${escapeHtml(r.name||'—')}</b><br><b>${escapeHtml(r.itemNo||'No item # yet')}</b><br><small style="color:#1d4ed8;font-weight:700">Total ordered: ${restockCases(x.cases)}</small><br><small>Supplier: ${escapeHtml(r.supplier||'—')}</small></td>
       <td><b style="font-size:20px">0 / 0</b><br><small>Not in inventory yet</small></td><td><small>On the way</small></td><td>—</td><td>—</td>
-      <td>${restockWayHtml(x)}${sameWineButton(x.ownKey)}</td><td><small style="color:#64748b">Not on sale yet</small></td>
-      <td><div style="display:flex;flex-direction:column;gap:6px;min-width:110px">${x.rows.map(y=>`<button type="button" class="secondary small" onclick="openPoEditor('${inventoryActionArg(y.poId)}')">Open PO ${escapeHtml(y.poNumber)}</button>`).join('')}</div></td></tr>`;}).join('')||(all.length?'<tr><td colspan="9">No items match the search / filters. <button type="button" class="secondary small" onclick="clearInventoryFilters(\'available\')">Clear filters</button></td></tr>'
+      <td>${restockWayHtml(x)}</td><td><small style="color:#64748b">Not on sale yet</small></td>
+      <td><div style="display:flex;flex-direction:column;gap:6px;min-width:110px">${x.rows.map(y=>`<button type="button" class="secondary small" onclick="${y.archived?"activate('archived-pos','transportations')":`openPoEditor('${inventoryActionArg(y.poId)}')`}">Open PO ${escapeHtml(y.poNumber)}</button>`).join('')}</div></td></tr>`;}).join('')||(all.length?'<tr><td colspan="9">No items match the search / filters. <button type="button" class="secondary small" onclick="clearInventoryFilters(\'available\')">Clear filters</button></td></tr>'
     :'<tr><td colspan="9">No inventory in LCBO Trillium warehouse, Office/Warehouse or Archived Inventory Stock yet.</td></tr>');
   const sum=field=>all.reduce((t,i)=>({cases:t.cases+i[field],bottles:t.bottles+Math.round(i[field]*i.bpc)}),{cases:0,bottles:0});
   const card=(label,t)=>`<div class="card"><span>${label}</span><strong>${officeRoundCases(t.cases).toLocaleString(undefined,{maximumFractionDigits:2})} cases</strong><small>${t.bottles.toLocaleString()} bottles</small></div>`;
@@ -13631,8 +13633,8 @@ window.renderAvailableInventory=()=>{
   cards.innerHTML=card('Total available',sum('cases'))+card('LCBO Trillium warehouse',sum('trilliumCases'))+card('Office/Warehouse',sum('officeCases'))
     +card('Archived Inventory Stock (not in total available)',sum('archivedCases'))+`<div class="card"><span>Orders on the way</span><strong>${restockCases([...incoming.match.values(),...incoming.unmatched].reduce((t,x)=>t+x.cases,0))}</strong><small>${incoming.match.size+incoming.unmatched.length} wines</small></div>`+card('Sold',sum('soldCases'))+`<div class="card"><span>Items</span><strong>${all.length-soldOut-archivedOnly} in progress</strong><small>${soldOut} sold out${archivedOnly?` · ${archivedOnly} archived`:''}</small></div>`;
   nextOrderRefreshButtons(all);
-  const left=document.getElementById('restockNotCounted');
-  if(left)left.innerHTML=incoming.notCounted.length?`<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;color:#1d4e7a">Open PO's not counted as on the way (${incoming.notCounted.length}) and why</summary><div style="margin-top:8px;font-size:13px;line-height:1.7">${incoming.notCounted.map(r=>`<div>PO # ${escapeHtml(r.poNumber||'—')}: <b>${escapeHtml(r.name||'—')}</b>${r.itemNo?' ('+escapeHtml(r.itemNo)+')':''}, ${restockCases(r.cases)}. ${escapeHtml(r.reason)}.</div>`).join('')}</div></details>`:'';
+  const left=document.getElementById('sameWineAgain');
+  if(left)left.innerHTML=Object.keys(settings.sameWineNo||{}).length?'<button type="button" class="secondary small" style="margin-top:12px" onclick="askSameWineAgain()">Ask me again about wines I answered No</button>':'';
 };
 /* === PLACE AN ORDER ALERT (restock time) === */
 // Stock is compared with the average cases sold per month: when what is left (with orders on the way) lasts no longer
@@ -13658,8 +13660,9 @@ function restockName(value){
   return inventorySearchText(value).replace(/\b(19|20)\d\d\b/g,' ').replace(/\b\d+(\.\d+)?\s*(ml|cl|l)\b/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\b(wine|georgian)\b/g,' ').replace(/\s+/g,' ').trim();
 }
 // A new vintage gets a new LCBO item number, so for orders a WINE = same name without the year + same supplier + same bottles per case.
-// Wines written differently are joined by hand: settings.sameWine = {wine key: wine key}.
-function restockWineKey(name,supplier,bpc){const n=restockName(name);return n?n+'|'+inventorySearchText(supplier).replace(/[^\p{L}\p{N}]+/gu,' ').trim()+'|'+num(bpc):'';}
+// Wines written differently: the program finds similar ones and asks. settings.sameWine = {wine key: wine key} (Yes),
+// settings.sameWineNo = {"key || key": true} (No), settings.separateWine = {item number: true} (same name, but not the same wine).
+function restockWineKey(name,supplier,bpc,itemNo){const n=restockName(name),no=availableItemNumber(itemNo);return n?n+'|'+inventorySearchText(supplier).replace(/[^\p{L}\p{N}]+/gu,' ').trim()+'|'+num(bpc)+(no&&settings.separateWine?.[no]?'|#'+no:''):'';}
 function restockResolveKey(key){
   const seen=new Set();
   while(key&&settings.sameWine?.[key]&&!seen.has(key)){seen.add(key);key=settings.sameWine[key];}
@@ -13670,7 +13673,7 @@ function restockVintage(i){return Math.max(0,...i.names.flatMap(n=>(String(n).ma
 function restockWines(items){
   const byKey=new Map(),byItem=new Map();
   for(const i of items){
-    const own=i.names.length?restockWineKey(i.names[0],i.vendors[0]||'',i.bpc):'',key=restockResolveKey(own)||'item|'+i.id;
+    const own=i.names.length?restockWineKey(i.names[0],i.vendors[0]||'',i.bpc,i.itemNo):'',key=restockResolveKey(own)||'item|'+i.id;
     const wine=byKey.get(key)||{key,items:[],ownKeys:new Map()};
     wine.items.push(i);wine.ownKeys.set(i.id,own);byKey.set(key,wine);byItem.set(i.id,wine);
   }
@@ -13686,29 +13689,99 @@ function restockWines(items){
   }
   return {byKey,byItem};
 }
-window.linkSameWine=encodedKey=>{
-  const own=decodeURIComponent(encodedKey),{byKey}=restockWines(availableInventoryItems()),v=x=>escapeHtml(String(x??''));
-  const current=settings.sameWine?.[own]||'',resolved=restockResolveKey(own);
-  const wines=[...byKey.values()].filter(w=>w.key!==own&&(w.key===resolved||restockResolveKey(w.key)===w.key)).sort((a,b)=>String(a.main.names[0]).localeCompare(String(b.main.names[0])));
-  const dialog=document.createElement('dialog');
-  dialog.innerHTML=`<form method="dialog" style="min-width:320px;max-width:560px"><h3 style="margin-top:0">Same wine as...</h3>
-    <p style="margin:0 0 10px">Choose the wine that is the same as <b>${v(own.split('|')[0].toUpperCase())}</b>. Stock, sales and orders on the way are then calculated together, also for the next vintages.</p>
-    <label>Same wine <select name="wine" style="display:block;width:100%"><option value="">Not joined to another wine</option>${wines.map(w=>`<option value="${v(w.key)}" ${current&&w.key===resolved?'selected':''}>${v(w.main.names[0]||'—')} (${v(w.items.map(i=>i.itemNo).join(', '))}) ${v(w.main.vendors[0]||'')}</option>`).join('')}</select></label>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button value="cancel" class="secondary">Cancel</button><button value="ok">Save</button></div></form>`;
-  dialog.querySelector('form').addEventListener('submit',event=>{
-    if(event.submitter?.value!=='ok')return;
-    const target=event.target.elements.wine.value,links={...(settings.sameWine||{})};
-    if(target&&target!==own)links[own]=target;else delete links[own];
-    settings.sameWine=links;save({inventoryOnly:true});renderAvailableInventory();
-  });
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  document.body.append(dialog);dialog.showModal();
+// ---- "Is this the same wine?" ----
+function restockTokens(text,drop){return [...new Set(inventorySearchText(text).replace(/\b(19|20)\d\d\b/g,' ').replace(/\b\d+(\.\d+)?\s*(ml|cl|l)\b/g,' ').split(/[^\p{L}\p{N}]+/u).filter(t=>t&&!drop.has(t)))];}
+const RESTOCK_STYLE=new Set('red white rose amber orange pink dry semi sweet medium brut sparkling semisweet semidry'.split(' '));
+const RESTOCK_GENERIC=new Set('wine wines georgian georgia pdo aoc appellation doc bottle bottles case the of and by'.split(' '));
+const RESTOCK_COMPANY=new Set('jsc llc ltd inc corp company co winery wineries wine wines winehouse house cellar cellars estate georgia georgian the of and'.split(' '));
+// Same word with small spelling differences: Otkhanuri / Otskhanuri.
+function restockSameWord(a,b){
+  if(a===b)return true;
+  const max=Math.min(a.length,b.length)>=8?2:Math.min(a.length,b.length)>=5?1:0;
+  if(!max||Math.abs(a.length-b.length)>max)return false;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(prev[j]+1,row[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=row;}
+  return prev[b.length]<=max;
+}
+function restockSimilar(a,b){ // 0..1
+  if(!a.length||!b.length)return 0;
+  const left=[...b];let same=0;for(const t of a){const at=left.findIndex(x=>restockSameWord(t,x));if(at>=0){same++;left.splice(at,1);}}
+  return 2*same/(a.length+b.length);
+}
+function sameWinePair(a,b){return [a,b].sort().join(' || ');}
+// Similar non-tender wines (in stock, archived or on the way) that are not joined yet and not answered with No.
+function sameWineQuestions(wines,incoming){
+  const list=[...wines.byKey.values()].filter(w=>!w.key.startsWith('item|')).map(w=>({key:w.key,name:w.main.names[0]||'',itemNo:w.items.map(i=>i.itemNo).join(', '),supplier:w.main.vendors.join(', '),bpc:w.main.bpc,
+      info:availableInventoryQty(w.stock.cases,w.main.bpc)+' in stock, '+availableInventoryQty(w.stock.soldCases,w.main.bpc)+' sold',way:false}))
+    .concat(incoming.unmatched.filter(x=>x.key).map(x=>({key:x.key,name:x.rows[0].name,itemNo:[...new Set(x.rows.map(r=>r.itemNo).filter(Boolean))].join(', '),supplier:x.rows[0].supplier,bpc:x.rows[0].bpc,
+      info:'On the way: '+restockCases(x.cases)+', PO # '+x.rows.map(r=>r.poNumber||'—').join(', '),way:true})));
+  for(const w of list){
+    w.vendor=restockTokens(w.supplier,RESTOCK_COMPANY);
+    const words=restockTokens(w.name,RESTOCK_GENERIC);
+    w.style=words.filter(t=>RESTOCK_STYLE.has(t));w.words=words.filter(t=>!RESTOCK_STYLE.has(t));
+  }
+  const result=[];
+  for(let x=0;x<list.length;x++)for(let y=x+1;y<list.length;y++){
+    const a=list[x],b=list[y];
+    if(a.key===b.key||settings.sameWineNo?.[sameWinePair(a.key,b.key)])continue;
+    if(a.bpc>0&&b.bpc>0&&a.bpc!==b.bpc)continue;
+    // Red and white, dry and sweet are different wines.
+    if([['red'],['white'],['rose','pink'],['amber','orange']].some((g,n,all)=>a.style.some(t=>g.includes(t))&&b.style.some(t=>all.some((h,m)=>m!==n&&h.includes(t)))))continue;
+    const sweet=w=>w.style.some(t=>['semisweet','sweet'].includes(t))?'sweet':w.style.some(t=>['dry','brut','semidry'].includes(t))?'dry':'';
+    if(sweet(a)&&sweet(b)&&sweet(a)!==sweet(b))continue;
+    // The producer's name inside the wine name does not make two wines different.
+    const both=[...a.vendor,...b.vendor],core=w=>{const c=w.words.filter(t=>!both.some(v=>restockSameWord(t,v)));return c.length?c:w.words;};
+    const name=restockSimilar(core(a),core(b));if(name<0.6)continue;
+    const known=a.vendor.length&&b.vendor.length,supplier=known?restockSimilar(a.vendor,b.vendor):null;
+    if(supplier!==null&&supplier<0.5&&name<1)continue; // other producer: ask only when the name is the same
+    result.push({a,b,name,supplier,score:name+(supplier===null?0.4:supplier)});
+  }
+  return result.sort((p,q)=>q.score-p.score);
+}
+function sameWineQuestionsHtml(questions){
+  if(!questions.length)return '';
+  const box=w=>`<div style="flex:1 1 300px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:9px 12px"><b style="font-size:15px">${escapeHtml(w.name||'—')}</b><br><small>Item # ${escapeHtml(w.itemNo||'none yet')}<br>Supplier: ${escapeHtml(w.supplier||'not entered')}<br>${w.way?'&#128666; ':''}${escapeHtml(w.info)}</small></div>`;
+  return `<div style="border:2px solid #d97706;border-radius:10px;background:#fffbeb;padding:12px 16px;margin-bottom:14px"><b style="font-size:17px;color:#92400e">Is this the same wine? ${questions.length} question${questions.length===1?'':'s'}</b>
+    <div style="font-size:13px;color:#57534e;margin-top:3px">If you say Yes, their stock, sales and orders on the way are calculated together.</div>
+    ${questions.slice(0,3).map(q=>{
+      const year=w=>(String(w.name).match(/\b(19|20)\d\d\b/)||[''])[0]||'no year';
+      const why=[q.name===1?'same name':'similar name',q.supplier===null?'supplier not entered':q.supplier===1?'same supplier':q.supplier>=0.5?'similar supplier':'DIFFERENT supplier',year(q.a)===year(q.b)?'same vintage':'vintage '+year(q.a)+' and '+year(q.b)].join(', ');
+      return `<div data-same-wine style="border-top:1px solid #fcd34d;margin-top:10px;padding-top:10px"><div style="display:flex;gap:10px;flex-wrap:wrap">${box(q.a)}${box(q.b)}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span style="font-size:13px;flex:1 1 220px">Why I ask: ${escapeHtml(why)}.</span><button type="button" style="background:#15803d" onclick="answerSameWine('${inventoryActionArg(q.a.key)}','${inventoryActionArg(q.b.key)}',true)">Yes, same wine</button><button type="button" class="secondary" onclick="answerSameWine('${inventoryActionArg(q.a.key)}','${inventoryActionArg(q.b.key)}',false)">No, different</button></div></div>`;}).join('')}
+    ${questions.length>3?`<div style="margin-top:10px;font-size:13px">${questions.length-3} more after you answer these.</div>`:''}</div>`;
+}
+window.answerSameWine=(encodedA,encodedB,yes)=>{
+  const a=decodeURIComponent(encodedA),b=decodeURIComponent(encodedB);
+  if(yes)settings.sameWine={...(settings.sameWine||{}),[b]:a}; // a is in stock whenever one of the two is
+  else settings.sameWineNo={...(settings.sameWineNo||{}),[sameWinePair(a,b)]:true};
+  save({inventoryOnly:true});renderAvailableInventory();
 };
-function sameWineButton(key){return key&&!key.startsWith('item|')?`<button type="button" class="secondary small" style="margin-top:6px" onclick="linkSameWine('${inventoryActionArg(key)}')">${settings.sameWine?.[key]?'Joined by you: change':'Same wine as...'}</button>`:'';}
+window.askSameWineAgain=()=>{settings.sameWineNo={};save({inventoryOnly:true});renderAvailableInventory();};
+// Undo a join: one made with Yes, or an automatic one (same name and supplier) by item number.
+window.separateSameWine=(encodedKey,encodedNo)=>{
+  const key=decodeURIComponent(encodedKey),no=availableItemNumber(decodeURIComponent(encodedNo));
+  if(!confirm('Not the same wine? It will be calculated separately.'))return;
+  const linked=settings.sameWine?.[key],root=restockResolveKey(key);
+  if(linked){const links={...settings.sameWine};delete links[key];settings.sameWine=links;settings.sameWineNo={...(settings.sameWineNo||{}),[sameWinePair(key,root)]:true};}
+  else if(no){settings.separateWine={...(settings.separateWine||{}),[no]:true};settings.sameWineNo={...(settings.sameWineNo||{}),[sameWinePair(key+'|#'+no,root)]:true};}
+  save({inventoryOnly:true});renderAvailableInventory();
+};
+function separateWineButton(key,itemNo){return key&&(settings.sameWine?.[key]||availableItemNumber(itemNo))?`<button type="button" class="secondary small" style="margin:3px 0" onclick="separateSameWine('${inventoryActionArg(key)}','${inventoryActionArg(itemNo||'')}')">Not the same wine</button>`:'';}
+// Tender POs go to the LCBO and are never "on the way" to our stock. A PO is a tender PO when its program says so, its number is on
+// a tender submission / winner, or it has an LCBO to Agent Tender invoice, also if its program was not chosen correctly.
+function restockTenderCheck(){
+  const number=v=>String(v??'').toUpperCase().replace(/PO\s*#?|#|\s+/g,'').replace(/^0+(?=\d)/,'');
+  const split=v=>String(v??'').split(/[,;\/\n]+/).map(number).filter(Boolean);
+  const numbers=new Set([...(state.records||[]),...(state.winners||[])].flatMap(r=>split(r.poNumber)));
+  const ids=new Set((state.financialInvoices||[]).map(x=>String(x.sourcePoId||'')).filter(Boolean));
+  for(const x of state.financialInvoices||[])[x.poNumber,...(Array.isArray(x.poNumbers)?x.poNumbers:[])].flatMap(split).forEach(n=>numbers.add(n));
+  return po=>/TENDER/i.test(po.program||'')&&!/NON.?TENDER/i.test(po.program||'')||/TENDER/i.test(po.programOther||'')&&!/NON.?TENDER/i.test(po.programOther||'')
+    ||isTenderInvoiceOrder(po)||ids.has(String(po.originalPoId||po.id))||split(po.number).some(n=>numbers.has(n));
+}
 // Open POs (not received yet). match: wine key -> cases on the way; unmatched: ordered wines that are not in inventory yet;
-// notCounted: open POs that are left out, with the reason.
+// Only tender POs and finished POs are left out.
 function restockIncoming(items=availableInventoryItems(),wines=restockWines(items)){
-  const received=new Set(),match=new Map(),unmatched=new Map(),notCounted=[];
+  const received=new Set(),match=new Map(),unmatched=new Map();
   for(const sh of allTransportationRecords()){
     if(sh.recordKind!=='transportation'||!inventoryTransportationReceived(sh))continue;
     for(const link of [...(sh.poLinks||[]),...cargoLinksPoLinks(sh.cargoLinks||[])])received.add(String(link.poId));
@@ -13718,35 +13791,35 @@ function restockIncoming(items=availableInventoryItems(),wines=restockWines(item
   for(const i of items){
     const no=availableItemNumber(i.itemNo);if(no&&(!byNumber.has(no)||i.cases>byNumber.get(no).cases))byNumber.set(no,i);
   }
+  const isTender=restockTenderCheck();
   const poList=[...(state.purchaseOrders||[]).map(po=>({po,archived:false})),...(state.manuallyArchivedPurchaseOrders||[]).map(po=>({po,archived:true}))];
   for(const {po,archived} of poList){
     if(received.has(String(po.originalPoId||po.id)))continue;
     const status=splitPoAggregateStatus(po)||'';
     if(/^(CLEARED OUT|LCBO PAYED|CANCEL)/i.test(status))continue;
     const vendors=(po.supplierNames||po.vendors||[]).length?(po.supplierNames||po.vendors):[po.vendor||''];
-    const tender=inventoryPoProgram(po)==='TENDER'||isTenderInvoiceOrder(po);
-    const reason=tender?'TENDER PO (goes to the LCBO, not to your stock)':/^RECEIVED IN LCBO$/i.test(status)?'Status is Received in LCBO, but it is not in Inventory in stock':archived?"The PO is in ARCHIVED PO'S":'';
-    if(reason&&/^RECEIVED IN LCBO$/i.test(status)&&(tender||archived))continue; // finished
+    if(isTender(po))continue;
+    const arrived=/^RECEIVED IN LCBO$/i.test(status);
+    if(archived&&arrived)continue; // finished
     (po.lines||[]).forEach((line,index)=>{
       const key=inventoryLineKey(po,line,index),bpc=num(line.unitsPerCase);
       const cases=num(line.totalQuantity)||(bpc>0?num(line.bottleQuantity)/bpc:0);
       if(!(cases>0)||inStock.has(key)||state.archivedLcboInventory?.[key])return;
-      const row={poId:po.id,poNumber:po.number||'',name:line.yearProductName||'',itemNo:String(line.itemNo||''),bpc,cases,status:status||'Not assigned to shipment',supplier:vendors.filter(Boolean).join(', '),reason};
-      if(reason){notCounted.push(row);return;}
+      const row={poId:po.id,poNumber:po.number||'',name:line.yearProductName||'',itemNo:String(line.itemNo||''),bpc,cases,status:(arrived?'Received in LCBO, but not in Inventory in stock yet':status||'Not assigned to shipment')+(archived?" (in ARCHIVED PO'S)":''),supplier:vendors.filter(Boolean).join(', '),archived};
       // 1) same item number; 2) same wine (new vintage or no number yet).
       const no=availableItemNumber(line.itemNo),item=no?byNumber.get(no):null;
-      const keys=(vendors.some(Boolean)?vendors.filter(Boolean):['']).map(x=>restockWineKey(row.name,x,bpc)).filter(Boolean),wineKeys=keys.map(restockResolveKey);
+      const keys=(vendors.some(Boolean)?vendors.filter(Boolean):['']).map(x=>restockWineKey(row.name,x,bpc,row.itemNo)).filter(Boolean),wineKeys=keys.map(restockResolveKey);
       const wine=item?wines.byItem.get(item.id):wines.byKey.get(wineKeys.find(k=>wines.byKey.has(k)));
-      if(wine&&!item){row.byName=true;row.joinedKey=keys.find(k=>settings.sameWine?.[k])||'';}
+      if(wine&&!item){row.byName=true;row.joinedKey=keys.find(k=>settings.sameWine?.[k])||keys.find(k=>restockResolveKey(k)===wine.key)||'';}
       const id=wine?wine.key:(wineKeys[0]||no||key),map=wine?match:unmatched;
-      const x=map.get(id)||{cases:0,rows:[],ownKey:keys[0]||''};x.cases+=cases;x.rows.push(row);map.set(id,x);
+      const x=map.get(id)||{cases:0,rows:[],key:wine?'':wineKeys[0]||''};x.cases+=cases;x.rows.push(row);map.set(id,x);
     });
   }
-  return {match,unmatched:[...unmatched.values()],notCounted};
+  return {match,unmatched:[...unmatched.values()]};
 }
 function restockWayHtml(way){
   if(!way.cases)return '';
-  return `<div style="margin-top:8px;padding:7px 9px;border-left:4px solid #1d4ed8;background:#eff6ff;border-radius:4px;font-size:12px;line-height:1.5"><b style="color:#1e40af">&#128666; ORDER ON THE WAY: ${restockCases(way.cases)}</b>${way.rows.map(r=>`<div>PO # ${escapeHtml(r.poNumber||'—')}: ${restockCases(r.cases)}<br><span style="color:#475569">${escapeHtml(r.status)}${r.byName?'<br>Same wine, other vintage or item #: '+escapeHtml(r.name)+(r.itemNo?' (item # '+escapeHtml(r.itemNo)+')':''):''}</span>${r.joinedKey?'<br>'+sameWineButton(r.joinedKey):''}</div>`).join('')}</div>`;
+  return `<div style="margin-top:8px;padding:7px 9px;border-left:4px solid #1d4ed8;background:#eff6ff;border-radius:4px;font-size:12px;line-height:1.5"><b style="color:#1e40af">&#128666; ORDER ON THE WAY: ${restockCases(way.cases)}</b>${way.rows.map(r=>`<div>PO # ${escapeHtml(r.poNumber||'—')}: ${restockCases(r.cases)}<br><span style="color:#475569">${escapeHtml(r.status)}${r.byName?'<br>Same wine, other vintage or item #: '+escapeHtml(r.name)+(r.itemNo?' (item # '+escapeHtml(r.itemNo)+')':''):''}</span>${r.joinedKey?'<br>'+separateWineButton(r.joinedKey,r.itemNo):''}</div>`).join('')}</div>`;
 }
 function restockPlan(item,incoming,wines,lead=restockMonths()){
   const wine=wines.byItem.get(item.id);
@@ -13762,11 +13835,11 @@ function restockPlan(item,incoming,wines,lead=restockMonths()){
 }
 function restockCases(n){return n.toLocaleString(undefined,{maximumFractionDigits:1})+(Math.round(n*10)/10===1?' case':' cases');}
 function restockHtml(item,p){
-  const small=t=>`<div style="font-size:12px;color:#475569;margin-top:4px">${t}</div>`,button=sameWineButton(p.wine.ownKeys.get(item.id));
-  if(p.level==='older')return `<small>Other vintage of the same wine.<br>See <b>${escapeHtml(p.wine.main.names[0]||'—')}</b> (${escapeHtml(p.wine.main.itemNo)}): they are calculated together there.</small>${settings.sameWine?.[p.wine.ownKeys.get(item.id)]?'<br>'+button:''}`;
+  const small=t=>`<div style="font-size:12px;color:#475569;margin-top:4px">${t}</div>`;
+  if(p.level==='older')return `<small>Other vintage of the same wine.<br>See <b>${escapeHtml(p.wine.main.names[0]||'—')}</b> (${escapeHtml(p.wine.main.itemNo)}): they are calculated together there.</small><br>${separateWineButton(p.wine.ownKeys.get(item.id),item.itemNo)}`;
   const i=p.wine.stock,others=p.wine.items.slice(1);
   const together=others.length?small('Calculated together with: '+others.map(o=>`<b>${escapeHtml(o.names[0]||'—')}</b> (${escapeHtml(o.itemNo)}), ${availableInventoryQty(o.cases,o.bpc)} left`).join('; ')+`. All vintages: ${availableInventoryQty(i.cases,i.bpc)} left`+(p.avg?`, ${restockCases(p.avg)} per month`:'')):'';
-  if(p.level==='nodata')return `<small style="color:#64748b">${p.noDate?'Enter "Available for sale since" with Edit to get the order alert.':'No cases sold yet: nothing to calculate from.'}</small>`+together+restockWayHtml(p.way)+button;
+  if(p.level==='nodata')return `<small style="color:#64748b">${p.noDate?'Enter "Available for sale since" with Edit to get the order alert.':'No cases sold yet: nothing to calculate from.'}</small>`+together+restockWayHtml(p.way);
   const [text,bg,color]={now:['&#9888; PLACE AN ORDER NOW','#b91c1c','#fff'],way:['ORDER ON THE WAY IS ENOUGH','#dbeafe','#1e40af'],soon:['ORDER SOON','#ffedd5','#9a3412'],ok:['STOCK IS OK','#dcfce7','#14532d']}[p.level];
   let stock=i.cases;const lines=[];
   for(let k=1;k<=p.lead;k++){
@@ -13780,7 +13853,7 @@ function restockHtml(item,p){
     +small(`Next ${p.lead} month${p.lead===1?'':'s'} you will sell about <b>${restockCases(p.need)}</b>`)
     +`<div style="font-size:12px;line-height:1.6;margin-top:3px">${lines.join('')}</div>`
     +restockWayHtml(p.way)
-    +(p.level==='now'||p.level==='soon'?small(`Suggested order: <b>${restockCases(p.suggest)}</b>`)+`<button type="button" class="small" style="margin-top:6px;background:#15803d" onclick="addRestockToNextOrder('${inventoryActionArg(i.id)}')">Add to next order list</button><br>`:'')+button;
+    +(p.level==='now'||p.level==='soon'?small(`Suggested order: <b>${restockCases(p.suggest)}</b>`)+`<button type="button" class="small" style="margin-top:6px;background:#15803d" onclick="addRestockToNextOrder('${inventoryActionArg(i.id)}')">Add to next order list</button>`:'');
 }
 // One item, or (no id) every item that needs an order now. Cases already entered in the list are kept.
 window.addRestockToNextOrder=encodedId=>{
