@@ -1,4 +1,4 @@
-AVAILABLE INVENTORY IN STOCK (v52, 2026-12-30)
+AVAILABLE INVENTORY IN STOCK (v55, 2026-12-30)
 Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK (before Archived Inventory Stock, with a divider line).
 1. LCBO Trillium warehouse + Office/Warehouse together. One line per item number: all its POs are combined,
    with the total ordered. Items with a different number of bottles per case stay on separate lines.
@@ -13,4 +13,12 @@ Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK (before Archi
 7. Edit: cases and dates for each PO of the item. The two inventory pages change too.
 8. Delete: all POs of the item are removed from both inventory pages and moved to Head's Recycling Bin.
    Restoring one of its lines there puts the whole item back.
+9. Archived Inventory Stock (new in v53): archived items are on this page too, combined by item number.
+   Their cases show as "Archived Inventory Stock" and are not counted in the available cases.
+   An item with only archived cases left shows ARCHIVED. Edit and Delete work for archived items;
+   Restore returns a deleted archived item to Archived Inventory Stock.
+10. NEXT ORDER WINE LIST (new in v55): mark items with the ORDER boxes, click "Generate Next Order Wine List",
+   enter the cases to order for each item, then print / save as PDF or save an Excel (CSV) file.
+   The list is grouped by supplier with totals. It does not change stock or create a PO.
+   Marks and cases stay in this browser until "Clear marks".
 Files changed since v50: index.html, user-permissions.js. Upload both together.
