@@ -1,5 +1,5 @@
-AVAILABLE INVENTORY IN STOCK (v56, 2026-12-30)
-Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK (before Archived Inventory Stock, with a divider line).
+AVAILABLE INVENTORY IN STOCK ALL (v59, 2026-12-30)
+Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK ALL (before Archived Inventory Stock, with a divider line).
 1. LCBO Trillium warehouse + Office/Warehouse together. One line per item number: all its POs are combined,
    with the total ordered. Items with a different number of bottles per case stay on separate lines.
 2. AVAILABLE CASES / BOTTLES: 10 / 6 means 10 full cases + 6 single bottles.
@@ -27,4 +27,16 @@ Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK (before Archi
    - "For how many months (approx.)" next to the cases, with an estimate from the average sold per month.
    - "Months for sale (approx.)": click the small month buttons (next 18 months). The number of months follows
      the marked months and can be typed over. Both print on the list and are in the Excel (CSV) file.
+   - Under the average sold per month, small blue month boxes show the months it is calculated from (v57).
+   - The printed list is black and white: black lines, no colours, no background (v57).
+12. The page is renamed AVAILABLE INVENTORY IN STOCK ALL (v58).
+13. WHEN TO ORDER (new in v58): for each item the program takes the average cases sold per month and shows the stock
+   left after each of the next months, when the stock ends, and when to place an order.
+   Restock time is 4 months; change it at the top of the page (saved for the whole program).
+   PLACE AN ORDER NOW: the stock lasts no longer than the restock time. ORDER SOON: the order date is within 1 month.
+   ORDER ON THE WAY: a PO that is not received yet covers the restock time (same item #, non-tender PO).
+   Suggested order = sales of one more restock time after the order arrives, less what is still left by then.
+   Items to order now are listed in the red box and counted in red on the Inventory Stock menu.
+   Items in Archived Inventory Stock give the alert too (v59), until they are deleted. Archived cases are shown but not
+   counted as stock. Items need a start date and sales.
 Files changed since v50: index.html, user-permissions.js. Upload both together.

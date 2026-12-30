@@ -1608,38 +1608,40 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
-  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK ALL</button>
   <span class="inventory-archive-divider" aria-hidden="true"></span>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
 </div></section>
 <section id="available-inventory-in-stock" class="panel"><div class="box">
- <style>.inventory-archive-divider{flex:0 0 4px;margin:6px 14px;background:#64748b;border-radius:2px}#available-inventory-in-stock table{min-width:1000px}#available-inventory-in-stock .inventory-filter-bar{align-items:flex-start}#available-inventory-in-stock td{vertical-align:top;white-space:normal}</style>
+ <style>button[data-restock]::after{content:attr(data-restock);display:inline-block;min-width:18px;margin-left:7px;padding:2px 5px;border-radius:999px;background:#b91c1c;color:#fff;font-size:11px;font-weight:800;line-height:14px;text-align:center}.inventory-archive-divider{flex:0 0 4px;margin:6px 14px;background:#64748b;border-radius:2px}#available-inventory-in-stock .table-wrap>table{min-width:1250px}#available-inventory-in-stock .inventory-filter-bar{align-items:flex-start}#available-inventory-in-stock td{vertical-align:top;white-space:normal}</style>
  <div class="invoice-page-row invoice-subnav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
-  <button type="button" class="invoice-page-tab active" aria-current="page" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
+  <button type="button" class="invoice-page-tab active" aria-current="page" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK ALL</button>
   <span class="inventory-archive-divider" aria-hidden="true"></span>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
- <div class="section-head"><div><h2>AVAILABLE INVENTORY IN STOCK</h2><p class="note">All items from Inventory in stock LCBO Trillium warehouse and Inventory IN STOCK Office/Warehouse together, and Archived Inventory Stock (shown apart, not counted as available).</p></div><span style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="secondary" id="nextOrderClear" onclick="clearNextOrderMarks()" hidden>Clear marks</button><button type="button" id="nextOrderButton" style="background:#15803d" onclick="openNextOrderList()">Generate Next Order Wine List</button></span></div>
+ <div class="section-head"><div><h2>AVAILABLE INVENTORY IN STOCK ALL</h2><p class="note">All items from Inventory in stock LCBO Trillium warehouse and Inventory IN STOCK Office/Warehouse together, and Archived Inventory Stock (shown apart, not counted as available).</p></div><span style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="secondary" id="nextOrderClear" onclick="clearNextOrderMarks()" hidden>Clear marks</button><button type="button" id="nextOrderButton" style="background:#15803d" onclick="openNextOrderList()">Generate Next Order Wine List</button></span></div>
  <div class="toolbar inventory-filter-bar" style="flex-wrap:wrap">
   <input id="availableInventorySearch" type="search" placeholder="Search item, item # or supplier" oninput="renderAvailableInventory()" style="min-width:260px">
   <div style="display:flex;flex-direction:column;gap:6px;flex:0 0 250px">
   <select id="availableFilterStatus" style="width:100%" onchange="renderAvailableInventory()" aria-label="Filter by status">
-   <option value="">All items</option><option value="progress">Sale in progress</option><option value="soldout">Sold out</option><option value="trillium">In LCBO Trillium</option><option value="office">In Office/Warehouse</option><option value="archived">In Archived Inventory Stock</option>
+   <option value="">All items</option><option value="order">Place an order now</option><option value="progress">Sale in progress</option><option value="soldout">Sold out</option><option value="trillium">In LCBO Trillium</option><option value="office">In Office/Warehouse</option><option value="archived">In Archived Inventory Stock</option>
   </select>
   <select id="availableSort" style="width:100%" onchange="renderAvailableInventory()" aria-label="Sort items">
-   <option value="">Sort: item name</option><option value="best">Sort: best seller to low seller</option><option value="low">Sort: low seller to best seller</option>
+   <option value="">Sort: item name</option><option value="urgent">Sort: order first (most urgent)</option><option value="best">Sort: best seller to low seller</option><option value="low">Sort: low seller to best seller</option>
   </select>
   </div>
   <select id="availableFilterSupplier" style="max-width:220px;flex:0 0 auto" onchange="renderAvailableInventory()" aria-label="Filter by supplier"><option value="">All suppliers</option></select>
   <button type="button" class="secondary small" onclick="clearInventoryFilters('available')">Clear filters</button>
  </div>
+ <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px"><label for="restockMonthsInput" style="font-weight:700">Restock time: months from placing an order until it is in stock</label><input id="restockMonthsInput" type="number" min="1" max="24" step="1" style="width:80px;text-align:center;font-weight:700" onchange="setRestockMonths(this)"></div>
+ <div id="restockAlert"></div>
  <div class="cards" id="availableInventoryKpis"></div>
  <div class="table-wrap"><table><thead><tr>
-  <th style="width:70px">ORDER<br><input type="checkbox" id="nextOrderAll" class="recycle-row-check" aria-label="Mark all listed items for the next order" onchange="markAllNextOrderItems(this.checked)"></th><th>Item Description / Item # / Supplier</th><th>AVAILABLE CASES / BOTTLES</th><th>Where it is</th><th>Cases sold</th><th>Average cases sold per month</th><th>Sold out in / Sale in progress</th><th>ACTIONS</th>
+  <th style="width:70px">ORDER<br><input type="checkbox" id="nextOrderAll" class="recycle-row-check" aria-label="Mark all listed items for the next order" onchange="markAllNextOrderItems(this.checked)"></th><th>Item Description / Item # / Supplier</th><th>AVAILABLE CASES / BOTTLES</th><th>Where it is</th><th>Cases sold</th><th>Average cases sold per month</th><th>WHEN TO ORDER</th><th>Sold out in / Sale in progress</th><th>ACTIONS</th>
  </tr></thead><tbody id="availableInventoryRows"></tbody></table></div>
 </div></section>
 <section id="total-inventory" class="panel"><div class="box">
@@ -1647,7 +1649,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
-  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK ALL</button>
   <span class="inventory-archive-divider" aria-hidden="true"></span>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1661,7 +1663,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab active" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
-  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK ALL</button>
   <span class="inventory-archive-divider" aria-hidden="true"></span>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1770,7 +1772,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab active" aria-current="page">Inventory Stock Statistics</button>
-  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK ALL</button>
   <span class="inventory-archive-divider" aria-hidden="true"></span>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1786,7 +1788,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
-  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK ALL</button>
   <span class="inventory-archive-divider" aria-hidden="true"></span>
   <button type="button" class="invoice-page-tab active" aria-current="page" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -1799,7 +1801,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
-  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK ALL</button>
   <span class="inventory-archive-divider" aria-hidden="true"></span>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
@@ -2409,7 +2411,7 @@ const money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).
 const uid=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(16).slice(2);
 let settings=JSON.parse(safeStorage.getItem(SETTINGS_KEY)||'null')||{usd:0.7042253521126761,gbp:0.54,eur:0.6451612903225806,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:'CAD',company:'WINGLOBAL PROGRAM'};
 if(settings.rateDirection!=='CAD_TO_FOREIGN'){settings.usd=settings.usd?1/num(settings.usd):0.70;settings.gbp=settings.gbp?1/num(settings.gbp):0.54;settings.eur=settings.eur?1/num(settings.eur):0.65;}
-settings={businessStrategyGoals:settings.businessStrategyGoals,incomeExpenses:settings.incomeExpenses,transportTariffs:Array.isArray(settings.transportTariffs)?settings.transportTariffs:[],usd:settings.usd??0.70,gbp:settings.gbp??0.54,eur:settings.eur??0.65,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:['CAD','USD','GBP','EUR'].includes(settings.defaultCurrency)?settings.defaultCurrency:'CAD',company:settings.company||'WINGLOBAL PROGRAM',recycleBinClearOnce20260926:settings.recycleBinClearOnce20260926===true,targetShipmentRemovalComplete20260926:settings.targetShipmentRemovalComplete20260926===true};
+settings={restockMonths:settings.restockMonths,businessStrategyGoals:settings.businessStrategyGoals,incomeExpenses:settings.incomeExpenses,transportTariffs:Array.isArray(settings.transportTariffs)?settings.transportTariffs:[],usd:settings.usd??0.70,gbp:settings.gbp??0.54,eur:settings.eur??0.65,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:['CAD','USD','GBP','EUR'].includes(settings.defaultCurrency)?settings.defaultCurrency:'CAD',company:settings.company||'WINGLOBAL PROGRAM',recycleBinClearOnce20260926:settings.recycleBinClearOnce20260926===true,targetShipmentRemovalComplete20260926:settings.targetShipmentRemovalComplete20260926===true};
 const defaultAgencies=[{id:'agency-zimport',name:'Zimport Global Corporation',short:'142858',notes:'Primary agency'},{id:'agency-golden',name:'Golden Maple Marketing Inc.',short:'',notes:'Additional agency'}];
 const seedRecord={id:'seed-old-marani',productNeeds:'VINTAGES',tenderId:'1001',tenderName:'Emerging Europe Tender',tenderDate:'2026-07-30',agencyId:'agency-zimport',supplier:'OLD MARANI',brand:'GURJAANI',itemName:'OLD MARANI KINDZMARAULI',registered:'Yes',year:2024,award1:'87 WA',link1:'',award2:'',link2:'',award3:'',link3:'',extraAwards:[],productType:'Wine',productSubtype:'Wine',caseKg:18.9,currency:'USD',exchangeRate:1.42,supplierPrice:2.88,bottles:12,offeredQuoteCurrency:settings.defaultCurrency||'CAD',offeredQuote:88.80,erpManual:18.60,transportExpense:.75,potentialCases:715,sampleProvideDate:'',stage1Decision:'Accepted',sampleStatus:'Requested to Supplier',documentsToProvideStatus:'Not Ready',finalDecision:'Declined',finalOrderedQty:0,comments:'Tenderistvis om kindzmaraulis fasi dasvi 18.5 rom iyos daxlebze'};
 window.getProgramSaveSnapshot=()=>({state,settings});
@@ -13385,7 +13387,7 @@ function renderOfficeInventory(statisticsCards){
 window.renderOfficeInventory=renderOfficeInventory;
 window.renderInventoryTransportationPages=renderInventoryTransportationPages;
 
-/* === AVAILABLE INVENTORY IN STOCK === */
+/* === AVAILABLE INVENTORY IN STOCK ALL === */
 // One row per item number (all its POs together): LCBO Trillium warehouse + Office/Warehouse stock, cases sold and how long it took to sell out.
 // Nothing is stored for this page: it reads (and Edit / Delete change) the same data as the two inventory pages.
 // LCBO Trillium part of Archived Inventory Stock: single archived items + items of whole archived transportations.
@@ -13492,8 +13494,8 @@ function availableInventoryParts(){
 function availableInventoryItems(){
   const groups=new Map();
   for(const part of availableInventoryParts()){
-    const no=String(part.itemNo||'').replace(/\s+/g,'').toUpperCase().replace(/^0+(?=\d)/,'');
-    const id=no&&no!=='—'?no+'|'+part.bpc:'key|'+part.key;
+    const no=availableItemNumber(part.itemNo);
+    const id=no?no+'|'+part.bpc:'key|'+part.key;
     if(!groups.has(id))groups.set(id,[]);
     groups.get(id).push(part);
   }
@@ -13533,15 +13535,20 @@ function availableInventoryQty(cases,bpc){
   const text=[full||!loose?full.toLocaleString()+(full===1?' case':' cases'):'',loose?loose.toLocaleString()+(loose===1?' bottle':' bottles'):''].filter(Boolean).join(' + ');
   return (all<0?'-':'')+text;
 }
-// Every month on sale, with the cases sold in it (sales that have a saved date).
-function availableInventoryMonthsHtml(i){
-  if(!i.start||!i.end||!(i.days>0))return '';
-  const list=new Set(Object.keys(i.months).filter(m=>i.months[m]));
+// Months from the start of the sale to today / sold out / archived: the time used for the average per month.
+function availableInventoryMonthList(i){
+  const list=[];if(!i.start||!i.end||!(i.days>0))return list;
   let [y,m]=i.start.split('-').map(Number);
   for(let n=0;n<240;n++){
     const ym=y+'-'+String(m).padStart(2,'0');if(ym>i.end.slice(0,7))break;
-    list.add(ym);if(++m>12){m=1;y++;}
+    list.push(ym);if(++m>12){m=1;y++;}
   }
+  return list;
+}
+// Every month on sale, with the cases sold in it (sales that have a saved date).
+function availableInventoryMonthsHtml(i){
+  const period=availableInventoryMonthList(i);if(!period.length)return '';
+  const list=new Set([...Object.keys(i.months).filter(m=>i.months[m]),...period]);
   const dated=Object.values(i.months).reduce((t,b)=>t+b,0),undated=i.soldBottles-Math.round(dated);
   return `<div style="margin-top:6px;font-size:12px;line-height:1.6">${[...list].sort().map(ym=>{
     const [yy,mm]=ym.split('-').map(Number),b=Math.round(i.months[ym]||0);
@@ -13583,10 +13590,19 @@ window.renderAvailableInventory=()=>{
   const all=availableInventoryItems();
   const q=document.getElementById('availableInventorySearch')?.value||'',status=document.getElementById('availableFilterStatus')?.value||'',sort=document.getElementById('availableSort')?.value||'';
   const supplier=fillInventoryFilter('availableFilterSupplier',all.flatMap(i=>i.vendors));
-  const rows=all.filter(i=>(!status||(status==='archived'?i.archived:status==='progress'?i.cases>0:status==='soldout'?i.soldOut:status==='trillium'?i.trilliumCases>0:i.officeCases>0))
+  const incoming=restockIncoming(),plans=new Map(all.map(i=>[i.id,restockPlan(i,incoming)]));
+  const orderNow=all.filter(i=>plans.get(i.id).level==='now').sort((a,b)=>plans.get(a.id).left-plans.get(b.id).left);
+  const monthsInput=document.getElementById('restockMonthsInput');if(monthsInput&&document.activeElement!==monthsInput)monthsInput.value=restockMonths();
+  const alertBox=document.getElementById('restockAlert');
+  if(alertBox)alertBox.innerHTML=orderNow.length?`<div role="status" style="border:2px solid #b91c1c;border-radius:10px;background:#fef2f2;padding:12px 16px;margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><b style="font-size:17px;color:#991b1b">&#9888; Place an order now: ${orderNow.length} item${orderNow.length===1?'':'s'}</b><button type="button" style="background:#b91c1c" onclick="addRestockToNextOrder('')">Add all to Next Order Wine List</button></div>
+    ${orderNow.map(i=>{const p=plans.get(i.id);return `<div style="margin-top:8px"><b>${escapeHtml(i.names[0]||'—')}</b> (${escapeHtml(i.itemNo)}): ${i.cases>0?availableInventoryQty(i.cases,i.bpc)+' left, stock ends about '+availableInventoryDate(p.stockEnds):'no available stock left'}${i.archivedCases>0?' ('+availableInventoryQty(i.archivedCases,i.bpc)+' in Archived Inventory Stock)':''}. You sell about ${restockCases(p.need)} in ${p.lead} month${p.lead===1?'':'s'}.</div>`;}).join('')}</div>`:'';
+  updateRestockBadges(orderNow.length);
+  const rows=all.filter(i=>(!status||(status==='order'?plans.get(i.id).level==='now':status==='archived'?i.archived:status==='progress'?i.cases>0:status==='soldout'?i.soldOut:status==='trillium'?i.trilliumCases>0:i.officeCases>0))
     &&(!supplier||i.vendors.includes(supplier))&&inventorySearchMatch(i.search,q));
   // Best seller = most cases sold; the average per month decides between equal items.
-  if(sort)rows.sort((a,b)=>(sort==='best'?-1:1)*((a.soldCases-b.soldCases)||((a.perMonth||0)-(b.perMonth||0))));
+  if(sort==='urgent')rows.sort((a,b)=>(plans.get(a.id).left??Infinity)-(plans.get(b.id).left??Infinity)||0);
+  else if(sort)rows.sort((a,b)=>(sort==='best'?-1:1)*((a.soldCases-b.soldCases)||((a.perMonth||0)-(b.perMonth||0))));
   body.innerHTML=rows.map(i=>{
     const idArg=inventoryActionArg(i.id),bottles=Math.round(i.cases*i.bpc);
     const full=i.bpc>0?Math.floor(bottles/i.bpc):i.cases,loose=i.bpc>0?bottles-full*i.bpc:0;
@@ -13597,11 +13613,12 @@ window.renderAvailableInventory=()=>{
       <td><div>LCBO Trillium:<br><b>${availableInventoryQty(i.trilliumCases,i.bpc)}</b></div><div style="margin-top:6px">Office/Warehouse:<br><b>${availableInventoryQty(i.officeCases,i.bpc)}</b></div>${i.archived?`<div style="margin-top:6px;color:#475569">Archived Inventory Stock:<br><b>${availableInventoryQty(i.archivedCases,i.bpc)}</b></div>`:''}</td>
       <td><b style="font-size:17px">${availableInventoryQty(i.soldCases,i.bpc)}</b><br><small>${i.soldOut?'sold':'sold so far'}</small>${i.unrecorded>0?`<br><small style="color:#b45309">+ ${availableInventoryQty(i.unrecorded,i.bpc)} left the stock with no sale recorded</small>`:''}</td>
       <td>${i.perMonth===null?'<b>—</b><br><small style="color:#64748b">No start date yet</small>':`<b style="font-size:17px">${i.perMonth.toLocaleString(undefined,{maximumFractionDigits:1})}</b><br><small>cases per month</small>${i.days<31?'<br><small style="color:#64748b">on sale less than 1 month</small>':''}`}</td>
+      <td style="min-width:200px">${restockHtml(i,plans.get(i.id))}</td>
       <td style="min-width:200px">${availableInventoryStatusHtml(i)}</td>
       <td><div style="display:flex;flex-direction:column;gap:6px;min-width:110px"><button type="button" class="small" onclick="editAvailableInventory('${idArg}')">Edit</button><button type="button" class="danger small" onclick="deleteAvailableInventory('${idArg}')">Delete</button></div></td>
     </tr>`;
-  }).join('')||(all.length?'<tr><td colspan="8">No items match the search / filters. <button type="button" class="secondary small" onclick="clearInventoryFilters(\'available\')">Clear filters</button></td></tr>'
-    :'<tr><td colspan="8">No inventory in LCBO Trillium warehouse, Office/Warehouse or Archived Inventory Stock yet.</td></tr>');
+  }).join('')||(all.length?'<tr><td colspan="9">No items match the search / filters. <button type="button" class="secondary small" onclick="clearInventoryFilters(\'available\')">Clear filters</button></td></tr>'
+    :'<tr><td colspan="9">No inventory in LCBO Trillium warehouse, Office/Warehouse or Archived Inventory Stock yet.</td></tr>');
   const sum=field=>all.reduce((t,i)=>({cases:t.cases+i[field],bottles:t.bottles+Math.round(i[field]*i.bpc)}),{cases:0,bottles:0});
   const card=(label,t)=>`<div class="card"><span>${label}</span><strong>${officeRoundCases(t.cases).toLocaleString(undefined,{maximumFractionDigits:2})} cases</strong><small>${t.bottles.toLocaleString()} bottles</small></div>`;
   const soldOut=all.filter(i=>i.soldOut).length,archivedOnly=all.filter(i=>i.archivedOnly).length;
@@ -13609,8 +13626,92 @@ window.renderAvailableInventory=()=>{
     +card('Archived Inventory Stock (not in total available)',sum('archivedCases'))+card('Sold',sum('soldCases'))+`<div class="card"><span>Items</span><strong>${all.length-soldOut-archivedOnly} in progress</strong><small>${soldOut} sold out${archivedOnly?` · ${archivedOnly} archived`:''}</small></div>`;
   nextOrderRefreshButtons(all);
 };
+/* === PLACE AN ORDER ALERT (restock time) === */
+// Stock is compared with the average cases sold per month: when what is left (with orders on the way) lasts no longer
+// than the restock time (default 4 months, settings.restockMonths), the item shows PLACE AN ORDER NOW.
+function availableItemNumber(value){const no=String(value||'').replace(/\s+/g,'').toUpperCase().replace(/^0+(?=\d)/,'');return no==='—'?'':no;}
+function restockMonths(){const n=Math.round(num(settings.restockMonths));return n>=1&&n<=24?n:4;}
+window.setRestockMonths=input=>{
+  const n=Number(input.value);
+  if(!Number.isInteger(n)||n<1||n>24){alert('Enter the restock time in whole months (1 to 24).');input.value=restockMonths();return;}
+  settings.restockMonths=n;save({inventoryOnly:true});renderAvailableInventory();
+};
+function restockDate(months,from=officeLocalToday()){
+  const d=new Date(from+'T12:00:00');d.setDate(d.getDate()+Math.floor(months*30.4375));
+  return d.toLocaleDateString('sv-SE');
+}
+// "2026-12-31" + 2 months = "2027-02-28"
+function restockCalendarDate(months){
+  const [y,m,day]=officeLocalToday().split('-').map(Number),last=new Date(y,m-1+months+1,0);
+  return new Date(last.getFullYear(),last.getMonth(),Math.min(day,last.getDate()),12).toLocaleDateString('sv-SE');
+}
+// Cases on POs that are not received yet, per item number.
+function restockIncoming(){
+  const received=new Set(),map=new Map();
+  for(const sh of allTransportationRecords()){
+    if(!inventoryTransportationReceived(sh))continue;
+    for(const link of [...(sh.poLinks||[]),...cargoLinksPoLinks(sh.cargoLinks||[])])received.add(String(link.poId));
+  }
+  const officeKeys=new Set((state.officeInventory||[]).map(r=>String(r.inventoryKey||'')));
+  for(const po of state.purchaseOrders||[]){
+    if(inventoryPoProgram(po)==='TENDER'||isTenderInvoiceOrder(po)||received.has(String(po.originalPoId||po.id)))continue;
+    if(/^(RECEIVED IN LCBO|LCBO PAYED|CANCEL)/i.test(String(normalizeSharedShipmentStatus(po.poStatus||''))))continue;
+    (po.lines||[]).forEach((line,index)=>{
+      const no=availableItemNumber(line.itemNo),cases=num(line.totalQuantity),key=inventoryLineKey(po,line,index);
+      if(!no||!(cases>0)||officeKeys.has(key)||state.inventoryCaseOverrides?.[key]!==undefined||state.archivedLcboInventory?.[key])return;
+      const x=map.get(no)||{cases:0,pos:[]};x.cases+=cases;if(po.number&&!x.pos.includes(po.number))x.pos.push(po.number);map.set(no,x);
+    });
+  }
+  return map;
+}
+function restockPlan(i,incoming,lead=restockMonths()){
+  const avg=i.perMonth;
+  if(!(avg>0))return {level:'nodata',left:null,noDate:avg===null};
+  const way=incoming.get(availableItemNumber(i.itemNo))||{cases:0,pos:[]},total=i.cases+way.cases,need=avg*lead,left=total/avg,here=i.cases/avg;
+  return {level:left<=lead?'now':here<=lead?'way':left<=lead+1?'soon':'ok',avg,lead,way,left,need,
+    stockEnds:i.cases>0?restockDate(here):'',orderBy:left>lead?restockDate(left-lead):'',
+    // Covers one more restock time after the order arrives, less what is still left by then.
+    suggest:Math.max(1,Math.ceil(need-Math.max(0,total-need)-1e-6))};
+}
+function restockCases(n){return n.toLocaleString(undefined,{maximumFractionDigits:1})+(Math.round(n*10)/10===1?' case':' cases');}
+function restockHtml(i,p){
+  const small=t=>`<div style="font-size:12px;color:#475569;margin-top:4px">${t}</div>`;
+  if(p.level==='nodata')return `<small style="color:#64748b">${p.noDate?'Enter "Available for sale since" with Edit to get the order alert.':'No cases sold yet: nothing to calculate from.'}</small>`;
+  const [text,bg,color]={now:['&#9888; PLACE AN ORDER NOW','#b91c1c','#fff'],way:['ORDER ON THE WAY','#dbeafe','#1e40af'],soon:['ORDER SOON','#ffedd5','#9a3412'],ok:['STOCK IS OK','#dcfce7','#14532d']}[p.level];
+  let stock=i.cases;const lines=[];
+  for(let k=1;k<=p.lead;k++){
+    const before=stock;stock=Math.max(0,stock-p.avg);
+    lines.push(`<div style="white-space:nowrap">by ${availableInventoryDate(restockCalendarDate(k))}: ${stock>=0.05?'<b>'+restockCases(stock)+'</b> left':'<b style="color:#b91c1c">'+(before>=0.05?'OUT OF STOCK':'no stock')+'</b>'}</div>`);
+  }
+  return `<span style="display:inline-block;padding:5px 10px;border-radius:999px;background:${bg};color:${color};font-weight:800;font-size:12px;white-space:nowrap">${text}</span>`
+    +(p.orderBy?small(`${p.level==='way'?'Next order by':'Place an order by'} <b>${availableInventoryDate(p.orderBy)}</b>`):'')
+    +small(i.cases>0?`Stock ends about <b>${availableInventoryDate(p.stockEnds)}</b>`:'<b>There is no available stock left</b>')
+    +(i.archivedCases>0?small('Archived Inventory Stock: <b>'+availableInventoryQty(i.archivedCases,i.bpc)+'</b> (not counted here)'):'')
+    +small(`Next ${p.lead} month${p.lead===1?'':'s'} you will sell about <b>${restockCases(p.need)}</b>`)
+    +`<div style="font-size:12px;line-height:1.6;margin-top:3px">${lines.join('')}</div>`
+    +(p.way.cases?small(`On the way: <b>${restockCases(p.way.cases)}</b>${p.way.pos.length?' (PO # '+escapeHtml(p.way.pos.join(', '))+')':''}`):'')
+    +(p.level==='now'||p.level==='soon'?small(`Suggested order: <b>${restockCases(p.suggest)}</b>`)+`<button type="button" class="small" style="margin-top:6px;background:#15803d" onclick="addRestockToNextOrder('${inventoryActionArg(i.id)}')">Add to next order list</button>`:'');
+}
+// One item, or (no id) every item that needs an order now. Cases already entered in the list are kept.
+window.addRestockToNextOrder=encodedId=>{
+  const id=encodedId?decodeURIComponent(encodedId):'',incoming=restockIncoming(),marks=nextOrderMarks();
+  for(const i of availableInventoryItems()){
+    const p=restockPlan(i,incoming);if(id?i.id!==id:p.level!=='now')continue;
+    const d=marks[i.id]??=nextOrderEntry();
+    if(!d.cases&&p.suggest){d.cases=String(p.suggest);if(!d.months)d.months=String(p.lead);}
+  }
+  nextOrderSave();renderAvailableInventory();openNextOrderList();
+};
+// Red number on the "Inventory Stock" tab and on the AVAILABLE INVENTORY IN STOCK ALL buttons.
+window.updateRestockBadges=count=>{
+  if(count===undefined){try{const incoming=restockIncoming();count=availableInventoryItems().filter(i=>restockPlan(i,incoming).level==='now').length;}catch(e){return;}}
+  document.querySelectorAll('.subnav .tab[data-tab="inventory-stock"],button.invoice-page-tab[onclick*="available-inventory-in-stock"]').forEach(b=>{
+    if(count){if(b.dataset.restock!==String(count)){b.dataset.restock=count;b.title=count+' item(s): place an order now';}}
+    else if(b.dataset.restock){delete b.dataset.restock;b.removeAttribute('title');}
+  });
+};
 /* === NEXT ORDER WINE LIST === */
-// Mark items on AVAILABLE INVENTORY IN STOCK, enter the cases to order, then print the list or save it as an Excel (CSV) file.
+// Mark items on AVAILABLE INVENTORY IN STOCK ALL, enter the cases to order, then print the list or save it as an Excel (CSV) file.
 // It is only a list: stock and POs are not changed. Marks and cases are kept in this browser until "Clear marks".
 const NEXT_ORDER_KEY='winglobalNextOrderDraft';
 // {item id: {cases, months, sale:['2027-01',...], wine}}. wine = {name,itemNo,supplier,bpc} for wines added in the list itself.
@@ -13687,7 +13788,7 @@ window.openNextOrderList=()=>{
   const dialog=document.createElement('dialog');
   dialog.style.cssText='width:min(1200px,96vw);max-width:1200px';
   dialog.innerHTML=`<form method="dialog">
-    <style>.next-order-month{min-width:0;width:38px;padding:5px 0;margin:0 3px 3px 0;border:1px solid #94a3b8;border-radius:6px;background:#fff;color:#334155;font-size:11px;font-weight:700;line-height:1;text-align:center;cursor:pointer}.next-order-month[aria-pressed="true"]{background:#15803d;border-color:#15803d;color:#fff}</style>
+    <style>.next-order-month{min-width:0;width:38px;padding:5px 0;margin:0 3px 3px 0;border:1px solid #94a3b8;border-radius:6px;background:#fff;color:#334155;font-size:11px;font-weight:700;line-height:1;text-align:center;cursor:pointer}.next-order-past{display:inline-block;box-sizing:border-box;background:#e0f2fe;border-color:#7dd3fc;color:#075985;cursor:default}.next-order-month[aria-pressed="true"]{background:#15803d;border-color:#15803d;color:#fff}</style>
     <h3 style="margin-top:0">Next Order Wine List — how many cases to order?</h3>
     <fieldset style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin:0 0 12px"><legend style="font-weight:700;padding:0 6px">+ Add wine</legend>
       <input type="search" data-wine-search placeholder="Search a wine in the program: name, item # or supplier" aria-label="Search a wine to add" style="width:100%">
@@ -13696,7 +13797,7 @@ window.openNextOrderList=()=>{
         <div class="form-grid" style="margin-top:8px"><label class="full">Wine name <input data-new-wine="name"></label><label>Item # (optional) <input data-new-wine="itemNo"></label><label>Supplier (optional) <input data-new-wine="supplier"></label><label>Bottles per case <input data-new-wine="bpc" type="number" min="1" step="1" value="6"></label></div>
         <button type="button" class="small" data-wine-new style="margin-top:8px">Add to the list</button></details>
     </fieldset>
-    <div class="table-wrap" style="max-height:50vh;overflow:auto"><table style="min-width:1000px"><thead><tr><th>Item</th><th>Available now / Average sold per month</th><th>CASES TO ORDER</th><th>FOR HOW MANY MONTHS (approx.)</th><th>MONTHS FOR SALE (approx.)</th><th></th></tr></thead><tbody data-order-body></tbody></table></div>
+    <div class="table-wrap" style="max-height:50vh;overflow:auto"><table style="min-width:1000px"><thead><tr><th>Item</th><th style="min-width:220px">Available now / Average sold per month</th><th>CASES TO ORDER</th><th>FOR HOW MANY MONTHS (approx.)</th><th>MONTHS FOR SALE (approx.)</th><th></th></tr></thead><tbody data-order-body></tbody></table></div>
     <p style="margin:12px 0;font-size:16px"><b data-order-total></b></p>
     <label style="display:block">Note on the list (optional) <input name="note" maxlength="300" style="display:block;width:100%"></label>
     <p data-order-error style="color:#b91c1c;margin:8px 0 0" hidden></p>
@@ -13712,12 +13813,17 @@ window.openNextOrderList=()=>{
     for(const i of items){const n=Math.max(0,num(marks[i.id].cases));cases+=n;bottles+=n*i.bpc;}
     $d('[data-order-total]').textContent='Total to order: '+cases.toLocaleString()+(cases===1?' case':' cases')+' · '+bottles.toLocaleString()+' bottles';
   };
+  // Small month boxes under the average: the months it is calculated from (not clickable).
+  const averageMonths=stock=>{
+    const list=stock.perMonth===null?[]:availableInventoryMonthList(stock);if(!list.length)return '';
+    return '<div style="margin-top:6px"><small style="color:#64748b">Calculated from:</small>'+[...new Set(list.map(m=>m.slice(0,4)))].map(y=>`<div style="display:flex;gap:6px;align-items:flex-start;margin-top:3px"><small style="font-weight:700;padding-top:6px">${y}</small><div>${list.filter(m=>m.startsWith(y)).map(m=>`<span class="next-order-month next-order-past">${v(nextOrderMonthName(m))}</span>`).join('')}</div></div>`).join('')+'</div>';
+  };
   const render=()=>{
     items=nextOrderItems();
     $d('[data-order-body]').innerHTML=items.map(i=>{
       const d=marks[i.id],years=[...new Set(months.map(m=>m.slice(0,4)))];
       return `<tr data-order-row="${v(i.id)}"><td><b>${v(i.name)}</b><br><small>${i.itemNo?'Item # '+v(i.itemNo)+' · ':''}${v(i.supplier||'No supplier')}${i.bpc>0?' · '+i.bpc+' bottles per case':''}</small></td>
-      <td>${i.stock?`${availableInventoryQty(i.stock.cases,i.bpc)}<br><small>${i.stock.perMonth===null?'No average yet':i.stock.perMonth.toLocaleString(undefined,{maximumFractionDigits:1})+' cases per month'}</small>`:'<small>Added to this list</small>'}</td>
+      <td>${i.stock?`${availableInventoryQty(i.stock.cases,i.bpc)}<br><small>${i.stock.perMonth===null?'No average yet':i.stock.perMonth.toLocaleString(undefined,{maximumFractionDigits:1})+' cases per month'}</small>${averageMonths(i.stock)}`:'<small>Added to this list</small>'}</td>
       <td><input data-order-cases type="number" min="1" step="1" inputmode="numeric" placeholder="Cases" aria-label="Cases to order for ${v(i.name)}" value="${v(d.cases)}" style="width:100px;font-size:17px;font-weight:700;text-align:center"></td>
       <td><input data-order-months type="number" min="0" step="0.5" inputmode="decimal" placeholder="Months" aria-label="For about how many months, ${v(i.name)}" value="${v(d.months)}" style="width:100px;font-size:17px;font-weight:700;text-align:center"><br><small data-order-hint style="color:#64748b;display:block;max-width:150px;white-space:normal">${v(hint(i))}</small></td>
       <td style="min-width:290px">${years.map(y=>`<div style="display:flex;gap:6px;align-items:flex-start"><small style="font-weight:700;padding-top:6px">${y}</small><div>${months.filter(m=>m.startsWith(y)).map(m=>`<button type="button" class="next-order-month" data-order-month="${m}" aria-pressed="${d.sale.includes(m)}" aria-label="${nextOrderMonthName(m)} ${y}">${v(nextOrderMonthName(m))}</button>`).join('')}</div></div>`).join('')}</td>
@@ -13808,12 +13914,12 @@ function printNextOrderList(list,note){
   const plan=list.some(x=>x.months||x.sale),cols=plan?7:6; // the months column shows only when months were entered
   const planText=x=>[x.months?'<b>'+x.months.toLocaleString()+(x.months===1?' month':' months')+'</b>':'',x.sale?e(x.sale):''].filter(Boolean).join('<br>')||'—';
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Next Order Wine List</title><style>
-  @page{size:A4 portrait;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0 auto;max-width:800px;padding:16px}
-  .head{display:flex;justify-content:space-between;border-bottom:3px solid #15803d;padding-bottom:10px;margin-bottom:14px}h1{margin:0;font-size:20px}.addr{white-space:pre-line;font-size:12px;color:#333;margin-top:4px}
-  h2{margin:0 0 10px;font-size:24px;color:#15803d;text-align:center}.note{margin:0 0 12px;font-size:14px}
-  table{width:100%;border-collapse:collapse;font-size:14px}th{background:#15803d;color:#fff;text-align:left;padding:8px 10px}td{padding:8px 10px;border-bottom:1px solid #ddd}
-  tr{break-inside:avoid}.grp td{background:#dcfce7;color:#14532d;font-weight:700}.sub td{font-weight:700;border-bottom:2px solid #15803d}.all td{font-weight:700;font-size:16px;border-top:3px solid #15803d}.n{text-align:right;white-space:nowrap}
-  .no-print{text-align:center;margin-bottom:12px}.no-print button{padding:9px 18px;font-weight:700}@media print{.no-print{display:none}body{padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>
+  @page{size:A4 portrait;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:0 auto;max-width:800px;padding:16px}
+  .head{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px}h1{margin:0;font-size:20px}.addr{white-space:pre-line;font-size:12px;color:#000;margin-top:4px}
+  h2{margin:0 0 10px;font-size:24px;text-align:center}.note{margin:0 0 12px;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #000;padding:7px 9px;text-align:left}
+  tr{break-inside:avoid}.grp td{font-weight:700}.sub td{font-weight:700}.all td{font-weight:700;font-size:16px;border-top:2px solid #000}td.n,th.n{text-align:right;white-space:nowrap}
+  .no-print{text-align:center;margin-bottom:12px}.no-print button{padding:9px 18px;font-weight:700}@media print{.no-print{display:none}body{padding:0}}</style></head><body>
   <div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
   <div class="head"><div><h1>${e(r.name)}</h1><div class="addr">${e(r.address)}</div></div><div style="font-size:13px">${e(new Date().toLocaleDateString('en-CA',{dateStyle:'long'}))}</div></div>
   <h2>NEXT ORDER WINE LIST</h2>${note?`<p class="note"><b>Note:</b> ${e(note)}</p>`:''}
@@ -13913,7 +14019,7 @@ window.deleteAvailableInventory=encodedId=>{
     +[inTrillium?'LCBO Trillium warehouse ('+availableInventoryQty(item.trilliumCases,item.bpc)+')':'',inOffice?'Office/Warehouse ('+availableInventoryQty(item.officeCases,item.bpc)+')':'',item.archived?'Archived Inventory Stock ('+availableInventoryQty(item.archivedCases,item.bpc)+')':''].filter(Boolean).join(' and ')
     +(item.parts.length>1?', all '+item.parts.length+' orders of this item,':'')
     +' and moved to Head\'s Recycling Bin. You can restore it there.'+(preSold?'\n\nNOTE: '+inStoreBottlesAsCasesText(preSold,item.bpc)+' pre-sold are not picked up from LCBO Trillium yet.':'')))return;
-  const deleteId=uid(),page='AVAILABLE INVENTORY IN STOCK',ids=new Set();
+  const deleteId=uid(),page='AVAILABLE INVENTORY IN STOCK ALL',ids=new Set();
   for(const p of item.parts){
     const restoreMeta={availableDeleteId:deleteId,inventoryKey:p.key};
     if(p.trillium){
@@ -14374,7 +14480,7 @@ window.trilliumPickupDoPrint=()=>{
  setTimeout(()=>{try{frame.contentWindow.focus();frame.contentWindow.print();}catch(e){alert('Printing failed. Please try again.');}setTimeout(()=>frame.isConnected&&frame.remove(),60000);},250);
 };
 window.renderHeadInventory=()=>{
- if(document.getElementById('available-inventory-in-stock')?.classList.contains('active'))window.renderAvailableInventory();
+ if(document.getElementById('available-inventory-in-stock')?.classList.contains('active'))window.renderAvailableInventory();else window.updateRestockBadges?.();
  if(document.getElementById('inventory-stock-statistics')?.classList.contains('active'))window.renderInventoryStockStatistics();
  renderTransportationInventory();
 };
