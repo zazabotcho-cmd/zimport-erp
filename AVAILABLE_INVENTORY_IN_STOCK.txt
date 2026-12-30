@@ -1,4 +1,4 @@
-AVAILABLE INVENTORY IN STOCK ALL (v63, 2026-12-30)
+AVAILABLE INVENTORY IN STOCK ALL (v64, 2026-12-30)
 Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK ALL (before Archived Inventory Stock, with a divider line).
 1. LCBO Trillium warehouse + Office/Warehouse together. One line per item number: all its POs are combined,
    with the total ordered. Items with a different number of bottles per case stay on separate lines.
@@ -36,7 +36,7 @@ Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK ALL (before A
    PLACE AN ORDER NOW: the stock lasts no longer than the restock time. ORDER SOON: the order date is within 1 month.
    ORDER ON THE WAY IS ENOUGH: POs that are not received yet cover the restock time.
    Suggested order = sales of one more restock time after the order arrives, less what is still left by then.
-   Items to order now are listed in the red box and counted in red on the Inventory Stock menu.
+   Items to order now are listed in the red box and counted in red on the AVAILABLE INVENTORY IN STOCK ALL button.
    Items in Archived Inventory Stock give the alert too (v59), until they are deleted. Archived cases are shown but not
    counted as stock. Items need a start date and sales.
 14. ORDERS ON THE WAY (v60): every non-tender PO that is not received yet shows on its wine with PO #, cases and status,
@@ -46,7 +46,7 @@ Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK ALL (before A
 15. NEW VINTAGES (v60): a new vintage has a new item number. Wines with the same name without the year, the same supplier and
    the same bottles per case are calculated together for the order alert. The newest vintage shows the alert.
    If the names are written differently, the program finds similar non-tender wines (name, vintage, supplier) and asks
-   "Is this the same wine?" (v63). Yes joins them, No is remembered. "Not the same wine" separates joined wines.
+   "Is this the same wine?" (v63). It asks only for the same supplier and the same grape / appellation (v64). Yes joins them, No is remembered. "Not the same wine" separates joined wines.
 16. MONTHS FOR SALE in the Next Order Wine List (v61) are marked green automatically: the month the wine arrives (today +
    restock time) and the months the cases will last (cases / average sold per month; 4 months when there is no average).
    They follow the cases and the number of months. Click a month to mark or unmark it; "Mark automatically" goes back.

@@ -13694,10 +13694,18 @@ function restockTokens(text,drop){return [...new Set(inventorySearchText(text).r
 const RESTOCK_STYLE=new Set('red white rose amber orange pink dry semi sweet medium brut sparkling semisweet semidry'.split(' '));
 const RESTOCK_GENERIC=new Set('wine wines georgian georgia pdo aoc appellation doc bottle bottles case the of and by'.split(' '));
 const RESTOCK_COMPANY=new Set('jsc llc ltd inc corp company co winery wineries wine wines winehouse house cellar cellars estate georgia georgian the of and'.split(' '));
+// Grapes and appellations: the part of the name that says WHICH wine it is. Saperavi and Khvanchkara are never the same wine,
+// even when the rest of the name (brand) is the same.
+const RESTOCK_GRAPES=('saperavi khvanchkara kindzmarauli mukuzani akhasheni kvareli napareuli tsinandali rkatsiteli mtsvane kisi khikhvi vazisubani gurjaani manavi '
+  +'kakheti kakhuri alazani tvishi tetra ojaleshi usakhelouri aleksandrouli mujuretuli tsolikouri tsitska krakhuna sviri sachkhere otskhanuri sapere '
+  +'chinuri goruli tavkveri shavkapito ateni atenuri aladasturi chkhaveri dzelshavi pirosmani akhmeta tibaani bodbe kardenakhi khashmi kotekhi teliani '
+  +'racha lechkhumi rachuli chacha brandy cabernet sauvignon franc merlot malbec syrah shiraz chardonnay pinot noir blanc gris grigio riesling moscatel muscat tempranillo '
+  +'grenache sangiovese nebbiolo barbera primitivo zinfandel touriga vermentino albarino verdejo viognier semillon gewurztraminer carmenere mourvedre').split(' ');
+function restockGrape(word){return RESTOCK_GRAPES.includes(word)?word:RESTOCK_GRAPES.find(g=>g.length>=6&&restockSameWord(word,g))||'';}
 // Same word with small spelling differences: Otkhanuri / Otskhanuri.
 function restockSameWord(a,b){
   if(a===b)return true;
-  const max=Math.min(a.length,b.length)>=8?2:Math.min(a.length,b.length)>=5?1:0;
+  const max=Math.min(a.length,b.length)>=9?2:Math.min(a.length,b.length)>=5?1:0;
   if(!max||Math.abs(a.length-b.length)>max)return false;
   let prev=Array.from({length:b.length+1},(_,i)=>i);
   for(let i=1;i<=a.length;i++){const row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(prev[j]+1,row[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=row;}
@@ -13719,6 +13727,7 @@ function sameWineQuestions(wines,incoming){
     w.vendor=restockTokens(w.supplier,RESTOCK_COMPANY);
     const words=restockTokens(w.name,RESTOCK_GENERIC);
     w.style=words.filter(t=>RESTOCK_STYLE.has(t));w.words=words.filter(t=>!RESTOCK_STYLE.has(t));
+    w.grapes=[...new Set(w.words.filter(t=>!w.vendor.some(x=>restockSameWord(t,x))).map(restockGrape).filter(Boolean))].sort().join(' ');
   }
   const result=[];
   for(let x=0;x<list.length;x++)for(let y=x+1;y<list.length;y++){
@@ -13729,12 +13738,16 @@ function sameWineQuestions(wines,incoming){
     if([['red'],['white'],['rose','pink'],['amber','orange']].some((g,n,all)=>a.style.some(t=>g.includes(t))&&b.style.some(t=>all.some((h,m)=>m!==n&&h.includes(t)))))continue;
     const sweet=w=>w.style.some(t=>['semisweet','sweet'].includes(t))?'sweet':w.style.some(t=>['dry','brut','semidry'].includes(t))?'dry':'';
     if(sweet(a)&&sweet(b)&&sweet(a)!==sweet(b))continue;
-    // The producer's name inside the wine name does not make two wines different.
+    // The supplier must be the same (JSC / LLC / Winery and small spelling differences do not matter).
+    const supplier=restockSimilar(a.vendor,b.vendor);if(supplier<0.65)continue;
+    // The grape / appellation must be the same.
+    if(a.grapes!==b.grapes)continue;
+    // Then the names: any word order, small spelling differences, and one of them may have extra words (brand):
+    // "2023 Saperavi" and "Old Marani Saeravi 2024".
     const both=[...a.vendor,...b.vendor],core=w=>{const c=w.words.filter(t=>!both.some(v=>restockSameWord(t,v)));return c.length?c:w.words;};
-    const name=restockSimilar(core(a),core(b));if(name<0.6)continue;
-    const known=a.vendor.length&&b.vendor.length,supplier=known?restockSimilar(a.vendor,b.vendor):null;
-    if(supplier!==null&&supplier<0.5&&name<1)continue; // other producer: ask only when the name is the same
-    result.push({a,b,name,supplier,score:name+(supplier===null?0.4:supplier)});
+    const one=core(a),two=core(b),name=restockSimilar(one,two),shared=Math.round(name*(one.length+two.length)/2);
+    if(!shared||shared<Math.min(one.length,two.length)&&!(a.grapes&&name>=0.75))continue;
+    result.push({a,b,name,supplier,score:name+supplier});
   }
   return result.sort((p,q)=>q.score-p.score);
 }
@@ -13745,7 +13758,7 @@ function sameWineQuestionsHtml(questions){
     <div style="font-size:13px;color:#57534e;margin-top:3px">If you say Yes, their stock, sales and orders on the way are calculated together.</div>
     ${questions.slice(0,3).map(q=>{
       const year=w=>(String(w.name).match(/\b(19|20)\d\d\b/)||[''])[0]||'no year';
-      const why=[q.name===1?'same name':'similar name',q.supplier===null?'supplier not entered':q.supplier===1?'same supplier':q.supplier>=0.5?'similar supplier':'DIFFERENT supplier',year(q.a)===year(q.b)?'same vintage':'vintage '+year(q.a)+' and '+year(q.b)].join(', ');
+      const why=[q.name===1?'same name':'similar name',q.supplier===1?'same supplier':'supplier names match',year(q.a)===year(q.b)?'same vintage':'vintage '+year(q.a)+' and '+year(q.b)].join(', ');
       return `<div data-same-wine style="border-top:1px solid #fcd34d;margin-top:10px;padding-top:10px"><div style="display:flex;gap:10px;flex-wrap:wrap">${box(q.a)}${box(q.b)}</div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span style="font-size:13px;flex:1 1 220px">Why I ask: ${escapeHtml(why)}.</span><button type="button" style="background:#15803d" onclick="answerSameWine('${inventoryActionArg(q.a.key)}','${inventoryActionArg(q.b.key)}',true)">Yes, same wine</button><button type="button" class="secondary" onclick="answerSameWine('${inventoryActionArg(q.a.key)}','${inventoryActionArg(q.b.key)}',false)">No, different</button></div></div>`;}).join('')}
     ${questions.length>3?`<div style="margin-top:10px;font-size:13px">${questions.length-3} more after you answer these.</div>`:''}</div>`;
@@ -13865,10 +13878,10 @@ window.addRestockToNextOrder=encodedId=>{
   }
   nextOrderSave();renderAvailableInventory();openNextOrderList();
 };
-// Red number on the "Inventory Stock" tab and on the AVAILABLE INVENTORY IN STOCK ALL buttons.
+// Red number on the AVAILABLE INVENTORY IN STOCK ALL buttons.
 window.updateRestockBadges=count=>{
   if(count===undefined){try{const items=availableInventoryItems(),wines=restockWines(items),incoming=restockIncoming(items,wines);count=items.filter(i=>restockPlan(i,incoming,wines).level==='now').length;}catch(e){return;}}
-  document.querySelectorAll('.subnav .tab[data-tab="inventory-stock"],button.invoice-page-tab[onclick*="available-inventory-in-stock"]').forEach(b=>{
+  document.querySelectorAll('button.invoice-page-tab[onclick*="available-inventory-in-stock"]').forEach(b=>{
     if(count){if(b.dataset.restock!==String(count)){b.dataset.restock=count;b.title=count+' item(s): place an order now';}}
     else if(b.dataset.restock){delete b.dataset.restock;b.removeAttribute('title');}
   });
