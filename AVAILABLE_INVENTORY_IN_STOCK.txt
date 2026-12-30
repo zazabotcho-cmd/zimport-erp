@@ -1,14 +1,16 @@
-AVAILABLE INVENTORY IN STOCK - NEW PAGE (v51, 2026-12-30)
-Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK (first button on every inventory page).
-1. Shows every item from Inventory in stock LCBO Trillium warehouse and Inventory IN STOCK Office/Warehouse
-   together, one line per item and PO.
+AVAILABLE INVENTORY IN STOCK (v52, 2026-12-30)
+Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK (before Archived Inventory Stock, with a divider line).
+1. LCBO Trillium warehouse + Office/Warehouse together. One line per item number: all its POs are combined,
+   with the total ordered. Items with a different number of bottles per case stay on separate lines.
 2. AVAILABLE CASES / BOTTLES: 10 / 6 means 10 full cases + 6 single bottles.
 3. Cases sold: the sales recorded in the program. Cases that left the stock with no sale recorded show in orange.
-4. SOLD OUT: how long it took, from "Available for sale since" to "Sold out on".
-   SALE IN PROGRESS: how long it is on sale so far.
-   If a date was not entered, the first / last recorded sale is used, and the page says so.
-5. Edit: cases, "Available for sale since", "Sold out on". The two inventory pages change too.
-6. Delete: the item is removed from both inventory pages and moved to Head's Recycling Bin.
-   Restore there puts it back in stock on both pages.
-Users who can open "In Stock Transportation" can open this page.
-Files changed: index.html, user-permissions.js. Upload both together.
+4. Average cases sold per month = cases sold / months on sale (at least 1 month is counted).
+5. SALE IN PROGRESS / SOLD OUT: time in days, and every month on sale with the cases sold in it.
+   Sales made before the program saved sale dates are shown together under the months. Enter their dates in
+   In Store Selling Calculator > Monthly Net Profit > "Office/Warehouse sales and their dates".
+   Combined items count from the earliest "Available for sale since" date of their POs.
+6. Sort: item name, best seller to low seller, low seller to best seller (by total cases sold).
+7. Edit: cases and dates for each PO of the item. The two inventory pages change too.
+8. Delete: all POs of the item are removed from both inventory pages and moved to Head's Recycling Bin.
+   Restoring one of its lines there puts the whole item back.
+Files changed since v50: index.html, user-permissions.js. Upload both together.
