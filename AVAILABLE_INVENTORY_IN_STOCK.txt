@@ -1,4 +1,4 @@
-AVAILABLE INVENTORY IN STOCK ALL (v64, 2026-12-30)
+AVAILABLE INVENTORY IN STOCK ALL (v65, 2026-12-30)
 Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK ALL (before Archived Inventory Stock, with a divider line).
 1. LCBO Trillium warehouse + Office/Warehouse together. One line per item number: all its POs are combined,
    with the total ordered. Items with a different number of bottles per case stay on separate lines.
@@ -43,8 +43,10 @@ Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK ALL (before A
    also when there are no sales yet or the order is not enough. Ordered wines not in inventory yet have their own line.
    Only TENDER POs are left out and never shown: by program, by PO # on a tender submission / winner, or by a tender invoice.
    All other open POs are counted (v63), also in ARCHIVED PO'S until they are received.
-15. NEW VINTAGES (v60): a new vintage has a new item number. Wines with the same name without the year, the same supplier and
-   the same bottles per case are calculated together for the order alert. The newest vintage shows the alert.
+15. NEW VINTAGES: a new vintage has a new item number. Wines of the same supplier with the same grape / appellation are joined
+   without asking (v65), also when only one name has the brand ("2024 Khvanchkara" and "Khvanchkara Old Marani"), when one is
+   archived, or when the case size is different. The newest vintage shows the alert. The program asks when it is not sure:
+   Qvevri / Reserve / Rose in only one name, dry or sweet in only one name, or a name that fits two different brands.
    If the names are written differently, the program finds similar non-tender wines (name, vintage, supplier) and asks
    "Is this the same wine?" (v63). It asks only for the same supplier and the same grape / appellation (v64). Yes joins them, No is remembered. "Not the same wine" separates joined wines.
 16. MONTHS FOR SALE in the Next Order Wine List (v61) are marked green automatically: the month the wine arrives (today +
