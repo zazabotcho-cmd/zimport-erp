@@ -430,7 +430,7 @@ label[data-retrieved-locked="1"] textarea{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="online-config.js"></script>
 <script src="online-adapter-bulk-enabled.js?v=20261130-purchases"></script>
-<script src="user-permissions.js?v=20261130-in-store" defer></script>
+<script src="user-permissions.js?v=20261230-available" defer></script>
 <script src="supplier-workspaces.js?v=20261115-persistence" defer></script>
 <script src="admin-management.js" defer></script>
 <style>
@@ -1605,14 +1605,40 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 <section id="inventory-stock" class="panel"><div class="box">
  <div class="section-head"><div><h2>Inventory Stock</h2><p class="note">Select an inventory page below.</p></div><span style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button><button type="button" style="background:#1d4ed8" onclick="openBulkInventoryPurchase()">&#128722; Purchase</button><button type="button" style="background:#b45309" onclick="openBulkInventoryReturn()">&#8617; Return</button><button type="button" style="background:#7c2d12" onclick="openInStorePriceList()">&#128424; Print Price List</button></span></div>
  <div class="invoice-page-row">
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
   <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
  </div>
 </div></section>
+<section id="available-inventory-in-stock" class="panel"><div class="box">
+ <style>#available-inventory-in-stock table{min-width:1000px}#available-inventory-in-stock td{vertical-align:top;white-space:normal}</style>
+ <div class="invoice-page-row invoice-subnav">
+  <button type="button" class="invoice-page-tab active" aria-current="page" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
+  <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
+  <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
+  <button type="button" class="invoice-page-tab" onclick="activate('inventory-archived','heads-page')">Archived Inventory Stock</button>
+ </div>
+ <div class="section-head"><div><h2>AVAILABLE INVENTORY IN STOCK</h2><p class="note">All items from Inventory in stock LCBO Trillium warehouse and Inventory IN STOCK Office/Warehouse together.</p></div><span style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" style="background:#2e7d32" onclick="openTrilliumPickupAppointment()">&#128424; Trillium Pick Up Appointment Print</button><button type="button" style="background:#1d4ed8" onclick="openBulkInventoryPurchase()">&#128722; Purchase</button><button type="button" style="background:#b45309" onclick="openBulkInventoryReturn()">&#8617; Return</button><button type="button" style="background:#7c2d12" onclick="openInStorePriceList()">&#128424; Print Price List</button></span></div>
+ <div class="toolbar inventory-filter-bar" style="flex-wrap:wrap">
+  <input id="availableInventorySearch" type="search" placeholder="Search item, item #, PO #, supplier or transportation" oninput="renderAvailableInventory()" style="min-width:260px">
+  <select id="availableFilterStatus" style="max-width:220px;flex:0 0 auto" onchange="renderAvailableInventory()" aria-label="Filter by status">
+   <option value="">All items</option><option value="progress">Sale in progress</option><option value="soldout">Sold out</option><option value="trillium">In LCBO Trillium</option><option value="office">In Office/Warehouse</option>
+  </select>
+  <select id="availableFilterTransportation" style="max-width:220px;flex:0 0 auto" onchange="renderAvailableInventory()" aria-label="Filter by transportation"><option value="">All transportations</option></select>
+  <select id="availableFilterSupplier" style="max-width:220px;flex:0 0 auto" onchange="renderAvailableInventory()" aria-label="Filter by supplier"><option value="">All suppliers</option></select>
+  <button type="button" class="secondary small" onclick="clearInventoryFilters('available')">Clear filters</button>
+ </div>
+ <div class="cards" id="availableInventoryKpis"></div>
+ <div class="table-wrap"><table><thead><tr>
+  <th>Item Description / Item # / PO # / Supplier</th><th>AVAILABLE CASES / BOTTLES</th><th>Where it is</th><th>Cases sold</th><th>Sold out in / Sale in progress</th><th>ACTIONS</th>
+ </tr></thead><tbody id="availableInventoryRows"></tbody></table></div>
+</div></section>
 <section id="total-inventory" class="panel"><div class="box">
  <div class="invoice-page-row invoice-subnav">
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
   <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
@@ -1625,6 +1651,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="inventory-in-stock-office" class="panel"><div class="box">
  <div class="invoice-page-row invoice-subnav">
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab active" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
@@ -1732,6 +1759,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="inventory-stock-statistics" class="panel"><div class="box">
  <div class="invoice-page-row inventory-sticky-nav">
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab active" aria-current="page">Inventory Stock Statistics</button>
@@ -1746,6 +1774,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="inventory-archived" class="panel"><div class="box">
  <div class="invoice-page-row invoice-subnav">
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
@@ -1757,6 +1786,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
 </div></section>
 <section id="inventory-in-stock" class="panel"><div class="box">
  <div class="invoice-page-row inventory-sticky-nav">
+  <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('available-inventory-in-stock','heads-page')">AVAILABLE INVENTORY IN STOCK</button>
   <button type="button" class="invoice-page-tab active" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
   <button type="button" class="invoice-page-tab" data-office-inventory-link onclick="activate('inventory-in-stock-office','heads-page')">Inventory IN STOCK Office/Warehouse</button>
   <button type="button" class="invoice-page-tab" data-inventory-statistics-link onclick="activate('inventory-stock-statistics','heads-page')">Inventory Stock Statistics</button>
@@ -7033,7 +7063,7 @@ function moveToHeadsRecycleBin(type,page,record,restoreMeta={}){if(!record)retur
 function purgeExpiredRecycle(){if(!isAdminUser()){alert('Only an administrator can move expired Recycling Bin records to Head\'s Recycling Bin.');return}const now=Date.now();if(!Array.isArray(state.headsRecycleBin))state.headsRecycleBin=[];const keep=[];(state.recycleBin||[]).forEach(x=>{if(new Date(x.deleteAfter).getTime()<=now)state.headsRecycleBin.push({...x,movedToHeadsAt:new Date().toISOString()});else keep.push(x)});state.recycleBin=keep;save()}
 function restoreRecycleRecord(id){const x=(state.recycleBin||[]).find(v=>v.id===id);if(!x)return;const r=JSON.parse(JSON.stringify(x.record));const map={record:'records',tender:'tenders',item:'items',agency:'agencies',supplier:'suppliers',purchaseOrder:'purchaseOrders',shipment:'shipments',financialInvoice:'financialInvoices',supplierPaymentInvoice:'supplierPaymentInvoices',supplierPaymentInvoice2:'supplierPaymentInvoices2',otherInvoice:'otherInvoices',otherNewInvoice:'otherNewInvoices',archivedInvoice:'archivedInvoices',archivedShipment:'archivedShipments',archivedPo:'manuallyArchivedPurchaseOrders',countryWinery:'countryWineries',countryCandidate:'countryCandidates',countryBonus:'countryBonuses',countryOpportunity:'countryOpportunities'};if(x.type==='supplierItem'){const s=state.suppliers.find(v=>v.id===x.restoreMeta.supplierId);if(!s){alert('The original supplier no longer exists. Restore the supplier first.');return}(s.items||(s.items=[])).push(r)}else if(x.type==='workerItem'){const t=workerSubmissionGroup(x.restoreMeta.tenderId);if(!t){alert('The original tender no longer exists. Restore the tender first.');return}(t.workItems||(t.workItems=[])).push(r)}else{const key=x.restoreMeta?.collection||map[x.type];if(!key)return;if(!Array.isArray(state[key]))state[key]=[];if(!state[key].some(v=>v.id===r.id))state[key].push(r)}state.recycleBin=state.recycleBin.filter(v=>v.id!==id);save()}
 function permanentlyDeleteRecycle(id){if(!isAdminUser()){alert('Only an administrator can move records to Head\'s Recycling Bin.');return}const x=(state.recycleBin||[]).find(v=>v.id===id);if(!x)return;if(!confirm('Move this record to Head\'s Recycling Bin?'))return;if(!Array.isArray(state.headsRecycleBin))state.headsRecycleBin=[];state.headsRecycleBin.push({...x,movedToHeadsAt:new Date().toISOString()});state.recycleBin=state.recycleBin.filter(v=>v.id!==id);save()}
-function restoreHeadsRecycleRecord(id){if(!isAdminUser()){alert('Administrator access only.');return}const x=(state.headsRecycleBin||[]).find(v=>v.id===id);if(!x)return;if(x.type==='inventoryTransportation'){const tid=x.restoreMeta?.transportationId||x.record?.id;if(state.hiddenInventoryTransportations)delete state.hiddenInventoryTransportations[tid];state.headsRecycleBin=state.headsRecycleBin.filter(v=>v.id!==id);save();try{window.renderInventoryTransportationPages?.()}catch(e){}return;}if(x.directToHeads&&x.type==='archivedLcboInventory'){const key=x.restoreMeta?.inventoryKey||x.record.inventoryKey;if(!state.archivedLcboInventory)state.archivedLcboInventory={};state.archivedLcboInventory[key]={...x.record};delete state.archivedLcboInventory[key].inventoryRecycled;state.headsRecycleBin=state.headsRecycleBin.filter(v=>v.id!==id);save();window.renderArchivedInventory?.();return;}if(x.directToHeads){const r=JSON.parse(JSON.stringify(x.record));const map={financialInvoice:'financialInvoices',supplierPaymentInvoice:'supplierPaymentInvoices',supplierPaymentInvoice2:'supplierPaymentInvoices2',otherInvoice:'otherInvoices',otherNewInvoice:'otherNewInvoices',archivedInvoice:'archivedInvoices',officeInventory:'officeInventory',profitCalculatorItem:'profitCalculatorItem'};const key=x.restoreMeta?.collection||map[x.type];if(!key)return;if(!Array.isArray(state[key]))state[key]=[];if(!state[key].some(v=>v.id===r.id))state[key].push(r);state.headsRecycleBin=state.headsRecycleBin.filter(v=>v.id!==id);save();try{renderFinancial()}catch(e){}try{renderOtherInvoices()}catch(e){}try{renderOtherNewInvoices()}catch(e){}try{renderSupplierPaymentInvoices()}catch(e){}try{renderSupplierPaymentInvoices2()}catch(e){}try{renderArchivedInvoices()}catch(e){}try{renderArchivedInventory()}catch(e){}try{renderProfitItemCalculator()}catch(e){}return}if(!Array.isArray(state.recycleBin))state.recycleBin=[];const restored={...x};delete restored.movedToHeadsAt;if(!state.recycleBin.some(v=>v.id===restored.id))state.recycleBin.push(restored);state.headsRecycleBin=state.headsRecycleBin.filter(v=>v.id!==id);save()}
+function restoreHeadsRecycleRecord(id){if(!isAdminUser()){alert('Administrator access only.');return}const x=(state.headsRecycleBin||[]).find(v=>v.id===id);if(!x)return;if(x.restoreMeta?.availableDeleteId){window.restoreAvailableInventoryItem(x.restoreMeta.availableDeleteId);return;}if(x.type==='inventoryTransportation'){const tid=x.restoreMeta?.transportationId||x.record?.id;if(state.hiddenInventoryTransportations)delete state.hiddenInventoryTransportations[tid];state.headsRecycleBin=state.headsRecycleBin.filter(v=>v.id!==id);save();try{window.renderInventoryTransportationPages?.()}catch(e){}return;}if(x.directToHeads&&x.type==='archivedLcboInventory'){const key=x.restoreMeta?.inventoryKey||x.record.inventoryKey;if(!state.archivedLcboInventory)state.archivedLcboInventory={};state.archivedLcboInventory[key]={...x.record};delete state.archivedLcboInventory[key].inventoryRecycled;state.headsRecycleBin=state.headsRecycleBin.filter(v=>v.id!==id);save();window.renderArchivedInventory?.();return;}if(x.directToHeads){const r=JSON.parse(JSON.stringify(x.record));const map={financialInvoice:'financialInvoices',supplierPaymentInvoice:'supplierPaymentInvoices',supplierPaymentInvoice2:'supplierPaymentInvoices2',otherInvoice:'otherInvoices',otherNewInvoice:'otherNewInvoices',archivedInvoice:'archivedInvoices',officeInventory:'officeInventory',profitCalculatorItem:'profitCalculatorItem'};const key=x.restoreMeta?.collection||map[x.type];if(!key)return;if(!Array.isArray(state[key]))state[key]=[];if(!state[key].some(v=>v.id===r.id))state[key].push(r);state.headsRecycleBin=state.headsRecycleBin.filter(v=>v.id!==id);save();try{renderFinancial()}catch(e){}try{renderOtherInvoices()}catch(e){}try{renderOtherNewInvoices()}catch(e){}try{renderSupplierPaymentInvoices()}catch(e){}try{renderSupplierPaymentInvoices2()}catch(e){}try{renderArchivedInvoices()}catch(e){}try{renderArchivedInventory()}catch(e){}try{renderProfitItemCalculator()}catch(e){}return}if(!Array.isArray(state.recycleBin))state.recycleBin=[];const restored={...x};delete restored.movedToHeadsAt;if(!state.recycleBin.some(v=>v.id===restored.id))state.recycleBin.push(restored);state.headsRecycleBin=state.headsRecycleBin.filter(v=>v.id!==id);save()}
 function permanentlyDeleteHeadsRecycle(id){if(!isAdminUser()){alert('Administrator access only.');return}if(!confirm('Permanently delete this record?'))return;state.headsRecycleBin=(state.headsRecycleBin||[]).filter(v=>v.id!==id);save()}
 const selectedRecycleIds=new Set();
 const selectedHeadsRecycleIds=new Set();
@@ -7133,6 +7163,7 @@ function safeStartupRender(){
     ['renderSourcingCountryControls',()=>{if(typeof window.renderSourcingCountryControls==='function')window.renderSourcingCountryControls()}],
     ['renderSettings',()=>renderSettings()],
     ['renderOfficeInventory',()=>window.renderOfficeInventory?.()],
+    ['renderAvailableInventory',()=>window.renderAvailableInventory?.()],
     ['renderHeadInventory',()=>{if(typeof renderHeadInventory==='function')renderHeadInventory()}],
     ['renderProfitItemCalculator',()=>{if(typeof renderProfitItemCalculator==='function')renderProfitItemCalculator()}],
     ['applySharedCurrencyOptions',()=>{if(typeof applySharedCurrencyOptions==='function')applySharedCurrencyOptions()}]
@@ -7627,8 +7658,8 @@ function activate(tab,preferredSection=''){
       $$('.main-section-btn').forEach(x=>x.classList.toggle('active',x.dataset.section===section));
     }
   }
-  const panel=$('#'+tab);if(panel)panel.classList.add('active');if(tab==='business-strategy-goals')renderBusinessStrategy();if(tab==='income-expenses-rent')renderIncomeExpenses();if(tab==='price-list')renderPriceList();if(tab==='transportation-calculator')renderTransportationCalculator();if(tab==='inventory-archived')window.renderArchivedInventory?.();if(tab==='total-inventory')window.renderInventoryTransportationPages?.();if(tab==='inventory-in-stock')window.renderHeadInventory?.();if(tab==='inventory-in-stock-office')window.renderOfficeInventory?.();if(tab==='inventory-in-store-calculator')window.renderInStoreCalculator?.();if(tab==='inventory-stock-statistics')window.renderInventoryStockStatistics?.();if(tab==='transportation'||tab==='transportation-records')renderShipments();if(tab==='archived-transportation'||tab==='archived-transportation-records')window.renderArchivedShipments?.();
-  if(preferredSection==='heads-page' && (['total-inventory','inventory-in-stock','inventory-in-stock-office','inventory-stock-statistics','inventory-archived','inventory-financial-regu-seas-other'].includes(tab)||String(tab).startsWith('financial-profit-'))){
+  const panel=$('#'+tab);if(panel)panel.classList.add('active');if(tab==='business-strategy-goals')renderBusinessStrategy();if(tab==='income-expenses-rent')renderIncomeExpenses();if(tab==='price-list')renderPriceList();if(tab==='transportation-calculator')renderTransportationCalculator();if(tab==='inventory-archived')window.renderArchivedInventory?.();if(tab==='available-inventory-in-stock')window.renderAvailableInventory?.();if(tab==='total-inventory')window.renderInventoryTransportationPages?.();if(tab==='inventory-in-stock')window.renderHeadInventory?.();if(tab==='inventory-in-stock-office')window.renderOfficeInventory?.();if(tab==='inventory-in-store-calculator')window.renderInStoreCalculator?.();if(tab==='inventory-stock-statistics')window.renderInventoryStockStatistics?.();if(tab==='transportation'||tab==='transportation-records')renderShipments();if(tab==='archived-transportation'||tab==='archived-transportation-records')window.renderArchivedShipments?.();
+  if(preferredSection==='heads-page' && (['available-inventory-in-stock','total-inventory','inventory-in-stock','inventory-in-stock-office','inventory-stock-statistics','inventory-archived','inventory-financial-regu-seas-other'].includes(tab)||String(tab).startsWith('financial-profit-'))){
     $$('.subnav').forEach(x=>x.classList.toggle('active',x.dataset.sectionNav==='heads-page'));
     $$('.main-section-btn').forEach(x=>x.classList.toggle('active',x.dataset.section==='heads-page'));
     const hubTab=$('.subnav[data-section-nav="heads-page"] .tab[data-tab="inventory-stock"]');if(hubTab)hubTab.classList.add('active');
@@ -12995,10 +13026,10 @@ function fillInventoryFilter(id,values){
   return select.value;
 }
 window.clearInventoryFilters=page=>{
-  const ids=page==='office'?['officeInventorySearch','officeFilterTransportation','officeFilterSupplier','officeFilterPo','officeFilterStock']
+  const ids=page==='available'?['availableInventorySearch','availableFilterStatus','availableFilterTransportation','availableFilterSupplier']:page==='office'?['officeInventorySearch','officeFilterTransportation','officeFilterSupplier','officeFilterPo','officeFilterStock']
     :['headInventorySearch','headFilterVendor','headFilterPo','headFilterProgram','headFilterStock'];
   ids.forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-  if(page==='office')renderOfficeInventory();else renderHeadInventory();
+  if(page==='available')window.renderAvailableInventory();else if(page==='office')renderOfficeInventory();else renderHeadInventory();
 };
 function officeManualPrimeCost(record,licensed){
   const value=record?.manualPrimeCost?.[licensed?'licensed':'nonLicensed'];
@@ -13342,6 +13373,214 @@ function renderOfficeInventory(statisticsCards){
 // Office/Warehouse page is opened from other script blocks (page tabs, startup render).
 window.renderOfficeInventory=renderOfficeInventory;
 window.renderInventoryTransportationPages=renderInventoryTransportationPages;
+
+/* === AVAILABLE INVENTORY IN STOCK === */
+// One row per item: LCBO Trillium warehouse + Office/Warehouse stock, cases sold and how long it took to sell out.
+// Nothing is stored for this page: it reads (and Edit / Delete change) the same data as the two inventory pages.
+function availableInventoryItems(){
+  const items=new Map();
+  for(const t of trilliumStockRows()){
+    items.set(String(t.key),{key:String(t.key),trillium:t,records:[],transportation:t.transportation});
+  }
+  for(const record of state.officeInventory||[]){
+    if(record.inventoryArchived||!record.inventoryKey)continue;
+    const key=String(record.inventoryKey);
+    if(!items.has(key))items.set(key,{key,trillium:null,records:[],transportation:record.transportationName||''});
+    items.get(key).records.push(record);
+  }
+  // Office items whose Trillium row is archived / deleted still show their transportation.
+  const poTransportation=new Map();
+  for(const {shipment,pos} of inventoryTransportationGroups().values())for(const po of pos){
+    const id=String(po.originalPoId||po.id);if(!poTransportation.has(id))poTransportation.set(id,shipment.name||'');
+  }
+  // First / last recorded sale date per item (used only when no date was entered).
+  const saleDates=new Map();
+  const addSale=(key,date,bottles)=>{
+    if(!date||!(bottles>0))return;
+    const d=saleDates.get(String(key))||{first:date,last:date};
+    if(date<d.first)d.first=date;if(date>d.last)d.last=date;
+    saleDates.set(String(key),d);
+  };
+  for(const s of state.inStoreSales||[]){
+    const when=new Date(s.date);if(Number.isNaN(when.getTime()))continue;
+    const date=when.getFullYear()+'-'+String(when.getMonth()+1).padStart(2,'0')+'-'+String(when.getDate()).padStart(2,'0');
+    (s.lines||[]).forEach((l,i)=>addSale(l.inventoryKey,date,num(l.totalBottles)-inStoreRefundedBottles(s,i)));
+  }
+  for(const {key,entry} of officeSalesLogEntries())addSale(key,entry.date,num(entry.bottles));
+
+  const today=officeLocalToday(),result=[];
+  for(const item of items.values()){
+    const {key,trillium,records}=item,record=records[0],meta=trillium?.meta||{};
+    const metrics=state.inventorySalesMetrics?.[key]||{};
+    const poId=String(record?.poId||meta.poId||decodeURIComponent(key.split('::')[0]));
+    const bpc=num(record?.bpc)||num(meta.bpc);
+    const trilliumCases=officeRoundCases(num(trillium?.cases));
+    const officeCases=officeRoundCases(records.reduce((t,r)=>t+num(r.cases),0));
+    const cases=officeRoundCases(trilliumCases+officeCases);
+    const soldCases=officeRoundCases(Math.max(num(metrics.nonLicensedCasesSold)+num(metrics.licensedCasesSold),
+      officeSaleChannels().reduce((t,c)=>t+officeChannelSoldCases(metrics,c.id),0)));
+    const ordered=inventoryOriginalOrderedCases(key,{...(record||meta),poId});
+    if(!(cases>0)&&!(soldCases>0)&&!(ordered>0&&trillium))continue; // nothing in stock, nothing sold
+    const soldOut=!(cases>0),dates=saleDates.get(key)||{};
+    const start=metrics.availableSince||dates.first||'';
+    const end=soldOut?metrics.soldOutOn||dates.last||state.inventoryStockOutDates?.[key]?.stockOutDate||'':today;
+    result.push({key,trillium,records,metrics,poId,bpc,trilliumCases,officeCases,cases,soldCases,ordered,soldOut,start,end,
+      startFrom:metrics.availableSince?'':'first recorded sale',
+      endFrom:!soldOut||metrics.soldOutOn?'':dates.last?'last recorded sale':'LCBO Trillium reached 0',
+      days:start&&end?Math.round((Date.parse(end)-Date.parse(start))/86400000)+1:null,
+      // Cases that left the stock (Update, Edit, breakage...) without a recorded sale.
+      unrecorded:ordered>0&&trillium?Math.max(0,officeRoundCases(ordered-cases-soldCases
+        -(state.officeInventory||[]).filter(r=>r.inventoryArchived&&String(r.inventoryKey)===key).reduce((t,r)=>t+num(r.cases),0))):0,
+      product:record?.product||meta.product||'—',itemNo:record?.itemNo||meta.itemNo||'—',vendor:record?.vendor||meta.vendor||'—',
+      poNumber:record?.poNumber||meta.poNumber||inventoryProformaPo(poId)?.number||'',
+      transportation:item.transportation||poTransportation.get(poId)||record?.transportationName||''});
+  }
+  return result.sort((a,b)=>(a.soldOut-b.soldOut)||String(a.product).localeCompare(String(b.product),undefined,{numeric:true})||String(a.poNumber).localeCompare(String(b.poNumber)));
+}
+function availableInventoryDate(iso){
+  const d=new Date(iso+'T12:00:00');
+  return Number.isNaN(d.getTime())?iso:d.toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'});
+}
+function availableInventoryPeriod(days){
+  if(days<31)return days+(days===1?' day':' days');
+  const months=Math.round(days/30.4375*10)/10;
+  return months.toLocaleString()+(months===1?' month':' months');
+}
+function availableInventoryStatusHtml(i){
+  const small=text=>`<br><small style="color:#64748b">${text}</small>`;
+  const from=i.startFrom&&i.start?` (${i.startFrom})`:'',to=i.endFrom&&i.end?` (${i.endFrom})`:'';
+  const badge=(text,bg,color)=>`<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${bg};color:${color};font-weight:800;font-size:12px;white-space:nowrap">${text}</span>`;
+  const noStart='Enter "Available for sale since" with Edit to see the time.';
+  if(i.soldOut){
+    return badge('SOLD OUT','#fee2e2','#991b1b')
+      +(i.days>0?`<br><b style="display:inline-block;margin-top:6px;font-size:16px">in ${availableInventoryPeriod(i.days)}</b>`:'')
+      +(i.start&&i.end?small(`From ${availableInventoryDate(i.start)}${from}<br>to ${availableInventoryDate(i.end)}${to}`)
+        :i.end?small(`Sold out on ${availableInventoryDate(i.end)}${to}<br>${noStart}`):small('Enter the dates with Edit to see the time.'))
+      +(i.days!==null&&i.days<=0?small('Check the dates with Edit: the sold out date is before the start date.'):'');
+  }
+  const future=i.start&&i.days!==null&&i.days<=0;
+  return badge('SALE IN PROGRESS','#dcfce7','#14532d')
+    +(future?small('Available for sale from '+availableInventoryDate(i.start))
+      :i.start?`<br><b style="display:inline-block;margin-top:6px;font-size:16px">${availableInventoryPeriod(i.days)} so far</b>`+small(`Since ${availableInventoryDate(i.start)}${from}`)
+      :small(noStart))
+    +(i.metrics.soldOutOn?small('A sold out date is entered ('+availableInventoryDate(i.metrics.soldOutOn)+'), but there is still stock.'):'');
+}
+window.renderAvailableInventory=()=>{
+  const body=document.getElementById('availableInventoryRows'),cards=document.getElementById('availableInventoryKpis');
+  if(!body||!cards)return;
+  const all=availableInventoryItems();
+  const q=document.getElementById('availableInventorySearch')?.value||'',status=document.getElementById('availableFilterStatus')?.value||'';
+  const transportation=fillInventoryFilter('availableFilterTransportation',all.map(i=>i.transportation));
+  const supplier=fillInventoryFilter('availableFilterSupplier',all.map(i=>i.vendor==='—'?'':i.vendor));
+  const rows=all.filter(i=>(!status||(status==='progress'?!i.soldOut:status==='soldout'?i.soldOut:status==='trillium'?i.trilliumCases>0:i.officeCases>0))
+    &&(!transportation||i.transportation===transportation)&&(!supplier||i.vendor===supplier)
+    &&inventorySearchMatch([i.product,i.itemNo,i.poNumber,i.vendor,i.transportation].join(' '),q));
+  body.innerHTML=rows.map(i=>{
+    const keyArg=inventoryActionArg(i.key),bottles=Math.round(i.cases*i.bpc);
+    const full=i.bpc>0?Math.floor(bottles/i.bpc):i.cases,loose=i.bpc>0?bottles-full*i.bpc:0;
+    return `<tr>
+      <td><b>${escapeHtml(i.product)}</b><br><b>${escapeHtml(i.itemNo)}</b><br><small>PO # ${escapeHtml(i.poNumber||'—')}</small>${inventoryOrderedCasesText(i.ordered)}<br><small>Supplier: ${escapeHtml(i.vendor)}</small>${i.transportation?`<br><small>Transportation: ${escapeHtml(i.transportation)}</small>`:''}</td>
+      <td><b style="font-size:20px;white-space:nowrap">${full.toLocaleString()} / ${loose.toLocaleString()}</b><br><small>${full.toLocaleString()} case${full===1?'':'s'} + ${loose.toLocaleString()} bottle${loose===1?'':'s'}</small>${i.bpc>0?`<br><small style="color:#64748b">${bottles.toLocaleString()} bottles in total · ${i.bpc.toLocaleString()} per case</small>`:''}</td>
+      <td><div style="white-space:nowrap">LCBO Trillium: <b>${officeCasesBottlesText(i.trilliumCases,i.bpc)}</b></div><div style="white-space:nowrap;margin-top:6px">Office/Warehouse: <b>${officeCasesBottlesText(i.officeCases,i.bpc)}</b></div></td>
+      <td><b style="font-size:17px">${officeCasesBottlesText(i.soldCases,i.bpc)}</b><br><small>${i.soldOut?'sold':'sold so far'}</small>${i.unrecorded>0?`<br><small style="color:#b45309">+ ${officeCasesBottlesText(i.unrecorded,i.bpc)} left the stock with no sale recorded</small>`:''}</td>
+      <td style="min-width:200px">${availableInventoryStatusHtml(i)}</td>
+      <td><div style="display:flex;flex-direction:column;gap:6px;min-width:110px"><button type="button" class="small" onclick="editAvailableInventory('${keyArg}')">Edit</button><button type="button" class="danger small" onclick="deleteAvailableInventory('${keyArg}')">Delete</button></div></td>
+    </tr>`;
+  }).join('')||(all.length?'<tr><td colspan="6">No items match the search / filters. <button type="button" class="secondary small" onclick="clearInventoryFilters(\'available\')">Clear filters</button></td></tr>'
+    :'<tr><td colspan="6">No inventory in LCBO Trillium warehouse or Office/Warehouse yet.</td></tr>');
+  const sum=(field,list=all)=>list.reduce((t,i)=>({cases:t.cases+i[field],bottles:t.bottles+Math.round(i[field]*i.bpc)}),{cases:0,bottles:0});
+  const card=(label,t)=>`<div class="card"><span>${label}</span><strong>${officeRoundCases(t.cases).toLocaleString(undefined,{maximumFractionDigits:2})} cases</strong><small>${t.bottles.toLocaleString()} bottles</small></div>`;
+  const soldOut=all.filter(i=>i.soldOut).length;
+  cards.innerHTML=card('Total available',sum('cases'))+card('LCBO Trillium warehouse',sum('trilliumCases'))+card('Office/Warehouse',sum('officeCases'))
+    +card('Sold',sum('soldCases'))+`<div class="card"><span>Items</span><strong>${all.length-soldOut} in progress</strong><small>${soldOut} sold out</small></div>`;
+};
+window.editAvailableInventory=encodedKey=>{
+  const key=decodeURIComponent(String(encodedKey||''));
+  const item=availableInventoryItems().find(i=>i.key===key);if(!item)return;
+  const {trillium,metrics}=item,records=item.records,first=records[0];
+  const manual=!!first&&!trillium&&!inventoryProformaPo(item.poId);
+  const licensed=officeCasesForCustomer(records,true);
+  const v=x=>escapeHtml(String(x??''));
+  const dialog=document.createElement('dialog');
+  dialog.innerHTML=`<form method="dialog" style="min-width:320px;max-width:560px">
+    <h3 style="margin-top:0">Edit — ${v(item.product)}</h3>
+    <p style="margin:0 0 10px"><small>Item # ${v(item.itemNo)} · PO # ${v(item.poNumber||'—')}${item.bpc>0?' · '+item.bpc+' bottles per case':''}. Changes are also saved on the LCBO Trillium and Office/Warehouse pages.</small></p>
+    <div class="form-grid">
+      ${manual?`<label class="full">Item Description <input name="product" required value="${v(first.product)}"></label>
+      <label>Item # <input name="itemNo" value="${v(first.itemNo)}"></label>
+      <label>Supplier <input name="vendor" value="${v(first.vendor)}"></label>
+      <label>Bottles per Case <input name="bpc" type="number" min="1" step="1" value="${v(first.bpc)}"></label>`:''}
+      ${trillium?`<label class="full">Cases in LCBO Trillium warehouse <input name="trilliumCases" type="number" min="0" step="any" value="${item.trilliumCases}"></label>`:''}
+      ${first?`<label>Office/Warehouse cases — Non-Licensed <input name="nonLicensedCases" type="number" min="0" step="any" value="${officeRoundCases(item.officeCases-licensed)}"></label>
+      <label>Office/Warehouse cases — Licensed <input name="licensedCases" type="number" min="0" step="any" value="${officeRoundCases(licensed)}"></label>`:''}
+      <label>Available for sale since <input name="availableSince" type="date" value="${v(metrics.availableSince)}"></label>
+      <label>Sold out on <input name="soldOutOn" type="date" value="${v(metrics.soldOutOn)}"></label>
+    </div>
+    <p data-edit-error style="color:#b91c1c;margin:8px 0 0" hidden></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok">Save</button></div>
+  </form>`;
+  const form=dialog.querySelector('form'),error=dialog.querySelector('[data-edit-error]');
+  form.addEventListener('submit',event=>{
+    if(event.submitter?.value!=='ok')return;
+    const f=form.elements,fail=msg=>{event.preventDefault();error.textContent=msg;error.hidden=false;};
+    const cases=input=>input.value.trim()===''?NaN:Number(input.value);
+    const tNew=trillium?cases(f.trilliumCases):0,nl=first?cases(f.nonLicensedCases):0,lc=first?cases(f.licensedCases):0;
+    if(![tNew,nl,lc].every(n=>Number.isFinite(n)&&n>=0))return fail('Enter valid case quantities (0 or more).');
+    if(manual&&!f.product.value.trim())return fail('Enter the item description.');
+    const bpc=manual?Number(f.bpc.value):0;
+    if(manual&&!(Number.isInteger(bpc)&&bpc>=1))return fail('Enter bottles per case (whole number, 1 or more).');
+    const since=f.availableSince.value,out=f.soldOutOn.value;
+    if(since&&out&&out<since)return fail('Sold out date must be on or after the available for sale date.');
+    if(trillium&&Math.abs(tNew-item.trilliumCases)>1e-6){
+      (state.inventoryCaseOverrides??={})[key]=tNew;
+      inventoryCasesChanged(key,item.trilliumCases,tNew);
+      (state.inventorySaleAvailability??={})[key]=Math.min(tNew,Math.max(num(state.inventorySaleAvailability[key])+(tNew-item.trilliumCases),0));
+    }
+    if(first&&(Math.abs(nl+lc-item.officeCases)>1e-6||Math.abs(lc-licensed)>1e-6)){
+      records.forEach((r,n)=>{r.cases=n?0:officeRoundCases(nl+lc);r.licensedCases=n?0:officeRoundCases(lc);});
+    }
+    if(manual)for(const r of records){r.product=f.product.value.trim();r.itemNo=f.itemNo.value.trim();r.vendor=f.vendor.value.trim();r.bpc=bpc;}
+    const m=(state.inventorySalesMetrics??={})[key]??={};
+    m.availableSince=since;m.soldOutOn=out;
+    save({inventoryOnly:true});
+    renderOfficeInventory();renderHeadInventory();renderAvailableInventory();
+  });
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+};
+window.deleteAvailableInventory=encodedKey=>{
+  const key=decodeURIComponent(String(encodedKey||''));
+  const item=availableInventoryItems().find(i=>i.key===key);if(!item)return;
+  const preSold=inStorePreSoldBottles(key);
+  if(!confirm('Delete "'+item.product+'" (Item # '+item.itemNo+')?\n\nIt is removed from '
+    +[item.trillium?'LCBO Trillium warehouse ('+officeCasesBottlesText(item.trilliumCases,item.bpc)+')':'',item.records.length?'Office/Warehouse ('+officeCasesBottlesText(item.officeCases,item.bpc)+')':''].filter(Boolean).join(' and ')
+    +' and moved to Head\'s Recycling Bin. You can restore it there.'+(preSold?'\n\nNOTE: '+inStoreBottlesAsCasesText(preSold,item.bpc)+' pre-sold are not picked up from LCBO Trillium yet.':'')))return;
+  const restoreMeta={availableDeleteId:uid(),inventoryKey:key},page='AVAILABLE INVENTORY IN STOCK';
+  if(item.trillium){
+    const row={...item.trillium.meta,inventoryKey:key,cases:item.trilliumCases,archivedAt:new Date().toISOString()};
+    moveToHeadsRecycleBin('archivedLcboInventory',page+' (LCBO Trillium)',{...row,id:key},restoreMeta);
+    (state.archivedLcboInventory??={})[key]={...row,inventoryRecycled:true};
+  }
+  for(const r of item.records)moveToHeadsRecycleBin('officeInventory',page+' (Office/Warehouse)',r,{...restoreMeta,collection:'officeInventory'});
+  const ids=new Set(item.records.map(r=>r.id));
+  if(ids.size)state.officeInventory=state.officeInventory.filter(r=>!ids.has(r.id));
+  save();
+  renderOfficeInventory();renderHeadInventory();renderAvailableInventory();
+};
+// Head's Recycling Bin "Restore": every part of the item goes back to the page it came from.
+window.restoreAvailableInventoryItem=deleteId=>{
+  const parts=(state.headsRecycleBin||[]).filter(x=>x.restoreMeta?.availableDeleteId===deleteId);
+  for(const x of parts){
+    if(x.type==='archivedLcboInventory'){
+      const key=x.restoreMeta.inventoryKey;
+      if(state.archivedLcboInventory?.[key]?.inventoryRecycled)delete state.archivedLcboInventory[key];
+    }else if(!(state.officeInventory??=[]).some(r=>r.id===x.record.id))state.officeInventory.push(JSON.parse(JSON.stringify(x.record)));
+  }
+  state.headsRecycleBin=(state.headsRecycleBin||[]).filter(x=>x.restoreMeta?.availableDeleteId!==deleteId);
+  save();
+  renderOfficeInventory();renderHeadInventory();renderAvailableInventory();
+};
 
 /* === TRILLIUM PICK UP APPOINTMENT PRINT === */
 // Lists LCBO Trillium warehouse stock (cases in stock on In Stock Transportation pages).
@@ -13767,6 +14006,7 @@ window.trilliumPickupDoPrint=()=>{
  setTimeout(()=>{try{frame.contentWindow.focus();frame.contentWindow.print();}catch(e){alert('Printing failed. Please try again.');}setTimeout(()=>frame.isConnected&&frame.remove(),60000);},250);
 };
 window.renderHeadInventory=()=>{
+ if(document.getElementById('available-inventory-in-stock')?.classList.contains('active'))window.renderAvailableInventory();
  if(document.getElementById('inventory-stock-statistics')?.classList.contains('active'))window.renderInventoryStockStatistics();
  renderTransportationInventory();
 };
