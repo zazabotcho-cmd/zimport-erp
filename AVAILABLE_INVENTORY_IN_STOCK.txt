@@ -1,4 +1,4 @@
-AVAILABLE INVENTORY IN STOCK ALL (v65, 2026-12-30)
+AVAILABLE INVENTORY IN STOCK ALL (v66, 2026-12-30)
 Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK ALL (before Archived Inventory Stock, with a divider line).
 1. LCBO Trillium warehouse + Office/Warehouse together. One line per item number: all its POs are combined,
    with the total ordered. Items with a different number of bottles per case stay on separate lines.
@@ -53,4 +53,6 @@ Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK ALL (before A
    restock time) and the months the cases will last (cases / average sold per month; 4 months when there is no average).
    They follow the cases and the number of months. Click a month to mark or unmark it; "Mark automatically" goes back.
    The arrival month is not counted in the number of months.
+17. ORDER ON THE WAY in the Next Order Wine List (v66): each wine shows the cases on the way, PO #, status, and for how many
+   months the stock + the order on the way will last. It is not on the printed list. "+ Add wine" also finds ordered wines.
 Files changed since v50: index.html, user-permissions.js. Upload both together.

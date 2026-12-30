@@ -13856,13 +13856,15 @@ function restockOpenLines(items){
 }
 // Open POs (not received yet). match: wine key -> cases on the way; unmatched: ordered wines that are not in inventory yet;
 function restockIncoming(items=availableInventoryItems(),wines=restockWines(items)){
-  const match=new Map(),unmatched=new Map(),byNumber=restockByNumber(items);
+  const match=new Map(),unmatched=new Map(),byNumber=restockByNumber(items),newByNumber=new Map();
   for(const line of wines.lines){
     const row={...line},no=availableItemNumber(row.itemNo),item=no?byNumber.get(no):null;
     // 1) same item number; 2) same wine (new vintage or no number yet).
     const wineKeys=row.keys.map(wines.resolve),wine=item?wines.byItem.get(item.id):wines.byKey.get(wineKeys.find(k=>wines.byKey.has(k)));
     if(wine&&!item){row.byName=true;row.joinedKey=row.keys.find(k=>settings.sameWine?.[k])||row.keys.find(k=>wines.resolve(k)===wine.key)||'';}
-    const id=wine?wine.key:(wineKeys[0]||no||row.lineKey),map=wine?match:unmatched;
+    // Ordered wines that are not in inventory: the same item number is always one wine, also when the supplier is written differently.
+    const id=wine?wine.key:(no&&newByNumber.get(no)||wineKeys[0]||no||row.lineKey),map=wine?match:unmatched;
+    if(!wine&&no&&!newByNumber.has(no))newByNumber.set(no,id);
     const x=map.get(id)||{cases:0,rows:[],key:wine?'':wineKeys[0]||'',bpc:wine?wine.main.bpc:row.bpc};
     if(!wine&&x.rows.length&&row.keys[0]!==x.rows[0].keys[0]){row.byName=true;row.joinedKey=row.keys[0]||'';} // joined with another ordered wine
     x.cases+=row.cases*(row.bpc>0&&x.bpc>0?row.bpc/x.bpc:1);x.rows.push(row);map.set(id,x);
@@ -13959,6 +13961,21 @@ function nextOrderMarks(){
 }
 function nextOrderSave(){try{localStorage.setItem(NEXT_ORDER_KEY,JSON.stringify(nextOrderMarks()));}catch(e){}}
 // Marked inventory items + wines added in the list (not in inventory).
+// Orders on the way for each line of the list (non-tender POs that are not received yet): line id -> {cases, rows}.
+function nextOrderOnTheWay(list){
+  const items=availableInventoryItems(),wines=restockWines(items),incoming=restockIncoming(items,wines),result=new Map();
+  for(const i of list){
+    const wine=i.stock?wines.byItem.get(i.id):null;
+    let way=wine?incoming.match.get(wine.key):null;
+    if(!wine){ // a wine added in the list: same item number, or the same wine
+      const no=availableItemNumber(i.itemNo),me=restockDescribe({name:i.name,supplier:i.supplier||''});
+      const all=[...incoming.unmatched,...incoming.match.values()];
+      way=(no&&all.find(x=>x.rows.some(r=>availableItemNumber(r.itemNo)===no)))||all.find(x=>x.rows.some(r=>restockCompare(me,restockDescribe({name:r.name,supplier:r.supplier}))?.auto));
+    }
+    if(way)result.set(i.id,way);
+  }
+  return result;
+}
 function nextOrderItems(items=availableInventoryItems()){
   const marks=nextOrderMarks();
   const wines=restockWines(items);
@@ -13982,6 +13999,11 @@ function nextOrderWineChoices(){
   const marks=nextOrderMarks(),norm=x=>String(x||'').replace(/\s+/g,'').toUpperCase().replace(/^0+(?=\d)/,'');
   const inventory=availableInventoryItems(),known=new Set([...inventory.map(i=>norm(i.itemNo)),...Object.values(marks).map(d=>norm(d.wine?.itemNo))].filter(x=>x&&x!=='—'));
   const list=inventory.filter(i=>!Object.hasOwn(marks,i.id)).map(i=>({id:i.id,name:i.names[0]||'—',itemNo:i.itemNo==='—'?'':i.itemNo,supplier:i.vendors.join(', '),bpc:i.bpc}));
+  // Wines that are ordered but not in inventory yet.
+  for(const x of restockIncoming(inventory).unmatched){
+    const r=x.rows[0],no=norm(r.itemNo);if(no&&known.has(no))continue;if(no)known.add(no);
+    list.push({id:'',name:r.name||'—',itemNo:r.itemNo,supplier:r.supplier,bpc:r.bpc,way:x.cases});
+  }
   let supplierItems=[];try{supplierItems=getAllSupplierItems();}catch(e){}
   for(const {supplier,item} of supplierItems){
     if(known.has(norm(item.itemNumber)))continue;
@@ -14028,7 +14050,7 @@ window.openNextOrderList=()=>{
         <div class="form-grid" style="margin-top:8px"><label class="full">Wine name <input data-new-wine="name"></label><label>Item # (optional) <input data-new-wine="itemNo"></label><label>Supplier (optional) <input data-new-wine="supplier"></label><label>Bottles per case <input data-new-wine="bpc" type="number" min="1" step="1" value="6"></label></div>
         <button type="button" class="small" data-wine-new style="margin-top:8px">Add to the list</button></details>
     </fieldset>
-    <div class="table-wrap" style="max-height:50vh;overflow:auto"><table style="min-width:1000px"><thead><tr><th>Item</th><th style="min-width:220px">Available now / Average sold per month</th><th>CASES TO ORDER</th><th>FOR HOW MANY MONTHS (approx.)</th><th>MONTHS FOR SALE (approx.)</th><th></th></tr></thead><tbody data-order-body></tbody></table></div>
+    <div class="table-wrap" style="max-height:50vh;overflow:auto"><table style="min-width:1000px"><thead><tr><th>Item</th><th style="min-width:220px">Available now / Average sold per month / On the way</th><th>CASES TO ORDER</th><th>FOR HOW MANY MONTHS (approx.)</th><th>MONTHS FOR SALE (approx.)</th><th></th></tr></thead><tbody data-order-body></tbody></table></div>
     <p style="margin:12px 0;font-size:16px"><b data-order-total></b></p>
     <label style="display:block">Note on the list (optional) <input name="note" maxlength="300" style="display:block;width:100%"></label>
     <p data-order-error style="color:#b91c1c;margin:8px 0 0" hidden></p>
@@ -14037,7 +14059,7 @@ window.openNextOrderList=()=>{
   const arrival=nextOrderArrival(),arrivalText=nextOrderMonthName(arrival)+' '+arrival.slice(0,4);
   const $d=s=>dialog.querySelector(s),error=$d('[data-order-error]');
   const fail=(msg,input)=>{error.textContent=msg;error.hidden=false;input?.focus();return null;};
-  let items=[],choices=[];
+  let items=[],choices=[],onTheWay=new Map();
   // "20 cases = about 5.4 months" from the average sold per month.
   const hint=i=>{const n=num(marks[i.id]?.cases),avg=i.stock?.perMonth;return n>0&&avg>0?'At '+avg.toLocaleString(undefined,{maximumFractionDigits:1})+' cases per month: about '+(n/avg).toLocaleString(undefined,{maximumFractionDigits:1})+' months':'';};
   const total=()=>{
@@ -14057,12 +14079,17 @@ window.openNextOrderList=()=>{
     if(document.activeElement!==mo)mo.value=d.months;
     row.querySelector('[data-order-auto]').hidden=d.auto;
   };
+  const wayHtml=i=>{
+    const w=onTheWay.get(i.id);if(!w)return '<div style="margin-top:6px"><small style="color:#64748b">No order on the way</small></div>';
+    const avg=num(i.stock?.perMonth);
+    return `<div style="margin-top:6px;padding:6px 8px;border-left:4px solid #1d4ed8;background:#eff6ff;border-radius:4px;font-size:12px;line-height:1.5"><b style="color:#1e40af">&#128666; ORDER ON THE WAY: ${restockCases(w.cases)}</b>${w.rows.map(r=>`<div>PO # ${v(r.poNumber||'—')}: ${restockCases(r.cases)}${r.bpc>0&&r.bpc!==i.bpc?' of '+r.bpc+' bottles':''}<br><span style="color:#475569">${v(r.status)}</span></div>`).join('')}${avg>0?`<div style="margin-top:3px">Stock + on the way: about <b>${((i.stock.cases+w.cases)/avg).toLocaleString(undefined,{maximumFractionDigits:1})} months</b></div>`:''}</div>`;
+  };
   const render=()=>{
-    items=nextOrderItems();for(const i of items)nextOrderAutoMonths(marks[i.id],i.stock);nextOrderSave();
+    items=nextOrderItems();onTheWay=nextOrderOnTheWay(items);for(const i of items)nextOrderAutoMonths(marks[i.id],i.stock);nextOrderSave();
     $d('[data-order-body]').innerHTML=items.map(i=>{
       const d=marks[i.id],years=[...new Set(months.map(m=>m.slice(0,4)))];
       return `<tr data-order-row="${v(i.id)}"><td><b>${v(i.name)}</b><br><small>${i.itemNo?'Item # '+v(i.itemNo)+' · ':''}${v(i.supplier||'No supplier')}${i.bpc>0?' · '+i.bpc+' bottles per case':''}</small></td>
-      <td>${i.stock?`${availableInventoryQty(i.stock.cases,i.bpc)}<br><small>${i.stock.perMonth===null?'No average yet':i.stock.perMonth.toLocaleString(undefined,{maximumFractionDigits:1})+' cases per month'}</small>${averageMonths(i.stock)}`:'<small>Added to this list</small>'}</td>
+      <td>${i.stock?`${availableInventoryQty(i.stock.cases,i.bpc)}<br><small>${i.stock.perMonth===null?'No average yet':i.stock.perMonth.toLocaleString(undefined,{maximumFractionDigits:1})+' cases per month'}</small>${averageMonths(i.stock)}`:'<small>Added to this list</small>'}${wayHtml(i)}</td>
       <td><input data-order-cases type="number" min="1" step="1" inputmode="numeric" placeholder="Cases" aria-label="Cases to order for ${v(i.name)}" value="${v(d.cases)}" style="width:100px;font-size:17px;font-weight:700;text-align:center"></td>
       <td><input data-order-months type="number" min="0" step="0.5" inputmode="decimal" placeholder="Months" aria-label="For about how many months, ${v(i.name)}" value="${v(d.months)}" style="width:100px;font-size:17px;font-weight:700;text-align:center"><br><small data-order-hint style="color:#64748b;display:block;max-width:150px;white-space:normal">${v(hint(i))}</small></td>
       <td style="min-width:290px">${years.map(y=>`<div style="display:flex;gap:6px;align-items:flex-start"><small style="font-weight:700;padding-top:6px">${y}</small><div>${months.filter(m=>m.startsWith(y)).map(m=>`<button type="button" class="next-order-month" data-order-month="${m}" aria-pressed="${d.sale.includes(m)}" aria-label="${nextOrderMonthName(m)} ${y}${m===arrival?', the wine arrives':''}"${m===arrival?' title="The wine arrives about this month" data-order-arrival':''}>${v(nextOrderMonthName(m))}</button>`).join('')}</div></div>`).join('')}<small style="display:block;color:#475569;margin-top:3px">Arrives about <b>${v(arrivalText)}</b> (thick border)</small><button type="button" class="secondary small" style="margin-top:4px" data-order-auto ${d.auto?'hidden':''}>Mark automatically</button></td>
@@ -14074,7 +14101,7 @@ window.openNextOrderList=()=>{
     const q=$d('[data-wine-search]').value.trim(),box=$d('[data-wine-results]');
     if(!q){box.innerHTML='';return;}
     const all=nextOrderWineChoices().filter(c=>inventorySearchMatch([c.name,c.itemNo,c.supplier].join(' '),q));choices=all.slice(0,30);
-    box.innerHTML=choices.map((c,n)=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid #e2e8f0"><span><b>${v(c.name)}</b><br><small>${c.itemNo?'Item # '+v(c.itemNo)+' · ':''}${v(c.supplier||'No supplier')}</small></span><button type="button" class="small" data-wine-add="${n}">+ Add</button></div>`).join('')
+    box.innerHTML=choices.map((c,n)=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid #e2e8f0"><span><b>${v(c.name)}</b><br><small>${c.itemNo?'Item # '+v(c.itemNo)+' · ':''}${v(c.supplier||'No supplier')}${c.way?' · <b style="color:#1e40af">&#128666; On the way: '+restockCases(c.way)+'</b>':''}</small></span><button type="button" class="small" data-wine-add="${n}">+ Add</button></div>`).join('')
       +(all.length>30?'<p class="note">Showing 30 of '+all.length+'. Type more to find the wine.</p>':'')||'<p class="note">No other wine found. You can add it below as a new wine.</p>';
   };
   const add=(id,wine)=>{
