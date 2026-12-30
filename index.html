@@ -13613,16 +13613,54 @@ window.renderAvailableInventory=()=>{
 // Mark items on AVAILABLE INVENTORY IN STOCK, enter the cases to order, then print the list or save it as an Excel (CSV) file.
 // It is only a list: stock and POs are not changed. Marks and cases are kept in this browser until "Clear marks".
 const NEXT_ORDER_KEY='winglobalNextOrderDraft';
-let nextOrderDraft=null; // {item id: cases text}
+// {item id: {cases, months, sale:['2027-01',...], wine}}. wine = {name,itemNo,supplier,bpc} for wines added in the list itself.
+let nextOrderDraft=null;
+function nextOrderEntry(wine){return {cases:'',months:'',sale:[],...(wine?{wine}:{})};}
 function nextOrderMarks(){
   if(!nextOrderDraft){
     try{const d=JSON.parse(localStorage.getItem(NEXT_ORDER_KEY)||'{}');nextOrderDraft=d&&typeof d==='object'&&!Array.isArray(d)?d:{};}catch(e){nextOrderDraft={};}
+    for(const [id,d] of Object.entries(nextOrderDraft)){ // v55 kept only the cases
+      const o=d&&typeof d==='object'?d:{cases:d};
+      nextOrderDraft[id]={...nextOrderEntry(),...o,sale:Array.isArray(o.sale)?o.sale.map(String):[]};
+    }
   }
   return nextOrderDraft;
 }
 function nextOrderSave(){try{localStorage.setItem(NEXT_ORDER_KEY,JSON.stringify(nextOrderMarks()));}catch(e){}}
+// Marked inventory items + wines added in the list (not in inventory).
+function nextOrderItems(items=availableInventoryItems()){
+  const marks=nextOrderMarks();
+  return [...items.filter(i=>Object.hasOwn(marks,i.id)).map(i=>({id:i.id,name:i.names[0]||'—',itemNo:i.itemNo==='—'?'':i.itemNo,supplier:i.vendors.join(', '),bpc:i.bpc,stock:i})),
+    ...Object.entries(marks).filter(([,d])=>d.wine).map(([id,d])=>({id,...d.wine,stock:null}))];
+}
+// The next 18 months, starting with this month.
+function nextOrderMonths(){
+  let [y,m]=officeLocalToday().split('-').map(Number);const list=[];
+  for(let n=0;n<18;n++){list.push(y+'-'+String(m).padStart(2,'0'));if(++m>12){m=1;y++;}}
+  return list;
+}
+function nextOrderMonthName(ym){const [y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-CA',{month:'short'}).replace('.','');}
+// "Dec 2026, Jan, Feb 2027"
+function nextOrderSaleText(sale){
+  const years=new Map();for(const ym of [...sale].sort()){const y=ym.slice(0,4);if(!years.has(y))years.set(y,[]);years.get(y).push(nextOrderMonthName(ym));}
+  return [...years].map(([y,list])=>list.join(', ')+' '+y).join(', ');
+}
+// Wines to add: items of this page that are not marked, then the program's supplier items.
+function nextOrderWineChoices(){
+  const marks=nextOrderMarks(),norm=x=>String(x||'').replace(/\s+/g,'').toUpperCase().replace(/^0+(?=\d)/,'');
+  const inventory=availableInventoryItems(),known=new Set([...inventory.map(i=>norm(i.itemNo)),...Object.values(marks).map(d=>norm(d.wine?.itemNo))].filter(x=>x&&x!=='—'));
+  const list=inventory.filter(i=>!Object.hasOwn(marks,i.id)).map(i=>({id:i.id,name:i.names[0]||'—',itemNo:i.itemNo==='—'?'':i.itemNo,supplier:i.vendors.join(', '),bpc:i.bpc}));
+  let supplierItems=[];try{supplierItems=getAllSupplierItems();}catch(e){}
+  for(const {supplier,item} of supplierItems){
+    if(known.has(norm(item.itemNumber)))continue;
+    const name=String(item.description||'').trim();if(!name)continue;
+    const year=String(item.year||'').trim();
+    list.push({id:'',name:year&&!name.includes(year)?year+' '+name:name,itemNo:String(item.itemNumber||''),supplier:supplier.name||'',bpc:num(item.bottlesPerCase)});
+  }
+  return list;
+}
 function nextOrderRefreshButtons(items=availableInventoryItems()){
-  const marks=nextOrderMarks(),n=items.filter(i=>Object.hasOwn(marks,i.id)).length;
+  const marks=nextOrderMarks(),n=nextOrderItems(items).length;
   const button=document.getElementById('nextOrderButton'),clear=document.getElementById('nextOrderClear'),all=document.getElementById('nextOrderAll');
   if(button)button.textContent='Generate Next Order Wine List'+(n?' ('+n+' marked)':'');
   if(clear)clear.hidden=!n;
@@ -13630,13 +13668,13 @@ function nextOrderRefreshButtons(items=availableInventoryItems()){
 }
 window.markNextOrderItem=box=>{
   const marks=nextOrderMarks(),id=box.dataset.nextOrder;
-  if(box.checked)marks[id]=marks[id]||'';else delete marks[id];
+  if(box.checked)marks[id]=marks[id]||nextOrderEntry();else delete marks[id];
   nextOrderSave();nextOrderRefreshButtons();
 };
 window.markAllNextOrderItems=checked=>{
   const marks=nextOrderMarks();
   document.querySelectorAll('#availableInventoryRows [data-next-order]').forEach(box=>{
-    box.checked=checked;if(checked)marks[box.dataset.nextOrder]=marks[box.dataset.nextOrder]||'';else delete marks[box.dataset.nextOrder];
+    box.checked=checked;if(checked)marks[box.dataset.nextOrder]=marks[box.dataset.nextOrder]||nextOrderEntry();else delete marks[box.dataset.nextOrder];
   });
   nextOrderSave();nextOrderRefreshButtons();
 };
@@ -13645,67 +13683,119 @@ window.clearNextOrderMarks=()=>{
   nextOrderDraft={};nextOrderSave();renderAvailableInventory();
 };
 window.openNextOrderList=()=>{
-  const marks=nextOrderMarks();
-  const items=availableInventoryItems().filter(i=>Object.hasOwn(marks,i.id));
-  if(!items.length){alert('Mark the items you want to order first (the boxes on the left of the list).');return;}
-  const v=x=>escapeHtml(String(x??''));
+  const marks=nextOrderMarks(),v=x=>escapeHtml(String(x??'')),months=nextOrderMonths();
   const dialog=document.createElement('dialog');
-  dialog.style.cssText='width:min(980px,95vw);max-width:980px';
+  dialog.style.cssText='width:min(1200px,96vw);max-width:1200px';
   dialog.innerHTML=`<form method="dialog">
+    <style>.next-order-month{min-width:0;width:38px;padding:5px 0;margin:0 3px 3px 0;border:1px solid #94a3b8;border-radius:6px;background:#fff;color:#334155;font-size:11px;font-weight:700;line-height:1;text-align:center;cursor:pointer}.next-order-month[aria-pressed="true"]{background:#15803d;border-color:#15803d;color:#fff}</style>
     <h3 style="margin-top:0">Next Order Wine List — how many cases to order?</h3>
-    <div class="table-wrap" style="max-height:55vh;overflow:auto"><table style="min-width:760px"><thead><tr><th>Item</th><th>Available now</th><th>Average sold per month</th><th>CASES TO ORDER</th><th></th></tr></thead><tbody>
-    ${items.map(i=>`<tr data-order-row="${v(i.id)}"><td><b>${v(i.names[0]||'—')}</b><br><small>Item # ${v(i.itemNo)} · ${v(i.vendors.join(', ')||'—')}${i.bpc>0?' · '+i.bpc+' bottles per case':''}</small></td>
-      <td>${availableInventoryQty(i.cases,i.bpc)}</td><td>${i.perMonth===null?'—':i.perMonth.toLocaleString(undefined,{maximumFractionDigits:1})+' cases'}</td>
-      <td><input data-order-cases type="number" min="1" step="1" inputmode="numeric" placeholder="Cases" aria-label="Cases to order for ${v(i.names[0]||i.itemNo)}" value="${v(marks[i.id])}" style="width:110px;font-size:17px;font-weight:700;text-align:center"></td>
-      <td><button type="button" class="secondary small" data-order-remove>Remove</button></td></tr>`).join('')}
-    </tbody></table></div>
+    <fieldset style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin:0 0 12px"><legend style="font-weight:700;padding:0 6px">+ Add wine</legend>
+      <input type="search" data-wine-search placeholder="Search a wine in the program: name, item # or supplier" aria-label="Search a wine to add" style="width:100%">
+      <div data-wine-results style="max-height:190px;overflow:auto"></div>
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:#1d4e7a">New wine that is not in the program</summary>
+        <div class="form-grid" style="margin-top:8px"><label class="full">Wine name <input data-new-wine="name"></label><label>Item # (optional) <input data-new-wine="itemNo"></label><label>Supplier (optional) <input data-new-wine="supplier"></label><label>Bottles per case <input data-new-wine="bpc" type="number" min="1" step="1" value="6"></label></div>
+        <button type="button" class="small" data-wine-new style="margin-top:8px">Add to the list</button></details>
+    </fieldset>
+    <div class="table-wrap" style="max-height:50vh;overflow:auto"><table style="min-width:1000px"><thead><tr><th>Item</th><th>Available now / Average sold per month</th><th>CASES TO ORDER</th><th>FOR HOW MANY MONTHS (approx.)</th><th>MONTHS FOR SALE (approx.)</th><th></th></tr></thead><tbody data-order-body></tbody></table></div>
     <p style="margin:12px 0;font-size:16px"><b data-order-total></b></p>
     <label style="display:block">Note on the list (optional) <input name="note" maxlength="300" style="display:block;width:100%"></label>
     <p data-order-error style="color:#b91c1c;margin:8px 0 0" hidden></p>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button value="cancel" class="secondary" formnovalidate>Close</button><button type="button" class="secondary" data-order-csv>Save Excel (CSV) file</button><button type="button" style="background:#15803d" data-order-print>&#128424; Generate / Print List</button></div>
   </form>`;
-  const rows=()=>[...dialog.querySelectorAll('[data-order-row]')];
+  const $d=s=>dialog.querySelector(s),error=$d('[data-order-error]');
+  const fail=(msg,input)=>{error.textContent=msg;error.hidden=false;input?.focus();return null;};
+  let items=[],choices=[];
+  // "20 cases = about 5.4 months" from the average sold per month.
+  const hint=i=>{const n=num(marks[i.id]?.cases),avg=i.stock?.perMonth;return n>0&&avg>0?'At '+avg.toLocaleString(undefined,{maximumFractionDigits:1})+' cases per month: about '+(n/avg).toLocaleString(undefined,{maximumFractionDigits:1})+' months':'';};
   const total=()=>{
-    dialog.querySelector('[data-order-error]').hidden=true;
-    let cases=0,bottles=0;
-    for(const r of rows()){const n=Math.max(0,num(r.querySelector('[data-order-cases]').value)),i=items.find(x=>x.id===r.dataset.orderRow);cases+=n;bottles+=n*i.bpc;}
-    dialog.querySelector('[data-order-total]').textContent='Total to order: '+cases.toLocaleString()+(cases===1?' case':' cases')+' · '+bottles.toLocaleString()+' bottles';
+    error.hidden=true;let cases=0,bottles=0;
+    for(const i of items){const n=Math.max(0,num(marks[i.id].cases));cases+=n;bottles+=n*i.bpc;}
+    $d('[data-order-total]').textContent='Total to order: '+cases.toLocaleString()+(cases===1?' case':' cases')+' · '+bottles.toLocaleString()+' bottles';
+  };
+  const render=()=>{
+    items=nextOrderItems();
+    $d('[data-order-body]').innerHTML=items.map(i=>{
+      const d=marks[i.id],years=[...new Set(months.map(m=>m.slice(0,4)))];
+      return `<tr data-order-row="${v(i.id)}"><td><b>${v(i.name)}</b><br><small>${i.itemNo?'Item # '+v(i.itemNo)+' · ':''}${v(i.supplier||'No supplier')}${i.bpc>0?' · '+i.bpc+' bottles per case':''}</small></td>
+      <td>${i.stock?`${availableInventoryQty(i.stock.cases,i.bpc)}<br><small>${i.stock.perMonth===null?'No average yet':i.stock.perMonth.toLocaleString(undefined,{maximumFractionDigits:1})+' cases per month'}</small>`:'<small>Added to this list</small>'}</td>
+      <td><input data-order-cases type="number" min="1" step="1" inputmode="numeric" placeholder="Cases" aria-label="Cases to order for ${v(i.name)}" value="${v(d.cases)}" style="width:100px;font-size:17px;font-weight:700;text-align:center"></td>
+      <td><input data-order-months type="number" min="0" step="0.5" inputmode="decimal" placeholder="Months" aria-label="For about how many months, ${v(i.name)}" value="${v(d.months)}" style="width:100px;font-size:17px;font-weight:700;text-align:center"><br><small data-order-hint style="color:#64748b;display:block;max-width:150px;white-space:normal">${v(hint(i))}</small></td>
+      <td style="min-width:290px">${years.map(y=>`<div style="display:flex;gap:6px;align-items:flex-start"><small style="font-weight:700;padding-top:6px">${y}</small><div>${months.filter(m=>m.startsWith(y)).map(m=>`<button type="button" class="next-order-month" data-order-month="${m}" aria-pressed="${d.sale.includes(m)}" aria-label="${nextOrderMonthName(m)} ${y}">${v(nextOrderMonthName(m))}</button>`).join('')}</div></div>`).join('')}</td>
+      <td><button type="button" class="secondary small" data-order-remove>Remove</button></td></tr>`;
+    }).join('')||'<tr><td colspan="6">The list is empty. Add a wine above, or close this and mark items with the ORDER boxes.</td></tr>';
+    total();
+  };
+  const search=()=>{
+    const q=$d('[data-wine-search]').value.trim(),box=$d('[data-wine-results]');
+    if(!q){box.innerHTML='';return;}
+    const all=nextOrderWineChoices().filter(c=>inventorySearchMatch([c.name,c.itemNo,c.supplier].join(' '),q));choices=all.slice(0,30);
+    box.innerHTML=choices.map((c,n)=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid #e2e8f0"><span><b>${v(c.name)}</b><br><small>${c.itemNo?'Item # '+v(c.itemNo)+' · ':''}${v(c.supplier||'No supplier')}</small></span><button type="button" class="small" data-wine-add="${n}">+ Add</button></div>`).join('')
+      +(all.length>30?'<p class="note">Showing 30 of '+all.length+'. Type more to find the wine.</p>':'')||'<p class="note">No other wine found. You can add it below as a new wine.</p>';
+  };
+  const add=(id,wine)=>{
+    if(!id)id='new|'+uid();
+    marks[id]=nextOrderEntry(wine);nextOrderSave();render();renderAvailableInventory();
+    const row=[...dialog.querySelectorAll('[data-order-row]')].find(r=>r.dataset.orderRow===id);
+    row?.scrollIntoView({block:'nearest'});row?.querySelector('[data-order-cases]').focus();
   };
   const collect=()=>{
-    const error=dialog.querySelector('[data-order-error]'),list=[];error.hidden=true;
-    for(const r of rows()){
-      const input=r.querySelector('[data-order-cases]'),n=Number(input.value),i=items.find(x=>x.id===r.dataset.orderRow);
-      if(input.value.trim()===''||!Number.isInteger(n)||n<1){error.textContent='Enter whole cases (1 or more) for '+(i.names[0]||i.itemNo)+', or remove it.';error.hidden=false;input.focus();return null;}
-      list.push({name:i.names[0]||'—',itemNo:i.itemNo==='—'?'':i.itemNo,supplier:i.vendors.join(', ')||'No supplier',bpc:i.bpc,cases:n,bottles:n*i.bpc});
+    error.hidden=true;
+    if(!items.length)return fail('Add at least one wine to the list.');
+    const list=[];
+    for(const i of items){
+      const d=marks[i.id],row=[...dialog.querySelectorAll('[data-order-row]')].find(r=>r.dataset.orderRow===i.id);
+      const cases=row.querySelector('[data-order-cases]'),mo=row.querySelector('[data-order-months]'),n=Number(cases.value);
+      if(cases.value.trim()===''||!Number.isInteger(n)||n<1)return fail('Enter whole cases (1 or more) for '+i.name+', or remove it.',cases);
+      if(mo.validity.badInput||!(Number(mo.value)>=0))return fail('Enter a valid number of months for '+i.name+', or leave it empty.',mo);
+      list.push({name:i.name,itemNo:i.itemNo,supplier:i.supplier||'No supplier',bpc:i.bpc,cases:n,bottles:n*i.bpc,months:num(mo.value),sale:nextOrderSaleText(d.sale.filter(m=>months.includes(m)))});
     }
     return list.sort((a,b)=>a.supplier.localeCompare(b.supplier)||a.name.localeCompare(b.name,undefined,{numeric:true}));
   };
   dialog.addEventListener('input',event=>{
-    if(!event.target.matches('[data-order-cases]'))return;
-    marks[event.target.closest('[data-order-row]').dataset.orderRow]=event.target.value;nextOrderSave();total();
+    const t=event.target;if(t.matches('[data-wine-search]')){search();return;}
+    const row=t.closest('[data-order-row]');if(!row)return;
+    const d=marks[row.dataset.orderRow];
+    if(t.matches('[data-order-cases]')){d.cases=t.value;row.querySelector('[data-order-hint]').textContent=hint(items.find(i=>i.id===row.dataset.orderRow));}
+    else if(t.matches('[data-order-months]'))d.months=t.value;
+    nextOrderSave();total();
   });
   dialog.addEventListener('click',event=>{
-    if(event.target.closest('[data-order-remove]')){
-      const row=event.target.closest('[data-order-row]');delete marks[row.dataset.orderRow];nextOrderSave();row.remove();
-      if(!rows().length)dialog.close();else total();
-      renderAvailableInventory();
-    }else if(event.target.closest('[data-order-print]')){const list=collect();if(list)printNextOrderList(list,dialog.querySelector('[name=note]').value.trim());}
-    else if(event.target.closest('[data-order-csv]')){const list=collect();if(list)saveNextOrderCsv(list,dialog.querySelector('[name=note]').value.trim());}
+    const b=event.target.closest('button');if(!b)return;
+    const row=b.closest('[data-order-row]'),note=$d('[name=note]').value.trim();
+    if(b.dataset.orderMonth){
+      const d=marks[row.dataset.orderRow],on=!d.sale.includes(b.dataset.orderMonth);
+      d.sale=(on?[...d.sale,b.dataset.orderMonth]:d.sale.filter(m=>m!==b.dataset.orderMonth)).filter(m=>months.includes(m)).sort();
+      b.setAttribute('aria-pressed',on);
+      // The number of months follows the marked months; it can still be typed over.
+      d.months=d.sale.length?String(d.sale.length):'';row.querySelector('[data-order-months]').value=d.months;
+      nextOrderSave();total();
+    }else if(b.hasAttribute('data-order-remove')){delete marks[row.dataset.orderRow];nextOrderSave();render();search();renderAvailableInventory();}
+    else if(b.dataset.wineAdd!==undefined){const c=choices[Number(b.dataset.wineAdd)];$d('[data-wine-search]').value='';search();add(c.id,c.id?undefined:{name:c.name,itemNo:c.itemNo,supplier:c.supplier,bpc:c.bpc});}
+    else if(b.hasAttribute('data-wine-new')){
+      const f=k=>$d('[data-new-wine="'+k+'"]'),bpc=Number(f('bpc').value),name=f('name').value.trim();
+      if(!name)return fail('Enter the wine name.',f('name'));
+      if(!Number.isInteger(bpc)||bpc<1)return fail('Enter bottles per case (whole number, 1 or more).',f('bpc'));
+      const wine={name,itemNo:f('itemNo').value.trim(),supplier:f('supplier').value.trim(),bpc};
+      f('name').value=f('itemNo').value='';add('',wine);
+    }
+    else if(b.hasAttribute('data-order-print')){const list=collect();if(list)printNextOrderList(list,note);}
+    else if(b.hasAttribute('data-order-csv')){const list=collect();if(list)saveNextOrderCsv(list,note);}
   });
-  dialog.querySelector('form').addEventListener('keydown',event=>{ // Enter goes to the next box instead of closing
+  $d('form').addEventListener('keydown',event=>{ // Enter goes to the next cases box instead of closing
     if(event.key!=='Enter'||!event.target.matches('input'))return;
     event.preventDefault();
-    const boxes=[...dialog.querySelectorAll('[data-order-cases]')];boxes[boxes.indexOf(event.target)+1]?.focus();
+    if(event.target.matches('[data-new-wine]')){$d('[data-wine-new]').click();return;}
+    const boxes=[...dialog.querySelectorAll('[data-order-cases]')],at=boxes.indexOf(event.target);if(at>=0)boxes[at+1]?.focus();
   });
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  document.body.append(dialog);total();dialog.showModal();
-  dialog.querySelector('[data-order-cases]').focus();
+  document.body.append(dialog);render();dialog.showModal();
+  (dialog.querySelector('[data-order-cases]')||$d('[data-wine-search]')).focus();
 };
 function saveNextOrderCsv(list,note){
   // Text that starts like a formula is kept as text in Excel.
   const cell=x=>{let t=String(x??'');if(typeof x!=='number'&&/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
-  const lines=[['NEXT ORDER WINE LIST',officeLocalToday()],...(note?[['Note',note]]:[]),[],['Supplier','Item #','Wine','Bottles per case','Cases to order','Total bottles'],
-    ...list.map(x=>[x.supplier,x.itemNo,x.name,x.bpc||'',x.cases,x.bottles||'']),['TOTAL','','','',list.reduce((t,x)=>t+x.cases,0),list.reduce((t,x)=>t+x.bottles,0)]];
+  const lines=[['NEXT ORDER WINE LIST',officeLocalToday()],...(note?[['Note',note]]:[]),[],['Supplier','Item #','Wine','Bottles per case','Cases to order','Total bottles','For about how many months','Months for sale (approx.)'],
+    ...list.map(x=>[x.supplier,x.itemNo,x.name,x.bpc||'',x.cases,x.bottles||'',x.months||'',x.sale]),['TOTAL','','','',list.reduce((t,x)=>t+x.cases,0),list.reduce((t,x)=>t+x.bottles,0)]];
   const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(l=>l.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='next-order-wine-list-'+officeLocalToday()+'.csv';document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -13715,6 +13805,8 @@ function printNextOrderList(list,note){
   const sum=(rows,f)=>rows.reduce((t,x)=>t+x[f],0).toLocaleString();
   const groups=new Map();for(const x of list){if(!groups.has(x.supplier))groups.set(x.supplier,[]);groups.get(x.supplier).push(x);}
   let no=0;
+  const plan=list.some(x=>x.months||x.sale),cols=plan?7:6; // the months column shows only when months were entered
+  const planText=x=>[x.months?'<b>'+x.months.toLocaleString()+(x.months===1?' month':' months')+'</b>':'',x.sale?e(x.sale):''].filter(Boolean).join('<br>')||'—';
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Next Order Wine List</title><style>
   @page{size:A4 portrait;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0 auto;max-width:800px;padding:16px}
   .head{display:flex;justify-content:space-between;border-bottom:3px solid #15803d;padding-bottom:10px;margin-bottom:14px}h1{margin:0;font-size:20px}.addr{white-space:pre-line;font-size:12px;color:#333;margin-top:4px}
@@ -13725,10 +13817,10 @@ function printNextOrderList(list,note){
   <div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
   <div class="head"><div><h1>${e(r.name)}</h1><div class="addr">${e(r.address)}</div></div><div style="font-size:13px">${e(new Date().toLocaleDateString('en-CA',{dateStyle:'long'}))}</div></div>
   <h2>NEXT ORDER WINE LIST</h2>${note?`<p class="note"><b>Note:</b> ${e(note)}</p>`:''}
-  <table><thead><tr><th>#</th><th>Item #</th><th>Wine</th><th class="n">Bottles per case</th><th class="n">Cases to order</th><th class="n">Total bottles</th></tr></thead><tbody>
-  ${[...groups].map(([supplier,rows])=>`<tr class="grp"><td colspan="6">Supplier: ${e(supplier)}</td></tr>`+rows.map(x=>`<tr><td>${++no}</td><td>${e(x.itemNo||'—')}</td><td><b>${e(x.name)}</b></td><td class="n">${x.bpc||'—'}</td><td class="n"><b>${x.cases.toLocaleString()}</b></td><td class="n">${x.bottles?x.bottles.toLocaleString():'—'}</td></tr>`).join('')
-    +(groups.size>1?`<tr class="sub"><td colspan="4">Supplier total</td><td class="n">${sum(rows,'cases')}</td><td class="n">${sum(rows,'bottles')}</td></tr>`:'')).join('')}
-  <tr class="all"><td colspan="4">TOTAL TO ORDER</td><td class="n">${sum(list,'cases')}</td><td class="n">${sum(list,'bottles')}</td></tr></tbody></table></body></html>`;
+  <table><thead><tr><th>#</th><th>Item #</th><th>Wine</th><th class="n">Bottles per case</th><th class="n">Cases to order</th><th class="n">Total bottles</th>${plan?'<th>For sale (approx.)</th>':''}</tr></thead><tbody>
+  ${[...groups].map(([supplier,rows])=>`<tr class="grp"><td colspan="${cols}">Supplier: ${e(supplier)}</td></tr>`+rows.map(x=>`<tr><td>${++no}</td><td>${e(x.itemNo||'—')}</td><td><b>${e(x.name)}</b></td><td class="n">${x.bpc||'—'}</td><td class="n"><b>${x.cases.toLocaleString()}</b></td><td class="n">${x.bottles?x.bottles.toLocaleString():'—'}</td>${plan?`<td style="font-size:12px">${planText(x)}</td>`:''}</tr>`).join('')
+    +(groups.size>1?`<tr class="sub"><td colspan="4">Supplier total</td><td class="n">${sum(rows,'cases')}</td><td class="n">${sum(rows,'bottles')}</td>${plan?'<td></td>':''}</tr>`:'')).join('')}
+  <tr class="all"><td colspan="4">TOTAL TO ORDER</td><td class="n">${sum(list,'cases')}</td><td class="n">${sum(list,'bottles')}</td>${plan?'<td></td>':''}</tr></tbody></table></body></html>`;
   const w=window.open('','_blank');
   if(w){w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(err){}},300);return;}
   const frame=document.createElement('iframe');frame.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';

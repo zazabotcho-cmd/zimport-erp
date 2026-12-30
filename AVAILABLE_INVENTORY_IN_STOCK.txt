@@ -1,4 +1,4 @@
-AVAILABLE INVENTORY IN STOCK (v55, 2026-12-30)
+AVAILABLE INVENTORY IN STOCK (v56, 2026-12-30)
 Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK (before Archived Inventory Stock, with a divider line).
 1. LCBO Trillium warehouse + Office/Warehouse together. One line per item number: all its POs are combined,
    with the total ordered. Items with a different number of bottles per case stay on separate lines.
@@ -21,4 +21,10 @@ Open: HEAD'S PAGE > Inventory Stock > AVAILABLE INVENTORY IN STOCK (before Archi
    enter the cases to order for each item, then print / save as PDF or save an Excel (CSV) file.
    The list is grouped by supplier with totals. It does not change stock or create a PO.
    Marks and cases stay in this browser until "Clear marks".
+11. In the Next Order Wine List (new in v56):
+   - "+ Add wine": search the program's wines and supplier items, or add a new wine by hand.
+     A wine added by hand is only in this list; it is not saved in Items or in stock.
+   - "For how many months (approx.)" next to the cases, with an estimate from the average sold per month.
+   - "Months for sale (approx.)": click the small month buttons (next 18 months). The number of months follows
+     the marked months and can be typed over. Both print on the list and are in the Excel (CSV) file.
 Files changed since v50: index.html, user-permissions.js. Upload both together.
