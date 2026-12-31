@@ -430,7 +430,7 @@ label[data-retrieved-locked="1"] textarea{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="online-config.js"></script>
 <script src="online-adapter-bulk-enabled.js?v=20261130-purchases"></script>
-<script src="user-permissions.js?v=20261230-available" defer></script>
+<script src="user-permissions.js?v=20261231-import" defer></script>
 <script src="supplier-workspaces.js?v=20261115-persistence" defer></script>
 <script src="admin-management.js" defer></script>
 <style>
@@ -1111,6 +1111,7 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   <button class="tab active" data-tab="dashboard">Dashboard</button>
   <button class="tab" data-tab="all-invoices">ALL INVOICES</button>
   <button class="tab" data-tab="inventory-stock">Inventory Stock</button>
+  <button class="tab" data-tab="import-statistics">Import Statistics</button>
   
 <button class="tab" data-tab="profit-each-project">Profit Each Non-Tender Project</button>
   <button class="tab" data-tab="business-strategy-goals">Business Strategy and Goals</button>
@@ -1769,6 +1770,46 @@ body #profitProjectsApp .pp-currency-rates .pp-rate input{width:100%;min-width:0
   </table></div>
  </div>
 </div></section>
+<section id="import-statistics" class="panel"><div class="box">
+ <style>
+ #import-statistics .cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+ #import-statistics .imp-first{grid-column:span 2;border-left:5px solid #15803d}
+ #import-statistics .imp-first strong{font-size:20px;line-height:1.25}
+ #import-statistics .card small{display:block;margin-top:6px;color:#475569}
+ #import-statistics .imp-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;margin:0 0 12px}
+ #import-statistics .imp-filters label{display:grid;gap:6px;font-weight:700;min-width:0}
+ #import-statistics .imp-filters input,#import-statistics .imp-filters select{width:100%;min-width:0;box-sizing:border-box}
+ #import-statistics .imp-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,600px),1fr));gap:18px;align-items:start}
+ #import-statistics h3{margin:24px 0 10px}
+ #import-statistics th,#import-statistics td{white-space:normal;vertical-align:top}
+ #import-statistics .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #import-statistics tr.imp-top td{background:#f0fdf4}
+ #import-statistics tr.imp-total td{font-weight:800;background:#eef3f8;border-top:2px solid #94a3b8}
+ #import-statistics details.imp-box{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#f8fafc}
+ #import-statistics details.imp-warn{border-color:#f59e0b;background:#fff7ed}
+ #import-statistics details.imp-box summary{cursor:pointer;font-weight:700}
+ #import-statistics details.imp-box .table-wrap{margin-top:10px}
+ #import-statistics .imp-type{min-width:150px}
+ #import-statistics .imp-check{display:block;color:#92400e;font-size:12px;font-weight:700;margin-top:4px}
+ #import-statistics .table-wrap>table{min-width:0!important;width:100%}
+ #import-statistics .formatted-date-wrap{min-width:180px}
+ @media(max-width:900px){#import-statistics .table-wrap>table{min-width:720px!important}}
+ @media(max-width:650px){#import-statistics .imp-first{grid-column:auto}}
+ </style>
+ <div class="section-head"><div><h2>Import Statistics</h2><p class="note">Bottles and cases imported to Canada, from the PO items. Date = the day the transportation arrived in Canada. Only POs that have arrived are counted; stock and invoices are not changed here.</p></div><span style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="secondary" onclick="saveImportStatisticsCsv()">Save Excel (CSV)</button><button type="button" onclick="printImportStatistics()">Print / Save as PDF</button></span></div>
+ <div class="imp-filters">
+  <label>Imported from<input id="importStatsFrom" type="date" onchange="renderImportStatistics()"></label>
+  <label>Imported to<input id="importStatsTo" type="date" onchange="renderImportStatistics()"></label>
+  <label>Product type<select id="importStatsType" onchange="renderImportStatistics()"><option value="">All types</option></select></label>
+  <label>Program<select id="importStatsProgram" onchange="renderImportStatistics()"><option value="">All programs</option></select></label>
+  <label>Supplier<select id="importStatsSupplier" onchange="renderImportStatistics()"><option value="">All suppliers</option></select></label>
+  <label>Search<input id="importStatsSearch" type="search" placeholder="Product, item # or PO #" oninput="renderImportStatistics()"></label>
+  <label>Products<select id="importStatsGroup" onchange="renderImportStatistics()"><option value="item">Each item number apart</option><option value="wine">All vintages of a wine together</option></select></label>
+  <label>First place by<select id="importStatsRank" onchange="renderImportStatistics()"><option value="bottles">Most bottles</option><option value="cases">Most cases</option></select></label>
+ </div>
+ <div class="toolbar" style="flex-wrap:wrap"><span id="importStatsYears" style="display:inline-flex;gap:8px;flex-wrap:wrap"></span><button type="button" class="secondary small" onclick="clearImportStatisticsFilters()">Clear filters</button></div>
+ <div id="importStatsResults"></div>
+</div></section>
 <section id="inventory-stock-statistics" class="panel"><div class="box">
  <div class="invoice-page-row inventory-sticky-nav">
   <button type="button" class="invoice-page-tab" onclick="activate('total-inventory','heads-page')">Inventory in stock LCBO Trillium warehouse</button>
@@ -2413,7 +2454,7 @@ const money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).
 const uid=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(16).slice(2);
 let settings=JSON.parse(safeStorage.getItem(SETTINGS_KEY)||'null')||{usd:0.7042253521126761,gbp:0.54,eur:0.6451612903225806,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:'CAD',company:'WINGLOBAL PROGRAM'};
 if(settings.rateDirection!=='CAD_TO_FOREIGN'){settings.usd=settings.usd?1/num(settings.usd):0.70;settings.gbp=settings.gbp?1/num(settings.gbp):0.54;settings.eur=settings.eur?1/num(settings.eur):0.65;}
-settings={restockMonths:settings.restockMonths,sameWine:settings.sameWine,sameWineNo:settings.sameWineNo,separateWine:settings.separateWine,businessStrategyGoals:settings.businessStrategyGoals,incomeExpenses:settings.incomeExpenses,transportTariffs:Array.isArray(settings.transportTariffs)?settings.transportTariffs:[],usd:settings.usd??0.70,gbp:settings.gbp??0.54,eur:settings.eur??0.65,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:['CAD','USD','GBP','EUR'].includes(settings.defaultCurrency)?settings.defaultCurrency:'CAD',company:settings.company||'WINGLOBAL PROGRAM',recycleBinClearOnce20260926:settings.recycleBinClearOnce20260926===true,targetShipmentRemovalComplete20260926:settings.targetShipmentRemovalComplete20260926===true};
+settings={importStatistics:settings.importStatistics,restockMonths:settings.restockMonths,sameWine:settings.sameWine,sameWineNo:settings.sameWineNo,separateWine:settings.separateWine,businessStrategyGoals:settings.businessStrategyGoals,incomeExpenses:settings.incomeExpenses,transportTariffs:Array.isArray(settings.transportTariffs)?settings.transportTariffs:[],usd:settings.usd??0.70,gbp:settings.gbp??0.54,eur:settings.eur??0.65,rateDirection:'CAD_TO_FOREIGN',defaultCurrency:['CAD','USD','GBP','EUR'].includes(settings.defaultCurrency)?settings.defaultCurrency:'CAD',company:settings.company||'WINGLOBAL PROGRAM',recycleBinClearOnce20260926:settings.recycleBinClearOnce20260926===true,targetShipmentRemovalComplete20260926:settings.targetShipmentRemovalComplete20260926===true};
 const defaultAgencies=[{id:'agency-zimport',name:'Zimport Global Corporation',short:'142858',notes:'Primary agency'},{id:'agency-golden',name:'Golden Maple Marketing Inc.',short:'',notes:'Additional agency'}];
 const seedRecord={id:'seed-old-marani',productNeeds:'VINTAGES',tenderId:'1001',tenderName:'Emerging Europe Tender',tenderDate:'2026-07-30',agencyId:'agency-zimport',supplier:'OLD MARANI',brand:'GURJAANI',itemName:'OLD MARANI KINDZMARAULI',registered:'Yes',year:2024,award1:'87 WA',link1:'',award2:'',link2:'',award3:'',link3:'',extraAwards:[],productType:'Wine',productSubtype:'Wine',caseKg:18.9,currency:'USD',exchangeRate:1.42,supplierPrice:2.88,bottles:12,offeredQuoteCurrency:settings.defaultCurrency||'CAD',offeredQuote:88.80,erpManual:18.60,transportExpense:.75,potentialCases:715,sampleProvideDate:'',stage1Decision:'Accepted',sampleStatus:'Requested to Supplier',documentsToProvideStatus:'Not Ready',finalDecision:'Declined',finalOrderedQty:0,comments:'Tenderistvis om kindzmaraulis fasi dasvi 18.5 rom iyos daxlebze'};
 window.getProgramSaveSnapshot=()=>({state,settings});
@@ -7644,7 +7685,7 @@ $('#ierInvStart').addEventListener('change',()=>{if(!canEditIncomeExpenses()||!$
 $('#ierAutoBasis').addEventListener('change',()=>{if(!canEditIncomeExpenses())return;ierAutoSettings().basis=$('#ierAutoBasis').value;ierSave();});
 $('#ierAutoArchived').addEventListener('change',()=>{if(!canEditIncomeExpenses())return;ierAutoSettings().includeArchived=$('#ierAutoArchived').checked;ierSave();});
 // ===== end Income, Expenses and Rent =====
-function isAdminOnlyTab(tab){if(tab==='users')return true;if(window.ZimportOnline?.profile?.allowed_pages&&window.ZimportPermissions?.canPage(window.ZimportOnline.profile,tab))return false;return ['dashboard','business-strategy-goals','income-expenses-rent','all-invoices','financial','all-other-invoices','other-invoices-new','supplier-payments','supplier-payments-2','archived-invoices','head-performance-bonuses','heads-recycle-bin','settings','program-settings'].includes(tab)}
+function isAdminOnlyTab(tab){if(tab==='users')return true;if(window.ZimportOnline?.profile?.allowed_pages&&window.ZimportPermissions?.canPage(window.ZimportOnline.profile,tab))return false;return ['dashboard','import-statistics','business-strategy-goals','income-expenses-rent','all-invoices','financial','all-other-invoices','other-invoices-new','supplier-payments','supplier-payments-2','archived-invoices','head-performance-bonuses','heads-recycle-bin','settings','program-settings'].includes(tab)}
 function canManageProgramBackups(){const profile=window.ZimportOnline?.profile;return profile?.role==='admin'&&profile.active!==false;}
 function isAdminUser(){return (window.ZIMPORT_CURRENT_ROLE||'readonly')==='admin'}
 function activate(tab,preferredSection=''){
@@ -7673,7 +7714,7 @@ function activate(tab,preferredSection=''){
       $$('.main-section-btn').forEach(x=>x.classList.toggle('active',x.dataset.section===section));
     }
   }
-  const panel=$('#'+tab);if(panel)panel.classList.add('active');if(tab==='business-strategy-goals')renderBusinessStrategy();if(tab==='income-expenses-rent')renderIncomeExpenses();if(tab==='price-list')renderPriceList();if(tab==='transportation-calculator')renderTransportationCalculator();if(tab==='inventory-archived')window.renderArchivedInventory?.();if(tab==='available-inventory-in-stock')window.renderAvailableInventory?.();if(tab==='total-inventory')window.renderInventoryTransportationPages?.();if(tab==='inventory-in-stock')window.renderHeadInventory?.();if(tab==='inventory-in-stock-office')window.renderOfficeInventory?.();if(tab==='inventory-in-store-calculator')window.renderInStoreCalculator?.();if(tab==='inventory-stock-statistics')window.renderInventoryStockStatistics?.();if(tab==='transportation'||tab==='transportation-records')renderShipments();if(tab==='archived-transportation'||tab==='archived-transportation-records')window.renderArchivedShipments?.();
+  const panel=$('#'+tab);if(panel)panel.classList.add('active');if(tab==='business-strategy-goals')renderBusinessStrategy();if(tab==='import-statistics')window.renderImportStatistics?.();if(tab==='income-expenses-rent')renderIncomeExpenses();if(tab==='price-list')renderPriceList();if(tab==='transportation-calculator')renderTransportationCalculator();if(tab==='inventory-archived')window.renderArchivedInventory?.();if(tab==='available-inventory-in-stock')window.renderAvailableInventory?.();if(tab==='total-inventory')window.renderInventoryTransportationPages?.();if(tab==='inventory-in-stock')window.renderHeadInventory?.();if(tab==='inventory-in-stock-office')window.renderOfficeInventory?.();if(tab==='inventory-in-store-calculator')window.renderInStoreCalculator?.();if(tab==='inventory-stock-statistics')window.renderInventoryStockStatistics?.();if(tab==='transportation'||tab==='transportation-records')renderShipments();if(tab==='archived-transportation'||tab==='archived-transportation-records')window.renderArchivedShipments?.();
   if(preferredSection==='heads-page' && (['available-inventory-in-stock','total-inventory','inventory-in-stock','inventory-in-stock-office','inventory-stock-statistics','inventory-archived','inventory-financial-regu-seas-other'].includes(tab)||String(tab).startsWith('financial-profit-'))){
     $$('.subnav').forEach(x=>x.classList.toggle('active',x.dataset.sectionNav==='heads-page'));
     $$('.main-section-btn').forEach(x=>x.classList.toggle('active',x.dataset.section==='heads-page'));
@@ -18139,6 +18180,244 @@ document.addEventListener('DOMContentLoaded',renderSourcingCountryControls);
 document.addEventListener('DOMContentLoaded',renderCountrySupplierControls);
 document.addEventListener('DOMContentLoaded',renderHeadBonuses);
 document.addEventListener('DOMContentLoaded',renderItalySourcing);setTimeout(renderItalySourcing,0);
+/* === IMPORT STATISTICS (v67) === Head's Page > Import Statistics.
+   Reads PO lines and transportation dates. Only two things are saved, both in settings.importStatistics:
+   types {item # or name: product type} and dates {PO id: arrival date} chosen by the administrator on this page. */
+(function(){
+const TYPES=['Wine','Sparkling Wine','Brandy','Cognac','Chacha','Vodka','Whisky','Gin','Rum','Liqueur','Tequila','Other Spirits','Beer','Cooler / RTD / Cider','Sake','Other'];
+const SPIRITS=['Brandy','Cognac','Chacha','Vodka','Whisky','Gin','Rum','Liqueur','Tequila','Other Spirits'];
+const PROGRAMS=['TENDER','REGU','SEAS','OTHER'];
+const el=id=>document.getElementById(id),e=x=>escapeHtml(String(x??''));
+const fmt=n=>num(n).toLocaleString('en-CA',{maximumFractionDigits:2});
+const share=(n,all)=>all>0?(n/all*100).toLocaleString('en-CA',{maximumFractionDigits:1})+'%':'—';
+const day=v=>formatZimportDate(v)||'—';
+const isoDay=v=>/^\d{4}-\d{2}-\d{2}/.test(String(v||''))?String(v).slice(0,10):'';
+const canEdit=()=>isAdminUser();
+const saved=()=>settings.importStatistics||{};
+const poKey=po=>String(po.originalPoId||po.id||'');
+const status=s=>String(normalizeSharedShipmentStatus(s||'')).replace(/ \(PARTIALLY\)$/i,'');
+
+function typeFromText(text){
+ const t=' '+inventorySearchText(text)+' ';
+ for(const [re,type] of [[/\b(chacha|grappa)\b/,'Chacha'],[/\bcognac\b/,'Cognac'],[/\b(brandy|armagnac)\b/,'Brandy'],[/\bvodka\b/,'Vodka'],[/\bwhisk(e?y|ies)\b/,'Whisky'],[/\bgin\b/,'Gin'],[/\brum\b/,'Rum'],[/\bliqueurs?\b/,'Liqueur'],[/\b(tequila|mezcal)\b/,'Tequila'],
+  [/\b(cooler|rtd|cider|ready to drink)\b/,'Cooler / RTD / Cider'],[/\bbeer\b/,'Beer'],[/\bsake\b/,'Sake'],[/\b(sparkling|prosecco|champagne|cava|brut|cremant|spumante|pet nat)\b/,'Sparkling Wine'],[/\bspirits?\b/,'Other Spirits'],[/\b(wines?|rtw|wtw|rose)\b/,'Wine']])if(re.test(t))return type;
+ return '';
+}
+function typeOfItem(item){
+ if(!item)return '';
+ const type=typeFromText(item.productType),category={Spirits:'Other Spirits',Beer:'Beer','Cooler RTD Cider':'Cooler / RTD / Cider',Wine:'Wine'}[normalizeProductCategory(item.productCategory||'')]||'';
+ // "Wine" is filled in automatically on new items, so a spirit / beer category is stronger.
+ return type&&!(type==='Wine'&&category&&category!=='Wine')?type:category;
+}
+function typeFinder(){
+ const byNo=new Map(),byId=new Map();
+ const add=(no,item)=>{no=availableItemNumber(no);if(!no)return;if(!byNo.has(no))byNo.set(no,[]);byNo.get(no).push(item);};
+ for(const i of state.items||[]){byId.set(String(i.id),i);add(i.lcboItemNumber||i.itemNumber,i);}
+ for(const {item} of getAllSupplierItems())add(item.itemNumber,item);
+ for(const r of state.records||[])if(r.finalDecision==='Winner')add(r.lcboItemNumber,{productType:r.productType});
+ return (line,name,key)=>{
+  const own=saved().types?.[key];if(own)return {type:own,sure:true};
+  const listed=typeFromText((state.inStorePriceListSettings?.items||{})[name.trim().toLowerCase()]?.type);if(listed)return {type:listed,sure:true};
+  const named=typeFromText(name);if(named&&named!=='Wine')return {type:named,sure:true};
+  for(const item of [byId.get(String(line.itemId||line.tenderItemId||'')),...(byNo.get(availableItemNumber(line.itemNo))||[])]){const t=typeOfItem(item);if(t)return {type:t,sure:true};}
+  if(named||typeFromText(priceListGuess(name).type))return {type:named||typeFromText(priceListGuess(name).type),sure:true};
+  return {type:'Wine',sure:false};
+ };
+}
+// The day the PO arrived in Canada, and where the program found it.
+function arrival(po,shipments){
+ const ids=new Set([poKey(po),String(po.id)]);
+ const own=isoDay(saved().dates?.[poKey(po)]);
+ let linked=shipments.filter(s=>s.ids.some(id=>ids.has(id))).map(s=>s.sh);
+ if(linked.some(s=>s.recordKind==='transportation'))linked=linked.filter(s=>s.recordKind==='transportation');
+ const came=linked.filter(s=>['Arrived in Canada','Received in LCBO'].includes(status(s.status)));
+ const poStatus=status(po.poStatus),arrived=came.length>0||PO_ONLY_STATUSES.includes(poStatus)||!!po.inventoryDeletedFromPoPage||inventoryPoIsArrived(po);
+ const names=[...new Set((came.length?came:linked).map(s=>s.name).filter(Boolean))].join('; ')||po.sourceShipmentName||po.inventoryArrivalShipmentName||'';
+ const result=(date,from)=>({arrived:arrived||!!own,date,from,names,status:arrived?poStatus||'Arrived in Canada':String(linked.length?normalizeSharedShipmentStatus(linked[0].status):poStatus||'Not assigned to transportation')});
+ if(own)return result(own,'entered on this page');
+ if(!arrived)return result('','');
+ const use=came.length?came:linked,dates=find=>use.map(find).map(isoDay).filter(Boolean).sort()[0]||'';
+ const history=(s,name)=>status(s.status)===name&&s.statusDate?s.statusDate:[...(s.statusHistory||[])].reverse().find(h=>status(h.status)===name&&h.date)?.date;
+ const list=[[dates(s=>history(s,'Arrived in Canada')),'Arrived in Canada'],[dates(s=>history(s,'Received in LCBO')),'Received in LCBO'],
+  [isoDay(po.inventoryArrivalStatusDate||po.sourceShipmentStatusDate),'PO arrival status'],[dates(s=>s.canadaDeliveryDate),'approximate Canada delivery date']];
+ const hit=list.find(([d])=>d);
+ return hit?result(...hit):result('','');
+}
+function vendorsOf(po){return ((po.supplierNames||po.vendors||[]).length?(po.supplierNames||po.vendors):[po.vendor||'']).filter(Boolean);}
+function programOf(po){
+ if(isTenderInvoiceOrder(po))return 'TENDER';
+ const p=inventoryPoProgram(po);return ['TENDER','REGU','SEAS'].includes(p)?p:'OTHER'+(p&&p!=='OTHER'?' ('+p+')':'');
+}
+// Every PO line once: active POs, ARCHIVED PO'S, and POs deleted after they arrived.
+function collect(){
+ const seen=new Set(),numbers=new Set(),orders=[];
+ for(const po of [...(state.purchaseOrders||[]),...(state.manuallyArchivedPurchaseOrders||[])]){if(!po||seen.has(poKey(po)))continue;seen.add(poKey(po));numbers.add(invoiceOrderNumber(po.number));orders.push(po);}
+ for(const po of state.inventoryDeletedPoSnapshots||[]){if(!po||seen.has(poKey(po))||numbers.has(invoiceOrderNumber(po.number)))continue;seen.add(poKey(po));orders.push(po);}
+ const shipments=allTransportationRecords().map(sh=>({sh,ids:[...(sh.poLinks||[]),...cargoLinksPoLinks(sh.cargoLinks||[])].map(l=>String(l?.poId||''))}));
+ const findType=typeFinder(),lines=[];
+ for(const po of orders){
+  const a=arrival(po,shipments);if(!a.arrived&&/CANCEL/i.test(po.poStatus||''))continue;
+  const program=programOf(po),vendor=vendorsOf(po).join(', ')||'—';
+  for(const line of po.lines||[]){
+   const bpc=num(line.unitsPerCase),bottles=line.bottleQuantity!==''&&line.bottleQuantity!=null?num(line.bottleQuantity):num(line.totalQuantity)*bpc;
+   const cases=num(line.totalQuantity)||(bpc>0?bottles/bpc:0);if(!(cases>0)&&!(bottles>0))continue;
+   const no=availableItemNumber(line.itemNo),name=String(line.yearProductName||line.productDescription||line.description||line.productName||'').trim()||(no?'Item # '+no:'Product name not entered');
+   const key=no||'name|'+restockName(name)+'|'+inventorySearchText(vendor);
+   const wine=restockResolveKey(restockWineKey(name,vendor,bpc,line.itemNo)).split('|').filter((x,i)=>i!==2).join('|')||key;
+   lines.push({po:poKey(po),poNumber:po.number||'—',...a,program,vendor,no,name,key,wine,bpc,cases,bottles,...findType(line,name,key)});
+  }
+ }
+ return lines;
+}
+function group(lines,keyOf,rank){
+ const map=new Map(),all=lines.reduce((t,x)=>t+x.bottles,0),allCases=lines.reduce((t,x)=>t+x.cases,0);
+ for(const x of lines){const k=keyOf(x);if(!map.has(k))map.set(k,{key:k,lines:[],cases:0,bottles:0});const g=map.get(k);g.lines.push(x);g.cases+=x.cases;g.bottles+=x.bottles;}
+ const other=rank==='cases'?'bottles':'cases';
+ return [...map.values()].map(g=>({...g,pos:new Set(g.lines.map(x=>x.po)).size,share:rank==='cases'?share(g.cases,allCases):share(g.bottles,all)})).sort((a,b)=>b[rank]-a[rank]||b[other]-a[other]||String(a.key).localeCompare(String(b.key)));
+}
+function products(lines,f){
+ return group(lines,x=>f.group==='wine'?x.wine:x.key,f.rank).map(g=>{
+  const latest=[...g.lines].sort((a,b)=>String(b.date).localeCompare(String(a.date))),uniq=k=>[...new Set(latest.map(x=>x[k]).filter(v=>v&&v!=='—'))];
+  return {...g,name:latest[0].name,otherNames:uniq('name').slice(1),nos:uniq('no'),vendors:uniq('vendor'),bpcs:uniq('bpc'),types:uniq('type'),sure:g.lines.every(x=>x.sure),keys:uniq('key'),programs:group(g.lines,x=>x.program,f.rank)};
+ });
+}
+const programOrder=(a,b)=>{const i=p=>{const n=PROGRAMS.indexOf(p);return n<0?PROGRAMS.length:n;};return i(a)-i(b)||a.localeCompare(b);};
+const typeOrder=(a,b)=>TYPES.indexOf(a)-TYPES.indexOf(b);
+
+function filters(){
+ const v=id=>el(id)?.value||'';
+ return {from:v('importStatsFrom'),to:v('importStatsTo'),type:v('importStatsType'),program:v('importStatsProgram'),supplier:v('importStatsSupplier'),search:v('importStatsSearch').trim(),group:v('importStatsGroup')||'item',rank:v('importStatsRank')||'bottles'};
+}
+function matches(x,f){
+ return (!f.type||(f.type==='SPIRITS'?SPIRITS.includes(x.type):x.type===f.type))&&(!f.program||(f.program==='OTHER'?x.program.startsWith('OTHER'):x.program===f.program))&&(!f.supplier||x.vendor===f.supplier)
+  &&(!f.search||inventorySearchText(f.search).split(/\s+/).every(w=>inventorySearchText([x.name,x.no,x.poNumber,x.vendor,x.names].join(' ')).includes(w)));
+}
+function build(){
+ const f=filters(),all=collect(),mine=all.filter(x=>matches(x,f)),came=mine.filter(x=>x.arrived);
+ const dated=!!(f.from||f.to);
+ return {f,all,lines:came.filter(x=>!dated||(x.date&&(!f.from||x.date>=f.from)&&(!f.to||x.date<=f.to))),noDate:came.filter(x=>!x.date),waiting:mine.filter(x=>!x.arrived),dated};
+}
+const periodText=f=>f.from||f.to?(f.from?day(f.from):'the beginning')+' to '+(f.to?day(f.to):'today'):'All dates';
+function filterText(f){return [f.type&&'Product type: '+(f.type==='SPIRITS'?'All spirits (with brandy)':f.type),f.program&&'Program: '+f.program,f.supplier&&'Supplier: '+f.supplier,f.search&&'Search: '+f.search].filter(Boolean).join(' · ');}
+function setOptions(id,first,options){
+ const s=el(id);if(!s)return;const old=s.value,list=[['',first],...options];if(old&&!list.some(([v])=>v===old))list.push([old,old]);
+ const html=list.map(([v,t])=>`<option value="${e(v)}">${e(t)}</option>`).join('');
+ if(s.dataset.list!==html){s.innerHTML=html;s.dataset.list=html;s.value=old;}
+}
+const table=(head,rows,total,empty)=>`<div class="table-wrap"><table><thead><tr>${head.map(([t,n])=>`<th${n?' class="n"':''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${head.length}">${empty||'Nothing imported in this period.'}</td></tr>`}${rows.length&&total?total:''}</tbody></table></div>`;
+const N=(v,strong)=>`<td class="n">${strong?'<b>'+fmt(v)+'</b>':fmt(v)}</td>`;
+function breakdown(title,lines,keyOf,f,order){
+ const rows=group(lines,keyOf,f.rank);if(order)rows.sort((a,b)=>order(a.key,b.key));
+ return table([[title],['Cases',1],['Bottles',1],['Share',1],['PO\'s',1],['First place product']],rows.map(g=>{const p=products(g.lines,f)[0];return `<tr><td><b>${e(g.key)}</b></td>${N(g.cases)}${N(g.bottles,1)}<td class="n">${g.share}</td>${N(g.pos)}<td>${e(p.name)}<br><small>${fmt(p.cases)} cases, ${fmt(p.bottles)} bottles</small></td></tr>`;}),totalRow(lines,1,2));
+}
+function totals(lines){return {cases:lines.reduce((t,x)=>t+x.cases,0),bottles:lines.reduce((t,x)=>t+x.bottles,0),pos:new Set(lines.map(x=>x.po)).size};}
+function totalRow(lines,before,after){const t=totals(lines);return `<tr class="imp-total"><td colspan="${before}">TOTAL</td>${N(t.cases)}${N(t.bottles)}<td class="n">100%</td>${after?N(t.pos)+(after>1?'<td></td>':''):''}</tr>`;}
+function matrix(lines){
+ const programs=[...new Set(lines.map(x=>x.program))].sort(programOrder),types=[...new Set(lines.map(x=>x.type))].sort(typeOrder);
+ const cell=list=>{const t=totals(list);return list.length?`<td class="n"><b>${fmt(t.bottles)}</b> bottles<br>${fmt(t.cases)} cases</td>`:'<td class="n">—</td>';};
+ return table([['Product type'],...programs.map(p=>[e(p),1]),['Total',1]],types.map(t=>{const own=lines.filter(x=>x.type===t);return `<tr><td><b>${e(t)}</b></td>${programs.map(p=>cell(own.filter(x=>x.program===p))).join('')}${cell(own)}</tr>`;}),
+  `<tr class="imp-total"><td>TOTAL</td>${programs.map(p=>cell(lines.filter(x=>x.program===p))).join('')}${cell(lines)}</tr>`);
+}
+function productTable(list,lines,edit){
+ const rows=list.map((p,i)=>{
+  const type=edit?`<select class="imp-type" aria-label="Product type of ${e(p.name)}" data-imp-type="${e(JSON.stringify(p.keys))}">${p.types.length>1?'<option value="" selected>Mixed</option>':''}${TYPES.map(t=>`<option${p.types.length===1&&p.types[0]===t?' selected':''}>${e(t)}</option>`).join('')}</select>`:e(p.types.join(', '));
+  return `<tr${i<1?' class="imp-top"':''}><td class="n"><b>${i+1}</b></td><td><b>${e(p.name)}</b>${p.otherNames.length?'<br><small>Also: '+e(p.otherNames.join('; '))+'</small>':''}<br><small>${p.nos.length?'Item # '+e(p.nos.join(', '))+' · ':''}${e(p.vendors.join('; ')||'No supplier')}${p.bpcs.length?' · '+e(p.bpcs.join(' / '))+' bottles per case':''}</small></td><td>${type}${p.sure?'':'<span class="imp-check">Type not found: counted as Wine</span>'}</td><td>${p.programs.map(g=>e(g.key)+(p.programs.length>1?': '+fmt(g.bottles)+' bottles':'')).join('<br>')}</td>${N(p.cases)}${N(p.bottles,1)}<td class="n">${p.share}</td>${N(p.pos)}</tr>`;});
+ return table([['Place',1],['Product / Item # / Supplier'],['Product type'],['Program'],['Cases',1],['Bottles',1],['Share',1],['PO\'s',1]],rows,totalRow(lines,4,1));
+}
+function detailRows(lines,edit){
+ return [...lines].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(a.poNumber).localeCompare(String(b.poNumber),undefined,{numeric:true})).map(x=>`<tr><td>${x.date?`<b>${day(x.date)}</b><br><small>${e(x.from)}</small>`:'No date'}${edit?`<br><button type="button" class="secondary small" data-imp-change="${e(x.po)}" data-imp-value="${e(x.date)}">Change date</button>`:''}</td><td>${e(x.poNumber)}</td><td>${e(x.names||'—')}</td><td>${e(x.program)}</td><td>${e(x.name)}${x.no?'<br><small>Item # '+e(x.no)+'</small>':''}</td><td>${e(x.type)}</td><td>${e(x.vendor)}</td>${N(x.cases)}${N(x.bottles,1)}</tr>`);
+}
+const DETAIL_HEAD=[['Imported on'],['PO #'],['Transportation'],['Program'],['Product'],['Product type'],['Supplier'],['Cases',1],['Bottles',1]];
+function poBox(lines,title,text,warn,open){
+ if(!lines.length)return '';
+ const pos=group(lines,x=>x.po,'bottles'),t=totals(lines);
+ return `<details class="imp-box${warn?' imp-warn':''}" data-imp-box="${warn?'nodate':'waiting'}"${open?' open':''}><summary>${title}: ${fmt(t.pos)} PO${t.pos===1?'':'’s'}, ${fmt(t.cases)} cases, ${fmt(t.bottles)} bottles</summary><p class="note">${text}</p>`
+  +table([['PO #'],['Program'],['Products'],['Status'],['Cases',1],['Bottles',1],...(canEdit()?[['Arrived in Canada on']]:[])],pos.map(g=>{const x=g.lines[0];return `<tr><td><b>${e(x.poNumber)}</b></td><td>${e(x.program)}</td><td>${g.lines.map(l=>e(l.name)).join('<br>')}</td><td>${e(x.status)}${x.names?'<br><small>'+e(x.names)+'</small>':''}</td>${N(g.cases)}${N(g.bottles)}${canEdit()?`<td><input type="date" data-imp-date="${e(g.key)}" aria-label="Arrival date of PO ${e(x.poNumber)}"></td>`:''}</tr>`;}))+'</details>';
+}
+let shown=null;
+window.renderImportStatistics=()=>{
+ const box=el('importStatsResults');if(!box)return;
+ const from=el('importStatsFrom'),to=el('importStatsTo');
+ if(!from.dataset.ready){from.dataset.ready='1';const y=officeLocalToday().slice(0,4);from.value=y+'-01-01';to.value=y+'-12-31';}
+ const d=build(),{f,lines}=d;shown=d;
+ setOptions('importStatsType','All types',[...(d.all.some(x=>SPIRITS.includes(x.type))?[['SPIRITS','All spirits (with brandy)']]:[]),...[...new Set(d.all.map(x=>x.type))].sort(typeOrder).map(t=>[t,t])]);
+ const programs=[...new Set([...PROGRAMS,...d.all.map(x=>x.program)])].sort(programOrder);
+ setOptions('importStatsProgram','All programs',programs.map(p=>[p,p==='OTHER'&&programs.some(x=>x.startsWith('OTHER ('))?'OTHER (all)':p]));
+ setOptions('importStatsSupplier','All suppliers',[...new Set(d.all.map(x=>x.vendor))].filter(v=>v!=='—').sort((a,b)=>a.localeCompare(b)).map(v=>[v,v]));
+ const years=[...new Set([officeLocalToday().slice(0,4),...d.all.map(x=>x.date.slice(0,4)).filter(Boolean)])].sort().reverse();
+ el('importStatsYears').innerHTML=[...years.map(y=>[y,y+'-01-01',y+'-12-31']),['All dates','','']].map(([t,a,b])=>`<button type="button" class="small${f.from===a&&f.to===b?'':' secondary'}" onclick="setImportStatisticsPeriod('${a}','${b}')">${t}</button>`).join('');
+ if(f.from&&f.to&&f.from>f.to){box.innerHTML='<p style="color:#b91c1c;font-weight:700">"Imported from" is after "Imported to". Please correct the dates.</p>';shown=null;return;}
+ const openBoxes=new Set([...box.querySelectorAll('details[open]')].map(x=>x.dataset.impBox)),drawn=box.childElementCount>0;
+ const list=products(lines,f),t=totals(lines),edit=canEdit(),unsure=list.filter(p=>!p.sure).length,first=list[0];
+ const byType=group(lines,x=>x.type,f.rank);
+ box.innerHTML=`<p style="margin:0 0 12px"><b>${e(periodText(f))}</b>${filterText(f)?' · '+e(filterText(f)):''}</p>
+ <div class="cards"><div class="card"><span>Imported bottles</span><strong>${fmt(t.bottles)}</strong></div><div class="card"><span>Imported cases</span><strong>${fmt(t.cases)}</strong></div>
+ <div class="card imp-first"><span>First place product</span><strong>${first?e(first.name):'—'}</strong>${first?`<small>${fmt(first.bottles)} bottles, ${fmt(first.cases)} cases · ${first.share} of all ${f.rank}</small>`:''}</div>
+ <div class="card"><span>Different products</span><strong>${fmt(list.length)}</strong></div><div class="card"><span>PO's</span><strong>${fmt(t.pos)}</strong></div>
+ ${byType.map(g=>`<div class="card"><span>${e(g.key)}</span><strong>${fmt(g.bottles)}</strong><small>bottles · ${fmt(g.cases)} cases</small></div>`).join('')}</div>
+ ${poBox(d.noDate,'Arrived, but no arrival date',(d.dated?'These are not counted in the chosen dates.':'These are counted now because All dates is chosen, but not in a period.')+' Enter the date the PO arrived in Canada.',true,drawn?openBoxes.has('nodate')||!box.querySelector('[data-imp-box="nodate"]'):true)}
+ ${unsure?`<p class="imp-check" style="margin:0 0 12px">${unsure} product${unsure===1?' has':'s have'} no type in the program and ${unsure===1?'is':'are'} counted as Wine. Choose the right type in the product list if needed.</p>`:''}
+ <h3>By product type</h3>${breakdown('Product type',lines,x=>x.type,f)}
+ <h3>By program</h3>${breakdown('Program',lines,x=>x.program,f,programOrder)}
+ <h3>Product type in each program</h3>${matrix(lines)}
+ <h3>All products, first place to last</h3>${productTable(list,lines,edit)}
+ <div class="imp-two"><div><h3>By month</h3>${breakdown('Month',lines,x=>x.date?x.date.slice(0,7):'No date',f,(a,b)=>a.localeCompare(b))}</div><div><h3>By supplier</h3>${breakdown('Supplier',lines,x=>x.vendor,f)}</div></div>
+ <details class="imp-box" data-imp-box="detail" style="margin-top:24px"${openBoxes.has('detail')?' open':''}><summary>Every PO counted (${fmt(t.pos)})</summary>${table(DETAIL_HEAD,detailRows(lines,edit))}</details>
+ ${poBox(d.waiting,'Not arrived yet, not counted','Counted automatically when the transportation is Arrived in Canada or Received in LCBO. If one of these already arrived, enter its date.',false,openBoxes.has('waiting'))}`;
+};
+window.setImportStatisticsPeriod=(a,b)=>{el('importStatsFrom').value=a;el('importStatsTo').value=b;renderImportStatistics();};
+window.clearImportStatisticsFilters=()=>{for(const id of ['importStatsType','importStatsProgram','importStatsSupplier','importStatsSearch'])el(id).value='';el('importStatsGroup').value='item';el('importStatsRank').value='bottles';renderImportStatistics();};
+function store(field,keys,value){
+ if(!canEdit())return;
+ const next={types:{...saved().types},dates:{...saved().dates}};
+ for(const k of keys){if(value)next[field][k]=value;else delete next[field][k];}
+ settings.importStatistics=next;save({inventoryOnly:true});renderImportStatistics();
+}
+el('importStatsResults')?.addEventListener('change',event=>{
+ const type=event.target.closest('[data-imp-type]'),date=event.target.closest('[data-imp-date]');
+ if(type&&type.value)store('types',JSON.parse(type.dataset.impType),type.value);
+ if(date){
+  if(date.value&&(date.value>officeLocalToday()||date.value<'1990-01-01')){alert('Enter the day the PO arrived in Canada. It cannot be in the future.');date.value='';return;}
+  store('dates',[date.dataset.impDate],date.value);
+ }
+});
+el('importStatsResults')?.addEventListener('click',event=>{
+ const b=event.target.closest('[data-imp-change]');if(!b)return;
+ const wrap=document.createElement('div');wrap.style.marginTop='6px';
+ wrap.innerHTML=`<input type="date" data-imp-date="${e(b.dataset.impChange)}" value="${e(b.dataset.impValue)}" aria-label="Arrival date">${saved().dates?.[b.dataset.impChange]?'<button type="button" class="secondary small" data-imp-reset style="margin-top:6px">Use program date</button>':''}`;
+ wrap.querySelector('[data-imp-reset]')?.addEventListener('click',()=>store('dates',[b.dataset.impChange],''));
+ b.replaceWith(wrap);
+});
+window.saveImportStatisticsCsv=()=>{
+ renderImportStatistics();if(!shown)return;
+ const {f,lines}=shown;if(!lines.length){alert('Nothing imported in this period.');return;}
+ const cell=x=>{let t=String(x??'');if(typeof x!=='number'&&/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';},r=n=>Math.round(n*100)/100,t=totals(lines);
+ const part=(title,rows)=>[[],[title,'Cases','Bottles','Share','POs'],...rows.map(g=>[g.key,r(g.cases),r(g.bottles),g.share,g.pos])];
+ const out=[['IMPORT STATISTICS'],['Period',periodText(f)],...(filterText(f)?[['Filters',filterText(f)]]:[]),['Imported bottles',r(t.bottles)],['Imported cases',r(t.cases)],
+  ...part('Product type',group(lines,x=>x.type,f.rank)),...part('Program',group(lines,x=>x.program,f.rank).sort((a,b)=>programOrder(a.key,b.key))),...part('Month',group(lines,x=>x.date.slice(0,7)||'No date',f.rank).sort((a,b)=>a.key.localeCompare(b.key))),...part('Supplier',group(lines,x=>x.vendor,f.rank)),
+  [],['Place','Product','Item #','Supplier','Product type','Program','Cases','Bottles','Share','POs'],...products(lines,f).map((p,i)=>[i+1,p.name,p.nos.join(', '),p.vendors.join('; '),p.types.join(', '),p.programs.map(g=>g.key).join(', '),r(p.cases),r(p.bottles),p.share,p.pos]),
+  [],['Imported on','PO #','Transportation','Program','Product','Item #','Product type','Supplier','Bottles per case','Cases','Bottles'],...[...lines].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.poNumber,x.names,x.program,x.name,x.no,x.type,x.vendor,x.bpc,r(x.cases),r(x.bottles)])];
+ const url=URL.createObjectURL(new Blob(['\ufeff'+out.map(l=>l.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='import-statistics-'+(f.from||'all')+'-to-'+(f.to||officeLocalToday())+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+window.printImportStatistics=()=>{
+ renderImportStatistics();if(!shown)return;
+ const {f,lines}=shown;if(!lines.length){alert('Nothing imported in this period.');return;}
+ const list=products(lines,f),t=totals(lines);
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Import Statistics</title><style>@page{size:A4 portrait;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:0 auto;max-width:900px;padding:16px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px;break-after:avoid}p{margin:0 0 8px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #000;padding:5px 7px;text-align:left;vertical-align:top}tr{break-inside:avoid}.n{text-align:right;white-space:nowrap}.imp-total td{font-weight:700;border-top:2px solid #000}.imp-check{display:block;font-size:10px}.no-print{text-align:center;margin-bottom:12px}.no-print button{padding:9px 18px;font-weight:700}@media print{.no-print{display:none}body{padding:0}}</style></head><body>
+ <div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div><h1>IMPORT STATISTICS</h1><p>${e(periodText(f))}${filterText(f)?' · '+e(filterText(f)):''}</p>
+ <p><b>${fmt(t.bottles)} bottles, ${fmt(t.cases)} cases</b> · ${fmt(list.length)} products · ${fmt(t.pos)} PO's<br>First place product: <b>${e(list[0].name)}</b> (${fmt(list[0].bottles)} bottles, ${fmt(list[0].cases)} cases)</p>
+ <h2>By product type</h2>${breakdown('Product type',lines,x=>x.type,f)}<h2>By program</h2>${breakdown('Program',lines,x=>x.program,f,programOrder)}<h2>Product type in each program</h2>${matrix(lines)}<h2>All products, first place to last</h2>${productTable(list,lines,false)}<h2>By month</h2>${breakdown('Month',lines,x=>x.date?x.date.slice(0,7):'No date',f,(a,b)=>a.localeCompare(b))}<h2>By supplier</h2>${breakdown('Supplier',lines,x=>x.vendor,f)}</body></html>`;
+ const w=window.open('','_blank');
+ if(!w){alert('The print window was blocked. Allow pop-ups for this program and try again.');return;}
+ w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(err){}},300);
+};
+// Keep the open page up to date after a change or a cloud load, but not while a field in the results is being used.
+const refresh=()=>{if(el('import-statistics')?.classList.contains('active')&&!(el('importStatsResults').contains(document.activeElement)&&document.activeElement.matches('input,select')))renderImportStatistics();};
+const originalRefresh=window.refreshProgramViews;
+if(typeof originalRefresh==='function')window.refreshProgramViews=function(){const result=originalRefresh.apply(this,arguments);refresh();return result;};
+window.addEventListener('zimport-online-state-loaded',()=>setTimeout(refresh,0));
+})();
 })();
 
 

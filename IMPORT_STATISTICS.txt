@@ -1,0 +1,16 @@
+IMPORT STATISTICS (v67, 2026-12-31)
+Open: HEAD'S PAGE > Import Statistics (administrator only).
+1. Choose "Imported from" and "Imported to", for example 1.JAN.2026 to 31.DEC.2026, or click a year / All dates.
+2. Shows imported bottles and cases, the first place product, and tables by product type, by program
+   (TENDER / REGU / SEAS / OTHER), type in each program, all products in order, by month and by supplier.
+3. Filters: product type (also "All spirits"), program, supplier, search. "All vintages of a wine together" joins vintages.
+4. Date used: the day the transportation was marked Arrived in Canada. If missing: Received in LCBO, then the PO arrival
+   status date, then the approximate Canada delivery date. "Every PO counted" shows which one was used; "Change date" corrects it.
+5. Only arrived POs count: active POs, ARCHIVED PO'S, and non-tender POs deleted after arrival.
+   Tender POs moved to the Recycling Bin and inventory items added by hand without a PO are not counted.
+6. Orange box: POs that arrived but have no date. Enter the date and they are counted in the period.
+7. Product type comes from the item, supplier item or product name. If not found it is counted as Wine and marked;
+   choose the right type in the product list. It is saved for the whole program.
+8. Save Excel (CSV) and Print / Save as PDF use the chosen dates and filters.
+Stock, POs and invoices are not changed by this page.
+Files changed since v66: index.html, user-permissions.js. Upload both together.
